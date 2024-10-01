@@ -8,7 +8,7 @@ defmodule CaseManagerWeb.PositionLiveTest do
 
   @create_attrs %{
     timestamp: "2024-07-04T16:34:00Z",
-    speed: "120.5",
+    speed: "12.5",
     source: "some source",
     altitude: "120.5",
     course: "120.5",
@@ -18,11 +18,11 @@ defmodule CaseManagerWeb.PositionLiveTest do
   }
   @update_attrs %{
     timestamp: "2024-07-05T16:34:00Z",
-    speed: "456.7",
+    speed: "56.7",
     source: "some updated source",
     altitude: "456.7",
-    course: "456.7",
-    heading: "456.7",
+    course: "56.7",
+    heading: "6.7",
     short_code: "11.56 / 12",
     imported_from: "some updated imported_from"
   }

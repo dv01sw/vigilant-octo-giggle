@@ -39,7 +39,7 @@ defmodule CaseManager.PositionsTest do
     test "create_position/1 with valid data creates a position" do
       valid_attrs = %{
         timestamp: ~U[2024-07-04 16:34:00Z],
-        speed: "120.5",
+        speed: "12.5",
         source: "some source",
         altitude: "120.5",
         course: "120.5",
@@ -50,7 +50,7 @@ defmodule CaseManager.PositionsTest do
 
       assert {:ok, %Position{} = position} = Positions.create_position(valid_attrs)
       assert position.timestamp == ~U[2024-07-04 16:34:00Z]
-      assert position.speed == Decimal.new("120.5")
+      assert position.speed == Decimal.new("12.5")
       assert position.source == "some source"
       assert position.altitude == Decimal.new("120.5")
       assert position.course == Decimal.new("120.5")
@@ -61,7 +61,7 @@ defmodule CaseManager.PositionsTest do
     test "create_position/1 with short_code creates a position" do
       valid_attrs = %{
         timestamp: ~U[2024-07-04 16:34:00Z],
-        speed: "120.5",
+        speed: "12.5",
         source: "some source",
         altitude: "120.5",
         course: "120.5",
@@ -98,22 +98,22 @@ defmodule CaseManager.PositionsTest do
 
       update_attrs = %{
         timestamp: ~U[2024-07-05 16:34:00Z],
-        speed: "456.7",
+        speed: "56.7",
         source: "some updated source",
         altitude: "456.7",
-        course: "456.7",
-        heading: "456.7",
+        course: "156.7",
+        heading: "186.7",
         short_code: "13 / 17",
         imported_from: "some updated imported_from"
       }
 
       assert {:ok, %Position{} = position} = Positions.update_position(position, update_attrs)
       assert position.timestamp == ~U[2024-07-05 16:34:00Z]
-      assert position.speed == Decimal.new("456.7")
+      assert position.speed == Decimal.new("56.7")
       assert position.source == "some updated source"
       assert position.altitude == Decimal.new("456.7")
-      assert position.course == Decimal.new("456.7")
-      assert position.heading == Decimal.new("456.7")
+      assert position.course == Decimal.new("156.7")
+      assert position.heading == Decimal.new("186.7")
       assert position.pos_geo.coordinates == {17.0, 13.0}
       assert position.imported_from == "some updated imported_from"
     end

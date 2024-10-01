@@ -45,6 +45,9 @@ defmodule CaseManager.Positions.Position do
       :item_id
     ])
     |> convert_short_code_to_geo()
+    |> validate_number(:course, greater_than_or_equal_to: 0, less_than_or_equal_to: 360)
+    |> validate_number(:heading, greater_than_or_equal_to: 0, less_than_or_equal_to: 360)
+    |> validate_number(:speed, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
     |> validate_required([:pos_geo, :timestamp])
     |> unique_constraint([:timestamp, :item_id])
   end

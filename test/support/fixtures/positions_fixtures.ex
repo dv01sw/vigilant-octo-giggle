@@ -18,7 +18,7 @@ defmodule CaseManager.PositionsFixtures do
         imported_from: "some imported_from",
         short_code: "120 30 00 / 120 30 00",
         source: "some source",
-        speed: "120.5",
+        speed: "10",
         timestamp: ~U[2024-07-04 16:34:00Z]
       })
       |> CaseManager.Positions.create_position()

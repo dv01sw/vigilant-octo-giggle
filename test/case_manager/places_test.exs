@@ -20,16 +20,16 @@ defmodule CaseManager.PlacesTest do
         name: "some name",
         type: :departure,
         country: "some country",
-        lat: "120.5",
-        lon: "120.5"
+        lat: "45.5",
+        lon: "12.5"
       }
 
       assert {:ok, %Place{} = place} = Places.create_place(valid_attrs)
       assert place.name == "some name"
       assert place.type == :departure
       assert place.country == "some country"
-      assert place.lat == 120.5
-      assert place.lon == 120.5
+      assert place.lat == 45.5
+      assert place.lon == 12.5
     end
 
     test "create_place/1 without args returns error" do
@@ -62,16 +62,16 @@ defmodule CaseManager.PlacesTest do
       update_attrs = %{
         type: :arrival,
         country: "some updated country",
-        lat: "456.7",
-        lon: "456.7"
+        lat: "33",
+        lon: "12"
       }
 
       assert {:ok, %Place{} = place} = Places.update_place(place, update_attrs)
       assert place.name == place.name
       assert place.type == :arrival
       assert place.country == "some updated country"
-      assert place.lat == 456.7
-      assert place.lon == 456.7
+      assert place.lat == 33
+      assert place.lon == 12
     end
 
     test "update_place/2 with invalid data returns error changeset" do
