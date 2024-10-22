@@ -4,11 +4,11 @@ defmodule CaseManager.Repo.Migrations.AddCasesTable do
   def change do
     create table(:cases, primary_key: false) do
       add :id, :string
-      add :name, :string
+      add :name, :string, null: false
       add :subtitle, :string
       add :notes, :text
       add :created_at, :utc_datetime
-      add :occurred_at, :utc_datetime
+      add :occurred_at, :utc_datetime, null: false
       add :confirmation_by, :string
       add :status, :string
       add :outcome, :string

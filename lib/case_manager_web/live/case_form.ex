@@ -51,7 +51,13 @@ defmodule CaseManagerWeb.CaseForm do
           placeholder="Example: AP0001-2024"
           force_validate={@validate_now}
         />
-        <.input field={@form[:notes]} type="textarea" label="Notes" force_validate={@validate_now} />
+        <.input
+          field={@form[:notes]}
+          class="h-48"
+          type="textarea"
+          label="Notes"
+          force_validate={@validate_now}
+        />
 
         <.input
           field={@form[:status]}
