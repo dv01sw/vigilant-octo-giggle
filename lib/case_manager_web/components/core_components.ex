@@ -895,8 +895,8 @@ defmodule CaseManagerWeb.CoreComponents do
   slot :inner_block, required: true
   slot :icon, required: true
   slot :title, required: true
-  slot :tag, default: nil
-  slot :timestamp, default: nil
+  slot :tag
+  slot :timestamp
   attr :rest, :global, doc: "the arbitrary HTML attributes to add to the flash container"
   slot :actions
 
