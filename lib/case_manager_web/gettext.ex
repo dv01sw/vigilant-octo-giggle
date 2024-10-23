@@ -5,7 +5,7 @@ defmodule CaseManagerWeb.Gettext do
   By using [Gettext](https://hexdocs.pm/gettext),
   your module gains a set of macros for translations, for example:
 
-      import CaseManagerWeb.Gettext
+      use Gettext, backend: CaseManagerWeb.Gettext
 
       # Simple translation
       gettext("Here is the string to translate")
@@ -20,5 +20,5 @@ defmodule CaseManagerWeb.Gettext do
 
   See the [Gettext Docs](https://hexdocs.pm/gettext) for detailed usage.
   """
-  use Gettext, otp_app: :case_manager
+  use Gettext.Backend, otp_app: :case_manager
 end

@@ -45,7 +45,7 @@ defmodule CaseManagerWeb do
         layouts: [html: CaseManagerWeb.Layouts]
 
       import Plug.Conn
-      import CaseManagerWeb.Gettext
+      use Gettext, backend: CaseManagerWeb.Gettext
 
       unquote(verified_routes())
     end
@@ -88,7 +88,7 @@ defmodule CaseManagerWeb do
       # Core UI components and translation
       import CaseManagerWeb.CoreComponents
       import CaseManagerWeb.ExtendedComponents
-      import CaseManagerWeb.Gettext
+      use Gettext, backend: CaseManagerWeb.Gettext
 
       use PhoenixHtmlSanitizer, :basic_html
 
