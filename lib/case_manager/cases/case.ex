@@ -313,7 +313,7 @@ defmodule CaseManager.Cases.Case do
 
   defp valid_identifier?(part) do
     trimmed_part = String.trim(part)
-    regex = ~r/^(EB|3SC|AP|DC|UT|PV|DCPV)(\d{4})(?:\.(\d{1,2}))?-\d{4}$/
+    regex = ~r/^(EB|3SC|AP|DC|PV)(\d{4})(?:\.(\d{1,2}))?-\d{4}$/
     String.match?(trimmed_part, regex)
   end
 
