@@ -39,6 +39,7 @@ defmodule CaseManager.CountryCodes do
         "Guinea-Bissau": :GW,
         Iran: :IR,
         Iraq: :IQ,
+        Kurdistan: :KD,
         Lebanon: :LB,
         Libya: :LY,
         Mali: :ML,
