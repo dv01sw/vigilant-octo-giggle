@@ -141,5 +141,19 @@ defmodule CaseManager.PositionsTest do
       position = position_fixture()
       assert %Ecto.Changeset{} = Positions.change_position(position)
     end
+
+    test "create_position/1 with short_code sets consistent lat, lon and pos_geo" do
+      attrs = %{
+        timestamp: ~U[2024-07-05 16:34:00Z],
+        short_code: "45.6789 / -12.3456",
+        source: "some source"
+      }
+
+      assert {:ok, %Position{} = position} = Positions.create_position(attrs)
+      assert position.lat == 45.6789
+      assert position.lon == -12.3456
+      assert position.pos_geo.coordinates == {-12.3456, 45.6789}
+      assert position.pos_geo.srid == 4326
+    end
   end
 end
