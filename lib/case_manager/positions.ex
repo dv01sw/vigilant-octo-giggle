@@ -61,8 +61,10 @@ defmodule CaseManager.Positions do
 
   """
   def add_shortcode(%Position{} = position) do
+    {lat, lon} = position.pos_geo.coordinates
+
     position
-    |> Map.put(:short_code, number_to_short_string(position.pos_geo.coordinates))
+    |> Map.put(:short_code, number_to_short_string({lon, lat}))
   end
 
   @doc """

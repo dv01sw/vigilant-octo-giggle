@@ -74,7 +74,7 @@ defmodule CaseManager.Positions.Position do
       changeset
       |> put_change(:lat, lat)
       |> put_change(:lon, lon)
-      |> put_change(:pos_geo, %Geo.Point{coordinates: {lon, lat}, srid: 4326})
+      |> put_change(:pos_geo, geo_point_from_lat_lon(lat, lon))
     rescue
       _ ->
         add_error(changeset, :short_code, "Invalid short code: Use DEG MIN / DEG MIN")
@@ -82,7 +82,7 @@ defmodule CaseManager.Positions.Position do
   end
 
   def fill_geo_if_missing(changeset) do
-    if !get_field(changeset, :geo_pos) && get_field(changeset, :lon) do
+    if !get_field(changeset, :geo_pos) && get_field(changeset, :lat) && get_field(changeset, :lon) do
       put_change(
         changeset,
         :pos_geo,
