@@ -87,8 +87,8 @@ defmodule CaseManager.Positions.Position do
         changeset,
         :pos_geo,
         geo_point_from_lat_lon(
-          get_field(changeset, :lon),
-          get_field(changeset, :lat)
+          get_field(changeset, :lat),
+          get_field(changeset, :lon)
         )
       )
     else
