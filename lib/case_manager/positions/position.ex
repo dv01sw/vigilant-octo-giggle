@@ -51,6 +51,7 @@ defmodule CaseManager.Positions.Position do
       :item_id
     ])
     |> convert_short_code()
+    |> fill_lat_lon_from_geo()
     |> validate_required([:lat, :lon, :timestamp])
     |> fill_geo_if_missing()
     |> validate_required([:pos_geo])
@@ -64,6 +65,19 @@ defmodule CaseManager.Positions.Position do
 
       short_code ->
         safe_parse_short_code(changeset, short_code)
+    end
+  end
+
+  def fill_lat_lon_from_geo(changeset) do
+    if !get_field(changeset, :lat) && !get_field(changeset, :lon) &&
+         get_change(changeset, :pos_geo) do
+      {lon, lat} = get_field(changeset, :pos_geo).coordinates
+
+      changeset
+      |> put_change(:lat, lat)
+      |> put_change(:lon, lon)
+    else
+      changeset
     end
   end
 

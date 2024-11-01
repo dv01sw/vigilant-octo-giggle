@@ -188,5 +188,31 @@ defmodule CaseManager.PositionsTest do
       retrieved_position = Positions.get_position!(position.id)
       assert retrieved_position.short_code == "45 40 44 / -12 20 44"
     end
+
+    test "create_position/1 with pos_geo sets right lat lon" do
+      attrs = %{
+        timestamp: ~U[2024-07-05 16:34:00Z],
+        pos_geo: %Geo.Point{coordinates: {-12.3456, 45.6789}, srid: 4326},
+        source: "some source"
+      }
+
+      assert {:ok, %Position{} = position} = Positions.create_position(attrs)
+      assert position.lat == 45.6789
+      assert position.lon == -12.3456
+      assert position.pos_geo.coordinates == {-12.3456, 45.6789}
+      assert position.pos_geo.srid == 4326
+    end
+
+    test "get_position!/2 populates short_code with correct lat/lon order using pos_geo" do
+      attrs = %{
+        timestamp: ~U[2024-07-05 16:34:00Z],
+        pos_geo: %Geo.Point{coordinates: {12.3456, 45.6789}, srid: 4326}
+      }
+
+      assert {:ok, %Position{} = position} = Positions.create_position(attrs)
+
+      retrieved_position = Positions.get_position!(position.id)
+      assert retrieved_position.short_code == "45 40 44 / 12 20 44"
+    end
   end
 end
