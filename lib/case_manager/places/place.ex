@@ -15,8 +15,8 @@ defmodule CaseManager.Places.Place do
       ]
 
     field :type, Ecto.Enum, values: [departure: 0, arrival: 1, both: 2]
-    field :lat, :decimal, virtual: true
-    field :lon, :decimal, virtual: true
+    field :lat, :float, virtual: true
+    field :lon, :float, virtual: true
     field :pos_geo, Geo.PostGIS.Geometry
   end
 

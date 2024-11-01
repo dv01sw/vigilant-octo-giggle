@@ -10,13 +10,10 @@ defmodule CaseManager.Repo.Migrations.CreatePositions do
       add :altitude, :decimal
       add :course, :decimal
       add :heading, :decimal
-      add :lat, :decimal
-      add :lon, :decimal
       add :source, :text
       add :speed, :decimal
       add :timestamp, :utc_datetime_usec
       add :imported_from, :text
-      add :soft_deleted, :boolean, default: false, null: false
       add :pos_geo, :geometry
     end
 

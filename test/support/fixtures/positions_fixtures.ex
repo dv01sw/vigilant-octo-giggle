@@ -16,9 +16,7 @@ defmodule CaseManager.PositionsFixtures do
         heading: "120.5",
         id: Ecto.UUID.generate(),
         imported_from: "some imported_from",
-        lat: "120.5",
-        lon: "120.5",
-        soft_deleted: true,
+        short_code: "120 30 00 / 120 30 00",
         source: "some source",
         speed: "120.5",
         timestamp: ~U[2024-07-04 16:34:00Z]

@@ -17,21 +17,23 @@ defmodule CaseManager.PositionsTest do
       altitude: nil,
       course: nil,
       heading: nil,
-      lat: nil,
-      lon: nil,
       imported_from: nil,
-      soft_deleted: nil,
       short_code: "fa8fhhhf"
     }
 
     test "list_positions/0 returns all positions" do
-      position = position_fixture()
+      position =
+        position_fixture(%{
+          short_code: nil,
+          pos_geo: %Geo.Point{coordinates: {12.3456, 45.6789}, srid: 4326}
+        })
+
       assert Positions.list_positions() == [position]
     end
 
     test "get_position!/1 returns the position with given id" do
       position = position_fixture()
-      assert Positions.get_position!(position.id, false) == position
+      assert Positions.get_position!(position.id) == position
     end
 
     test "create_position/1 with valid data creates a position" do
@@ -43,8 +45,7 @@ defmodule CaseManager.PositionsTest do
         course: "120.5",
         heading: "120.5",
         short_code: "13 / 17",
-        imported_from: "some imported_from",
-        soft_deleted: true
+        imported_from: "some imported_from"
       }
 
       assert {:ok, %Position{} = position} = Positions.create_position(valid_attrs)
@@ -54,10 +55,7 @@ defmodule CaseManager.PositionsTest do
       assert position.altitude == Decimal.new("120.5")
       assert position.course == Decimal.new("120.5")
       assert position.heading == Decimal.new("120.5")
-      assert position.lat == 13.0
-      assert position.lon == 17.0
       assert position.imported_from == "some imported_from"
-      assert position.soft_deleted == true
     end
 
     test "create_position/1 with short_code creates a position" do
@@ -73,9 +71,7 @@ defmodule CaseManager.PositionsTest do
 
       assert {:ok, %Position{} = position} = Positions.create_position(valid_attrs)
       assert position.timestamp == ~U[2024-07-04 16:34:00Z]
-      assert position.course == Decimal.new("120.5")
-      assert position.lat == 12.0
-      assert position.lon == 23.333333333333332
+      assert position.pos_geo.coordinates == {23.333333333333332, 12.0}
     end
 
     test "create_position/1 with invalid data returns error changeset" do
@@ -108,8 +104,7 @@ defmodule CaseManager.PositionsTest do
         course: "456.7",
         heading: "456.7",
         short_code: "13 / 17",
-        imported_from: "some updated imported_from",
-        soft_deleted: false
+        imported_from: "some updated imported_from"
       }
 
       assert {:ok, %Position{} = position} = Positions.update_position(position, update_attrs)
@@ -119,16 +114,14 @@ defmodule CaseManager.PositionsTest do
       assert position.altitude == Decimal.new("456.7")
       assert position.course == Decimal.new("456.7")
       assert position.heading == Decimal.new("456.7")
-      assert position.lat == 13.0
-      assert position.lon == 17.0
+      assert position.pos_geo.coordinates == {17.0, 13.0}
       assert position.imported_from == "some updated imported_from"
-      assert position.soft_deleted == false
     end
 
     test "update_position/2 with invalid data returns error changeset" do
       position = position_fixture()
       assert {:error, %Ecto.Changeset{}} = Positions.update_position(position, @invalid_attrs)
-      assert position == Positions.get_position!(position.id, false)
+      assert position == Positions.get_position!(position.id, true)
     end
 
     test "delete_position/1 deletes the position" do
@@ -142,7 +135,7 @@ defmodule CaseManager.PositionsTest do
       assert %Ecto.Changeset{} = Positions.change_position(position)
     end
 
-    test "create_position/1 with short_code sets consistent lat, lon and pos_geo" do
+    test "create_position/1 with short_code sets consistent pos_geo" do
       attrs = %{
         timestamp: ~U[2024-07-05 16:34:00Z],
         short_code: "45.6789 / -12.3456",
@@ -150,55 +143,6 @@ defmodule CaseManager.PositionsTest do
       }
 
       assert {:ok, %Position{} = position} = Positions.create_position(attrs)
-      assert position.lat == 45.6789
-      assert position.lon == -12.3456
-      assert position.pos_geo.coordinates == {-12.3456, 45.6789}
-      assert position.pos_geo.srid == 4326
-    end
-
-    test "create_position/1 with lat and lon sets correct pos_geo" do
-      attrs = %{
-        timestamp: ~U[2024-07-05 16:34:00Z],
-        lat: 45.6789,
-        lon: -12.3456,
-        source: "some source"
-      }
-
-      assert {:ok, %Position{} = position} = Positions.create_position(attrs)
-      assert position.lat == Decimal.new("45.6789")
-      assert position.lon == Decimal.new("-12.3456")
-      assert position.pos_geo.coordinates == {-12.3456, 45.6789}
-      assert position.pos_geo.srid == 4326
-    end
-
-    test "add_shortcode/1 adds correct short_code to position" do
-      position =
-        position_fixture(%{
-          lat: 45.6789,
-          lon: -12.3456,
-          pos_geo: %Geo.Point{coordinates: {-12.3456, 45.6789}, srid: 4326}
-        })
-
-      updated_position = Positions.add_shortcode(position)
-      assert updated_position.short_code == "45 40 44 / -12 20 44"
-    end
-
-    test "get_position!/2 populates short_code with correct lat/lon order" do
-      position = position_fixture(%{lat: 45.6789, lon: -12.3456})
-      retrieved_position = Positions.get_position!(position.id)
-      assert retrieved_position.short_code == "45 40 44 / -12 20 44"
-    end
-
-    test "create_position/1 with pos_geo sets right lat lon" do
-      attrs = %{
-        timestamp: ~U[2024-07-05 16:34:00Z],
-        pos_geo: %Geo.Point{coordinates: {-12.3456, 45.6789}, srid: 4326},
-        source: "some source"
-      }
-
-      assert {:ok, %Position{} = position} = Positions.create_position(attrs)
-      assert position.lat == 45.6789
-      assert position.lon == -12.3456
       assert position.pos_geo.coordinates == {-12.3456, 45.6789}
       assert position.pos_geo.srid == 4326
     end

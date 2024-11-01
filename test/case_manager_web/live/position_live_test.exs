@@ -14,8 +14,7 @@ defmodule CaseManagerWeb.PositionLiveTest do
     course: "120.5",
     heading: "120.5",
     short_code: "11.34 / 12",
-    imported_from: "some imported_from",
-    soft_deleted: true
+    imported_from: "some imported_from"
   }
   @update_attrs %{
     timestamp: "2024-07-05T16:34:00Z",
@@ -25,8 +24,7 @@ defmodule CaseManagerWeb.PositionLiveTest do
     course: "456.7",
     heading: "456.7",
     short_code: "11.56 / 12",
-    imported_from: "some updated imported_from",
-    soft_deleted: false
+    imported_from: "some updated imported_from"
   }
   @invalid_attrs %{
     timestamp: nil,
@@ -35,8 +33,7 @@ defmodule CaseManagerWeb.PositionLiveTest do
     altitude: nil,
     course: nil,
     heading: nil,
-    imported_from: nil,
-    soft_deleted: false
+    imported_from: nil
   }
 
   defp create_position(_) do

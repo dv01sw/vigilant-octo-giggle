@@ -16,13 +16,12 @@
   <:col :let={{_id, position}} label="Altitude"><%= position.altitude %></:col>
   <:col :let={{_id, position}} label="Course"><%= position.course %></:col>
   <:col :let={{_id, position}} label="Heading"><%= position.heading %></:col>
-  <:col :let={{_id, position}} label="Lat"><%= position.lat %></:col>
-  <:col :let={{_id, position}} label="Lon"><%= position.lon %></:col>
+  <:col :let={{_id, position}} label="Lat"><%= position.pos_geo.coordinates |> elem(1) %></:col>
+  <:col :let={{_id, position}} label="Lon"><%= position.pos_geo.coordinates |> elem(0) %></:col>
   <:col :let={{_id, position}} label="Source"><%= position.source %></:col>
   <:col :let={{_id, position}} label="Speed"><%= position.speed %></:col>
   <:col :let={{_id, position}} label="Timestamp"><%= position.timestamp %></:col>
   <:col :let={{_id, position}} label="Imported from"><%= position.imported_from %></:col>
-  <:col :let={{_id, position}} label="Soft deleted"><%= position.soft_deleted %></:col>
   <:action :let={{_id, position}}>
     <div class="sr-only">
       <.link navigate={~p"/positions/#{position}"}>Show</.link>

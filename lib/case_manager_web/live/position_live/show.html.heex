@@ -17,13 +17,12 @@
   <:item title="Altitude"><%= @position.altitude %></:item>
   <:item title="Course"><%= @position.course %></:item>
   <:item title="Heading"><%= @position.heading %></:item>
-  <:item title="Lat"><%= @position.lat %></:item>
-  <:item title="Lon"><%= @position.lon %></:item>
+  <:item title="Lat"><%= @position.pos_geo.coordinates |> elem(1) %></:item>
+  <:item title="Lon"><%= @position.pos_geo.coordinates |> elem(0) %></:item>
   <:item title="Source"><%= @position.source %></:item>
   <:item title="Speed"><%= @position.speed %></:item>
   <:item title="Timestamp"><%= @position.timestamp %></:item>
   <:item title="Imported from"><%= @position.imported_from %></:item>
-  <:item title="Soft deleted"><%= @position.soft_deleted %></:item>
 </.list>
 
 <.back navigate={~p"/positions"}>Back to positions</.back>

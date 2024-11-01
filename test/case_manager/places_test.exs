@@ -28,8 +28,8 @@ defmodule CaseManager.PlacesTest do
       assert place.name == "some name"
       assert place.type == :departure
       assert place.country == "some country"
-      assert place.lat == Decimal.new("120.5")
-      assert place.lon == Decimal.new("120.5")
+      assert place.lat == 120.5
+      assert place.lon == 120.5
     end
 
     test "create_place/1 without args returns error" do
@@ -70,8 +70,8 @@ defmodule CaseManager.PlacesTest do
       assert place.name == place.name
       assert place.type == :arrival
       assert place.country == "some updated country"
-      assert place.lat == Decimal.new("456.7")
-      assert place.lon == Decimal.new("456.7")
+      assert place.lat == 456.7
+      assert place.lon == 456.7
     end
 
     test "update_place/2 with invalid data returns error changeset" do

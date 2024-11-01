@@ -6,8 +6,7 @@ defmodule CaseManager.Repo.Migrations.CreatePlaces do
       add :name, :string
       add :country, :string
       add :sar_zone, :string
-      add :lat, :decimal
-      add :lon, :decimal
+      add :pos_geo, :geometry
       add :type, :integer
     end
 
