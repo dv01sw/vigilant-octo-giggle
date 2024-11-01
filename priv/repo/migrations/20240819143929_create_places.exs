@@ -15,6 +15,11 @@ defmodule CaseManager.Repo.Migrations.CreatePlaces do
       add :arrival_id, references(:places, column: :id)
     end
 
+    alter table(:imported_cases) do
+      add :arrival_id, references(:places, column: :id, type: :id)
+      add :departure_id, references(:places, column: :id, type: :id)
+    end
+
     create unique_index(:places, [:name, :country])
   end
 end

@@ -3,7 +3,7 @@ defmodule CaseManager.Repo.Migrations.AddCasesTable do
 
   def change do
     create table(:cases, primary_key: false) do
-      add :id, :string
+      add :id, :string, primary_key: true
       add :name, :string, null: false
       add :subtitle, :string
       add :notes, :text
@@ -34,7 +34,9 @@ defmodule CaseManager.Repo.Migrations.AddCasesTable do
       add :pob_medical_cases, :integer
       add :people_dead, :integer
       add :people_missing, :integer
-      add :authorities_alerted, :boolean
+      add :alerted_at, :timestamp
+      add :alerted_by, :text
+      add :authorities_alerted, :text
       add :authorities_details, :text
       add :phonenumber, :string
       add :alarmphone_contact, :string

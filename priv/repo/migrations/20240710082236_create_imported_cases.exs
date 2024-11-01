@@ -15,7 +15,9 @@ defmodule CaseManager.Repo.Migrations.CreateImportedCases do
       add :alarmphone_contact, :string
       add :confirmation_by, :string
       add :actors_involved, :string
-      add :authorities_alerted, :boolean, default: false
+      add :alerted_at, :timestamp
+      add :alerted_by, :text
+      add :authorities_alerted, :text
       add :authorities_details, :string
       add :boat_type, :string
       add :boat_notes, :string
@@ -45,6 +47,7 @@ defmodule CaseManager.Repo.Migrations.CreateImportedCases do
       add :imported_from, :string
       add :first_position, :string
       add :last_position, :string
+
       ## Fallback keys for dirty data
       add :people_missing_string, :string
       add :pob_women_string, :string
