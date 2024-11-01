@@ -184,6 +184,20 @@ defmodule CaseManager.GeoTools do
     %Geo.Point{coordinates: {lon, lat}, properties: %{}}
   end
 
+  def geo_point_from_lat_lon(lat, lon) when is_float(lat) and is_float(lon) do
+    %Geo.Point{
+      coordinates: {lon, lat},
+      srid: 4326
+    }
+  end
+
+  def geo_point_from_lat_lon(lat, lon) do
+    %Geo.Point{
+      coordinates: {Decimal.to_float(lon), Decimal.to_float(lat)},
+      srid: 4326
+    }
+  end
+
   defp number_to_dms(%Decimal{} = decimal) do
     ## Convert to float and continue normally
     float = Decimal.to_float(decimal)

@@ -14,7 +14,7 @@ defmodule CaseManager.Places do
 
   """
   def list_places do
-    Repo.all(Place)
+    Repo.all(Place) |> Enum.map(&add_lat_lon/1)
   end
 
   @doc """
@@ -31,7 +31,7 @@ defmodule CaseManager.Places do
       ** (Ecto.NoResultsError)
 
   """
-  def get_place!(id), do: Repo.get!(Place, id)
+  def get_place!(id), do: Repo.get!(Place, id) |> add_lat_lon()
 
   @doc """
   Creates a place.
@@ -129,4 +129,15 @@ defmodule CaseManager.Places do
       "Syria",
       "Egypt"
     ]
+
+  @doc """
+  Populates the virtual lat lon fields from the geo_pos.
+  """
+  def add_lat_lon(%Place{} = place) do
+    {lon, lat} = place.pos_geo.coordinates
+
+    place
+    |> Map.put(:lat, lat)
+    |> Map.put(:lon, lon)
+  end
 end

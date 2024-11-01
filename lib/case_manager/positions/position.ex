@@ -109,18 +109,4 @@ defmodule CaseManager.Positions.Position do
       changeset
     end
   end
-
-  defp geo_point_from_lat_lon(lat, lon) when is_float(lat) and is_float(lon) do
-    %Geo.Point{
-      coordinates: {lon, lat},
-      srid: 4326
-    }
-  end
-
-  defp geo_point_from_lat_lon(lat, lon) do
-    %Geo.Point{
-      coordinates: {Decimal.to_float(lon), Decimal.to_float(lat)},
-      srid: 4326
-    }
-  end
 end
