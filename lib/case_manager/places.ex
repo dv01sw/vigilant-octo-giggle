@@ -134,10 +134,16 @@ defmodule CaseManager.Places do
   Populates the virtual lat lon fields from the geo_pos.
   """
   def add_lat_lon(%Place{} = place) do
-    {lon, lat} = place.pos_geo.coordinates
+    case place.pos_geo do
+      nil ->
+        place
 
-    place
-    |> Map.put(:lat, lat)
-    |> Map.put(:lon, lon)
+      geo ->
+        {lon, lat} = geo.coordinates
+
+        place
+        |> Map.put(:lat, lat)
+        |> Map.put(:lon, lon)
+    end
   end
 end

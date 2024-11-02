@@ -184,6 +184,18 @@ defmodule CaseManager.GeoTools do
     %Geo.Point{coordinates: {lon, lat}, properties: %{}}
   end
 
+  @doc """
+  Creates a Geo.Point struct from latitude and longitude coordinates.
+
+  ## Parameters
+    - lat: Latitude as float or Decimal
+    - lon: Longitude as float or Decimal
+
+  ## Examples
+
+      iex> CaseManager.Geo.geo_point_from_lat_lon(34.28333, 12.95)
+      %Geo.Point{coordinates: {12.95, 34.28333}, srid: 4326}
+  """
   def geo_point_from_lat_lon(lat, lon) when is_float(lat) and is_float(lon) do
     %Geo.Point{
       coordinates: {lon, lat},
@@ -196,6 +208,27 @@ defmodule CaseManager.GeoTools do
       coordinates: {Decimal.to_float(lon), Decimal.to_float(lat)},
       srid: 4326
     }
+  end
+
+  @doc """
+  Reduces a list of %Position{} to the basic info needed for Leaflet maps.
+
+  ## Returns
+    List of maps with the following keys:
+      - lat: latitude
+      - lon: longitude
+      - timestamp: timestamp of the position
+  """
+  def positions_for_leaflet(positions) do
+    Enum.map(positions, fn pos ->
+      {lon, lat} = pos.pos_geo.coordinates
+
+      %{
+        lat: lat,
+        lon: lon,
+        timestamp: pos.timestamp
+      }
+    end)
   end
 
   defp number_to_dms(%Decimal{} = decimal) do
