@@ -1,5 +1,6 @@
 defmodule CaseManager.Cases.Case do
   use Ecto.Schema
+  import Ecto.Query, warn: false
 
   import Ecto.Changeset
   import CaseManager.ChangesetValidators
@@ -7,7 +8,16 @@ defmodule CaseManager.Cases.Case do
   alias CaseManager.CaseNationalities.CaseNationality
 
   def get_preload_keys do
-    [:events, :positions, :nationalities, :departure_place, :arrival_place, :passengers]
+    pos_query = from p in CaseManager.Positions.Position, order_by: [asc: p.timestamp]
+
+    [
+      :events,
+      :nationalities,
+      :departure_place,
+      :arrival_place,
+      :passengers,
+      positions: pos_query
+    ]
   end
 
   @derive {
