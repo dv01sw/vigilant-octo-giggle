@@ -35,9 +35,9 @@ defmodule CaseManager.CasesTest do
       occurred_at: ~U[2024-03-08 08:58:00Z],
       departure_region: "some departure_region",
       place_of_departure: "some place_of_departure",
-      time_of_departure: ~U[2024-03-08 08:58:00Z],
-      sar_region: :sar1,
-      phonenumber: "some phonenumber",
+      departed_at: ~U[2024-03-08 08:58:00Z],
+      sar_zone: :sar1,
+      phone_number: "some phone_number",
       actors_involved: "some actors_involved",
       authorities_alerted: "MC ROME",
       authorities_details: "some authorities_details",
@@ -57,12 +57,12 @@ defmodule CaseManager.CasesTest do
       people_missing: 42,
       pob_per_nationality: "some pob_per_nationality",
       outcome: :interception_libya,
-      time_of_disembarkation: ~U[2024-03-08 08:58:00Z],
-      place_of_disembarkation: "Salerno",
+      arrived_at: ~U[2024-03-08 08:58:00Z],
+      place_of_arrival: "Salerno",
       disembarked_by: "some disembarked_by",
       outcome_actors: "some outcome_actors",
       followup_needed: true,
-      url: "some url"
+      urls: "some urls"
     }
 
     test "list_cases/0 returns all cases" do
@@ -83,9 +83,9 @@ defmodule CaseManager.CasesTest do
       assert case.occurred_at == ~U[2024-03-08 08:58:00Z]
       assert case.departure_region == "some departure_region"
       assert case.place_of_departure == "some place_of_departure"
-      assert case.time_of_departure == ~U[2024-03-08 08:58:00Z]
-      assert case.sar_region == :sar1
-      assert case.phonenumber == "some phonenumber"
+      assert case.departed_at == ~U[2024-03-08 08:58:00Z]
+      assert case.sar_zone == :sar1
+      assert case.phone_number == "some phone_number"
       assert case.actors_involved == "some actors_involved"
       assert case.authorities_alerted == "MC ROME"
       assert case.authorities_details == "some authorities_details"
@@ -105,12 +105,12 @@ defmodule CaseManager.CasesTest do
       assert case.people_missing == 42
       assert case.pob_per_nationality == "some pob_per_nationality"
       assert case.outcome == :interception_libya
-      assert case.time_of_disembarkation == ~U[2024-03-08 08:58:00Z]
-      assert case.place_of_disembarkation == "Salerno"
+      assert case.arrived_at == ~U[2024-03-08 08:58:00Z]
+      assert case.place_of_arrival == "Salerno"
       assert case.disembarked_by == "some disembarked_by"
       assert case.outcome_actors == "some outcome_actors"
       assert case.followup_needed == true
-      assert case.url == "some url"
+      assert case.urls == "some urls"
     end
 
     test "create_case/1 with invalid data returns error changeset" do
@@ -131,9 +131,9 @@ defmodule CaseManager.CasesTest do
         occurred_at: ~U[2024-03-08 08:58:00Z],
         departure_region: "Libya",
         place_of_departure: "some updated place_of_departure",
-        time_of_departure: ~U[2024-03-08 08:58:00Z],
-        sar_region: :sar1,
-        phonenumber: "some updated phonenumber",
+        departed_at: ~U[2024-03-08 08:58:00Z],
+        sar_zone: :sar1,
+        phone_number: "some updated phone_number",
         actors_involved: "some updated actors_involved",
         authorities_alerted: "MC MALTA",
         authorities_details: "some updated authorities_details",
@@ -153,12 +153,12 @@ defmodule CaseManager.CasesTest do
         people_missing: 42,
         pob_per_nationality: "some updated pob_per_nationality",
         outcome: :interception_libya,
-        time_of_disembarkation: ~U[2024-03-08 08:58:00Z],
-        place_of_disembarkation: "Salento",
+        arrived_at: ~U[2024-03-08 08:58:00Z],
+        place_of_arrival: "Salento",
         disembarked_by: "some updated disembarked_by",
         outcome_actors: "some updated outcome_actors",
         followup_needed: true,
-        url: "some updated url"
+        urls: "some updated urls"
       }
 
       assert {:ok, %Case{} = case} = Cases.update_case(case, update_attrs)
@@ -169,9 +169,9 @@ defmodule CaseManager.CasesTest do
       assert case.occurred_at == ~U[2024-03-08 08:58:00Z]
       assert case.departure_region == "Libya"
       assert case.place_of_departure == "some updated place_of_departure"
-      assert case.time_of_departure == ~U[2024-03-08 08:58:00Z]
-      assert case.sar_region == :sar1
-      assert case.phonenumber == "some updated phonenumber"
+      assert case.departed_at == ~U[2024-03-08 08:58:00Z]
+      assert case.sar_zone == :sar1
+      assert case.phone_number == "some updated phone_number"
       assert case.actors_involved == "some updated actors_involved"
       assert case.authorities_alerted == "MC MALTA"
       assert case.authorities_details == "some updated authorities_details"
@@ -191,12 +191,12 @@ defmodule CaseManager.CasesTest do
       assert case.people_missing == 42
       assert case.pob_per_nationality == "some updated pob_per_nationality"
       assert case.outcome == :interception_libya
-      assert case.time_of_disembarkation == ~U[2024-03-08 08:58:00Z]
-      assert case.place_of_disembarkation == "Salento"
+      assert case.arrived_at == ~U[2024-03-08 08:58:00Z]
+      assert case.place_of_arrival == "Salento"
       assert case.disembarked_by == "some updated disembarked_by"
       assert case.outcome_actors == "some updated outcome_actors"
       assert case.followup_needed == true
-      assert case.url == "some updated url"
+      assert case.urls == "some updated urls"
     end
 
     test "update_case/2 with invalid data returns error changeset" do
@@ -476,8 +476,8 @@ defmodule CaseManager.CasesTest do
           name: "DC0001-2022",
           occurred_at: base_date,
           alerted_at: DateTime.add(base_date, 1, :day),
-          time_of_departure: DateTime.add(base_date, 2, :day),
-          time_of_disembarkation: DateTime.add(base_date, 3, :day),
+          departed_at: DateTime.add(base_date, 2, :day),
+          arrived_at: DateTime.add(base_date, 3, :day),
           status: "open"
         })
     end
@@ -490,12 +490,12 @@ defmodule CaseManager.CasesTest do
           name: "DC0001-2022",
           occurred_at: base_date,
           alerted_at: DateTime.add(base_date, 1, :day),
-          time_of_departure: DateTime.add(base_date, 2, :day),
-          time_of_disembarkation: DateTime.add(base_date, 35, :day),
+          departed_at: DateTime.add(base_date, 2, :day),
+          arrived_at: DateTime.add(base_date, 35, :day),
           status: "open"
         })
 
-      assert "Date cannot be more than 30 days apart from occurred_at" in errors_on(changeset).time_of_disembarkation
+      assert "Date cannot be more than 30 days apart from occurred_at" in errors_on(changeset).arrived_at
     end
   end
 end

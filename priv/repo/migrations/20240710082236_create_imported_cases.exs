@@ -9,9 +9,9 @@ defmodule CaseManager.Repo.Migrations.CreateImportedCases do
       add :occurred_at, :utc_datetime
       add :departure_region, :string
       add :place_of_departure, :string
-      add :time_of_departure, :utc_datetime
-      add :sar_region, :string
-      add :phonenumber, :string
+      add :departed_at, :utc_datetime
+      add :sar_zone, :string
+      add :phone_number, :string
       add :alarmphone_contact, :string
       add :confirmation_by, :string
       add :actors_involved, :string
@@ -35,15 +35,14 @@ defmodule CaseManager.Repo.Migrations.CreateImportedCases do
       add :people_missing, :integer
       add :pob_per_nationality, :string
       add :outcome, :string
-      add :time_of_disembarkation, :utc_datetime
-      add :place_of_disembarkation, :string
+      add :arrived_at, :utc_datetime
+      add :place_of_arrival, :string
       add :disembarked_by, :string
       add :outcome_actors, :string
       add :frontext_involvement, :string
       add :followup_needed, :boolean, default: false
       add :template, :string
-      add :url, :string
-      add :cloud_file_links, :string
+      add :urls, :string
       add :imported_from, :string
       add :first_position, :string
       add :last_position, :string
@@ -51,14 +50,14 @@ defmodule CaseManager.Repo.Migrations.CreateImportedCases do
       ## Fallback keys for dirty data
       add :people_missing_string, :string
       add :pob_women_string, :string
-      add :time_of_departure_string, :string
+      add :departed_at_string, :string
       add :pob_minors_string, :string
       add :authorities_alerted_string, :string
       add :followup_needed_string, :string
       add :pob_men_string, :string
       add :pob_medical_cases_string, :string
       add :pob_total_string, :string
-      add :time_of_disembarkation_string, :string
+      add :arrived_at_string, :string
       add :pob_gender_ambiguous_string, :string
       add :boat_number_of_engines_string, :string
       add :occurred_at_string, :string

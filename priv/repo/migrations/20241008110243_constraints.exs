@@ -8,8 +8,8 @@ defmodule CaseManager.Repo.Migrations.Constraints do
            )
 
     # SAR region constraint
-    create constraint("cases", :sar_region_constraint,
-             check: "sar_region IN ('unknown', 'sar1', 'sar2', 'sar3')"
+    create constraint("cases", :sar_zone_constraint,
+             check: "sar_zone IN ('unknown', 'sar1', 'sar2', 'sar3')"
            )
 
     # Boat type constraint

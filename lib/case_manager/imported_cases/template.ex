@@ -7,13 +7,13 @@ defmodule CaseManager.ImportedCases.Template do
     "BOAT COLOR" => %{key: :boat_color, type: :string, default: "unknown", lowercase: true},
     "BOAT TYPE" => %{key: :boat_type, type: :string, default: "unknown", lowercase: true},
     "Country. DEP" => %{key: :departure_region, type: :string},
-    "DATE (rescued, arrived case closed)" => %{key: :time_of_disembarkation, type: :utc_datetime},
-    "Date. DEP" => %{key: :time_of_departure, type: :utc_datetime, append_key: "time. DEP"},
+    "DATE (rescued, arrived case closed)" => %{key: :arrived_at, type: :utc_datetime},
+    "Date. DEP" => %{key: :departed_at, type: :utc_datetime, append_key: "time. DEP"},
     "DEAD max" => %{key: :people_dead, type: :integer},
     "DEAD Min" => %{key: :people_dead, type: :integer},
     "DEAD" => %{key: :people_dead, type: :integer},
     "DEAD CONFIRMED" => %{key: :people_dead, type: :integer},
-    "Links " => %{key: :url, type: :string},
+    "Links " => %{key: :urls, type: :string},
     "missing ppl MAX" => %{key: :people_missing, type: :integer},
     "missing ppl" => %{key: :people_missing, type: :integer},
     "missing ppl CONFIRMED" => %{key: :people_missing, type: :integer},
@@ -24,7 +24,7 @@ defmodule CaseManager.ImportedCases.Template do
       apply: &CaseManager.ImportedCases.Template.fix_outcome/1
     },
     "Place . DEP" => %{key: :place_of_departure, type: :string},
-    "Place of disembarkation" => %{key: :place_of_disembarkation, type: :string},
+    "Place of disembarkation" => %{key: :place_of_arrival, type: :string},
     "POB Number MAX" => %{key: :pob_total, type: :integer},
     "POB Number MIN" => %{key: :pob_total, type: :integer},
     "number ppl" => %{key: :pob_total, type: :integer},
@@ -32,14 +32,14 @@ defmodule CaseManager.ImportedCases.Template do
     "nationalities" => %{key: :pob_per_nationality, type: :string, join: true},
     "POB Number CONFIRMED" => %{key: :pob_total, type: :integer},
     "SAR" => %{
-      key: :sar_region,
+      key: :sar_zone,
       type: :string,
       default: "unknown",
       lowercase: true,
       prepend: "sar"
     },
     "Source" => %{key: :source, type: :string, regex: ~r/\bhttps?:\/\/\S+\b/},
-    "THURAYA" => %{key: :phonenumber, type: :string},
+    "THURAYA" => %{key: :phone_number, type: :string},
     "1st position" => %{
       key: :first_position,
       type: :string,
@@ -68,16 +68,16 @@ defmodule CaseManager.ImportedCases.Template do
     |> populate_occurred_at()
     |> put_formatted_name(year)
     |> CaseManager.DataQualityTools.update_imported_case(:place_of_departure, :departure_id)
-    |> CaseManager.DataQualityTools.update_imported_case(:place_of_disembarkation, :arrival_id)
+    |> CaseManager.DataQualityTools.update_imported_case(:place_of_arrival, :arrival_id)
   end
 
   defp populate_occurred_at(acc) do
     cond do
-      Map.has_key?(acc, :time_of_departure) ->
-        Map.put(acc, :occurred_at, acc[:time_of_departure])
+      Map.has_key?(acc, :departed_at) ->
+        Map.put(acc, :occurred_at, acc[:departed_at])
 
-      Map.has_key?(acc, :time_of_disembarkation) ->
-        Map.put(acc, :occurred_at, acc[:time_of_disembarkation])
+      Map.has_key?(acc, :arrived_at) ->
+        Map.put(acc, :occurred_at, acc[:arrived_at])
 
       true ->
         acc

@@ -21,30 +21,30 @@ defmodule CaseManager.ImportedCasesTest do
       outcome: nil,
       boat_number_of_engines: nil,
       pob_gender_ambiguous: nil,
-      sar_region: nil,
-      time_of_disembarkation: nil,
+      sar_zone: nil,
+      arrived_at: nil,
       pob_total: nil,
       status: nil,
       pob_medical_cases: nil,
       pob_men: nil,
       boat_notes: nil,
-      phonenumber: nil,
+      phone_number: nil,
       followup_needed: nil,
       authorities_alerted: nil,
       actors_involved: nil,
       authorities_details: nil,
-      place_of_disembarkation: nil,
+      place_of_arrival: nil,
       name: nil,
       pob_minors: nil,
       boat_type: nil,
       place_of_departure: nil,
-      time_of_departure: nil,
+      departed_at: nil,
       pob_women: nil,
       notes: nil,
       boat_color: nil,
       people_missing: "eeee",
       disembarked_by: nil,
-      url: nil
+      urls: nil
     }
 
     test "list_imported_cases/0 returns all imported_cases" do
@@ -70,59 +70,59 @@ defmodule CaseManager.ImportedCasesTest do
         outcome: "interception_tn",
         boat_number_of_engines: 42,
         pob_gender_ambiguous: 42,
-        sar_region: "some sar_region",
-        time_of_disembarkation: ~U[2024-07-09 08:22:00Z],
+        sar_zone: "some sar_zone",
+        arrived_at: ~U[2024-07-09 08:22:00Z],
         pob_total: 42,
         status: "some status",
         pob_medical_cases: 42,
         pob_men: 42,
         boat_notes: "some boat_notes",
-        phonenumber: "some phonenumber",
+        phone_number: "some phone_number",
         followup_needed: true,
         authorities_alerted: "MC ROME",
         actors_involved: "some actors_involved",
         authorities_details: "some authorities_details",
-        place_of_disembarkation: "Salerno",
+        place_of_arrival: "Salerno",
         name: "some name",
         pob_minors: 42,
         boat_type: "some boat_type",
         place_of_departure: "some place_of_departure",
-        time_of_departure: ~U[2024-07-09 08:22:00Z],
+        departed_at: ~U[2024-07-09 08:22:00Z],
         pob_women: 42,
         notes: "some notes",
         boat_color: "some boat_color",
         people_missing: 42,
         disembarked_by: "some disembarked_by",
-        url: "some url"
+        urls: "some urls"
       }
 
       assert {:ok, %ImportedCase{} = imported_case} =
                ImportedCases.create_imported_case(valid_attrs)
 
-      assert imported_case.url == "some url"
+      assert imported_case.urls == "some urls"
       assert imported_case.disembarked_by == "some disembarked_by"
       assert imported_case.people_missing == 42
       assert imported_case.boat_color == "some boat_color"
       assert imported_case.notes == "some notes"
       assert imported_case.pob_women == 42
-      assert imported_case.time_of_departure == ~U[2024-07-09 08:22:00Z]
+      assert imported_case.departed_at == ~U[2024-07-09 08:22:00Z]
       assert imported_case.place_of_departure == "some place_of_departure"
       assert imported_case.boat_type == "some boat_type"
       assert imported_case.pob_minors == 42
       assert imported_case.name == "some name"
-      assert imported_case.place_of_disembarkation == "Salerno"
+      assert imported_case.place_of_arrival == "Salerno"
       assert imported_case.authorities_details == "some authorities_details"
       assert imported_case.actors_involved == "some actors_involved"
       assert imported_case.authorities_alerted == "MC ROME"
       assert imported_case.followup_needed == true
-      assert imported_case.phonenumber == "some phonenumber"
+      assert imported_case.phone_number == "some phone_number"
       assert imported_case.boat_notes == "some boat_notes"
       assert imported_case.pob_men == 42
       assert imported_case.pob_medical_cases == 42
       assert imported_case.status == "some status"
       assert imported_case.pob_total == 42
-      assert imported_case.time_of_disembarkation == ~U[2024-07-09 08:22:00Z]
-      assert imported_case.sar_region == "some sar_region"
+      assert imported_case.arrived_at == ~U[2024-07-09 08:22:00Z]
+      assert imported_case.sar_zone == "some sar_zone"
       assert imported_case.pob_gender_ambiguous == 42
       assert imported_case.boat_number_of_engines == 42
       assert imported_case.outcome == "interception_tn"
@@ -155,30 +155,30 @@ defmodule CaseManager.ImportedCasesTest do
         outcome: "some updated outcome",
         boat_number_of_engines: 43,
         pob_gender_ambiguous: 43,
-        sar_region: "some updated sar_region",
-        time_of_disembarkation: ~U[2024-07-10 08:22:00Z],
+        sar_zone: "some updated sar_zone",
+        arrived_at: ~U[2024-07-10 08:22:00Z],
         pob_total: 43,
         status: "some updated status",
         pob_medical_cases: 43,
         pob_men: 43,
         boat_notes: "some updated boat_notes",
-        phonenumber: "some updated phonenumber",
+        phone_number: "some updated phone_number",
         followup_needed: false,
         authorities_alerted: "MC MALTA",
         actors_involved: "some updated actors_involved",
         authorities_details: "some updated authorities_details",
-        place_of_disembarkation: "some updated place_of_disembarkation",
+        place_of_arrival: "some updated place_of_arrival",
         name: "some updated name",
         pob_minors: 43,
         boat_type: "some updated boat_type",
         place_of_departure: "some updated place_of_departure",
-        time_of_departure: ~U[2024-07-10 08:22:00Z],
+        departed_at: ~U[2024-07-10 08:22:00Z],
         pob_women: 43,
         notes: "some updated notes",
         boat_color: "some updated boat_color",
         people_missing: 43,
         disembarked_by: "some updated disembarked_by",
-        url: "some updated url",
+        urls: "some updated urls",
         alarmphone_contact: "some updated alarmphone_contact"
       }
 
@@ -186,30 +186,30 @@ defmodule CaseManager.ImportedCasesTest do
                ImportedCases.update_imported_case(imported_case, update_attrs)
 
       assert imported_case.alarmphone_contact == "some updated alarmphone_contact"
-      assert imported_case.url == "some updated url"
+      assert imported_case.urls == "some updated urls"
       assert imported_case.disembarked_by == "some updated disembarked_by"
       assert imported_case.people_missing == 43
       assert imported_case.boat_color == "some updated boat_color"
       assert imported_case.notes == "some updated notes"
       assert imported_case.pob_women == 43
-      assert imported_case.time_of_departure == ~U[2024-07-10 08:22:00Z]
+      assert imported_case.departed_at == ~U[2024-07-10 08:22:00Z]
       assert imported_case.place_of_departure == "some updated place_of_departure"
       assert imported_case.boat_type == "some updated boat_type"
       assert imported_case.pob_minors == 43
       assert imported_case.name == "some updated name"
-      assert imported_case.place_of_disembarkation == "some updated place_of_disembarkation"
+      assert imported_case.place_of_arrival == "some updated place_of_arrival"
       assert imported_case.authorities_details == "some updated authorities_details"
       assert imported_case.actors_involved == "some updated actors_involved"
       assert imported_case.authorities_alerted == "MC MALTA"
       assert imported_case.followup_needed == false
-      assert imported_case.phonenumber == "some updated phonenumber"
+      assert imported_case.phone_number == "some updated phone_number"
       assert imported_case.boat_notes == "some updated boat_notes"
       assert imported_case.pob_men == 43
       assert imported_case.pob_medical_cases == 43
       assert imported_case.status == "some updated status"
       assert imported_case.pob_total == 43
-      assert imported_case.time_of_disembarkation == ~U[2024-07-10 08:22:00Z]
-      assert imported_case.sar_region == "some updated sar_region"
+      assert imported_case.arrived_at == ~U[2024-07-10 08:22:00Z]
+      assert imported_case.sar_zone == "some updated sar_zone"
       assert imported_case.pob_gender_ambiguous == 43
       assert imported_case.boat_number_of_engines == 43
       assert imported_case.outcome == "some updated outcome"

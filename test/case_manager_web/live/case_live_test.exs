@@ -11,9 +11,9 @@ defmodule CaseManagerWeb.CaseLiveTest do
     status: :open,
     occurred_at: ~U[2024-03-07 08:58:00Z],
     departure_region: "Libya",
-    time_of_departure: ~U[2024-03-07 08:58:00Z],
-    sar_region: :sar1,
-    phonenumber: "some phonenumber",
+    departed_at: ~U[2024-03-07 08:58:00Z],
+    sar_zone: :sar1,
+    phone_number: "some phone_number",
     actors_involved: "some actors_involved",
     authorities_alerted: "MC MALTA",
     authorities_details: "some authorities_details",
@@ -31,11 +31,11 @@ defmodule CaseManagerWeb.CaseLiveTest do
     people_dead: 42,
     people_missing: 42,
     outcome: :unknown,
-    time_of_disembarkation: ~U[2024-03-07 08:58:00Z],
+    arrived_at: ~U[2024-03-07 08:58:00Z],
     disembarked_by: "some disembarked_by",
     outcome_actors: "some outcome_actors",
     followup_needed: true,
-    url: "some url"
+    urls: "some urls"
   }
   @update_attrs %{
     name: "DC1001-2002",
@@ -43,9 +43,9 @@ defmodule CaseManagerWeb.CaseLiveTest do
     status: :ready_for_documentation,
     occurred_at: ~U[2024-03-08 08:58:00Z],
     departure_region: "Syria",
-    time_of_departure: ~U[2024-03-08 08:58:00Z],
-    sar_region: :sar2,
-    phonenumber: "some updated phonenumber",
+    departed_at: ~U[2024-03-08 08:58:00Z],
+    sar_zone: :sar2,
+    phone_number: "some updated phone_number",
     actors_involved: "some updated actors_involved",
     authorities_alerted: "MC ROME",
     authorities_details: "some updated authorities_details",
@@ -63,11 +63,11 @@ defmodule CaseManagerWeb.CaseLiveTest do
     people_dead: 43,
     people_missing: 43,
     outcome: :interception_libya,
-    time_of_disembarkation: ~U[2024-03-08 08:58:00Z],
+    arrived_at: ~U[2024-03-08 08:58:00Z],
     disembarked_by: "some updated disembarked_by",
     outcome_actors: "some updated outcome_actors",
     followup_needed: false,
-    url: "some updated url"
+    urls: "some updated urls"
   }
 
   @invalid_attrs %{

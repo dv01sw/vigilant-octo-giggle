@@ -77,9 +77,9 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
         />
 
-        <%= if assigns[:imported_case] && @imported_case.time_of_departure_string do %>
+        <%= if assigns[:imported_case] && @imported_case.departed_at_string do %>
           <.parsing_hint field_name="Time of departure">
-            <%= @imported_case.time_of_departure_string %>
+            <%= @imported_case.departed_at_string %>
           </.parsing_hint>
         <% end %>
         <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Departure</h1>
@@ -114,17 +114,17 @@ defmodule CaseManagerWeb.CaseForm do
           options={CaseManager.Places.get_places_for_select(:departure)}
         />
         <.input
-          field={@form[:time_of_departure]}
+          field={@form[:departed_at]}
           type="datetime-local"
           label="Time of Departure"
           force_validate={@validate_now}
         />
 
         <.input
-          field={@form[:sar_region]}
+          field={@form[:sar_zone]}
           type="select"
           label="SAR Region"
-          options={Ecto.Enum.values(CaseManager.Cases.Case, :sar_region)}
+          options={Ecto.Enum.values(CaseManager.Cases.Case, :sar_zone)}
           add_invalid_options={true}
         />
 
@@ -180,7 +180,7 @@ defmodule CaseManagerWeb.CaseForm do
 
         <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Involved parties</h1>
         <.input
-          field={@form[:phonenumber]}
+          field={@form[:phone_number]}
           type="text"
           label="Phone number"
           force_validate={@validate_now}
@@ -447,17 +447,13 @@ defmodule CaseManagerWeb.CaseForm do
           add_invalid_options={true}
         />
 
-        <%= if assigns[:imported_case] && @imported_case.time_of_disembarkation_string do %>
+        <%= if assigns[:imported_case] && @imported_case.arrived_at_string do %>
           <.parsing_hint field_name="Time of disembarkation">
-            <%= @imported_case.time_of_disembarkation_string %>
+            <%= @imported_case.arrived_at_string %>
           </.parsing_hint>
         <% end %>
 
-        <.input
-          field={@form[:time_of_disembarkation]}
-          type="datetime-local"
-          label="Time of Disembarkation"
-        />
+        <.input field={@form[:arrived_at]} type="datetime-local" label="Time of Disembarkation" />
 
         <.input
           field={@form[:arrival_id]}
@@ -467,10 +463,10 @@ defmodule CaseManagerWeb.CaseForm do
           options={CaseManager.Places.get_places_for_select(:arrival)}
         />
         <%= if !Ecto.Changeset.get_field(@form.source, :arrival_id) do %>
-          <.warning :if={Ecto.Changeset.get_field(@form.source, :place_of_disembarkation)}>
+          <.warning :if={Ecto.Changeset.get_field(@form.source, :place_of_arrival)}>
             Please use this field only for cases with multiple arrival ports. If this case has only one arrival port, please select it above and clear this field.
           </.warning>
-          <.input field={@form[:place_of_disembarkation]} type="text" label="Multiple Arrival Places" />
+          <.input field={@form[:place_of_arrival]} type="text" label="Multiple Arrival Places" />
         <% end %>
         <.input
           field={@form[:disembarked_by]}
@@ -500,7 +496,7 @@ defmodule CaseManagerWeb.CaseForm do
 
         <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Meta</h1>
         <.input
-          field={@form[:url]}
+          field={@form[:urls]}
           type="textarea"
           label="URLs"
           force_validate={@validate_now}

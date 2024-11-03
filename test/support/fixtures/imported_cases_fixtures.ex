@@ -31,21 +31,21 @@ defmodule CaseManager.ImportedCasesFixtures do
         outcome_actors: "some outcome_actors",
         people_dead: 42,
         people_missing: 42,
-        phonenumber: "some phonenumber",
+        phone_number: "some phone_number",
         place_of_departure: "some place_of_departure",
-        place_of_disembarkation: "Salerno",
+        place_of_arrival: "Salerno",
         pob_gender_ambiguous: 42,
         pob_medical_cases: 42,
         pob_men: 42,
         pob_minors: 42,
         pob_total: 42,
         pob_women: 42,
-        sar_region: "sar3",
+        sar_zone: "sar3",
         status: "closed",
         template: "case",
-        time_of_departure: ~U[2024-07-09 08:22:00Z],
-        time_of_disembarkation: ~U[2024-07-09 08:22:00Z],
-        url: "some url"
+        departed_at: ~U[2024-07-09 08:22:00Z],
+        arrived_at: ~U[2024-07-09 08:22:00Z],
+        urls: "some urls"
       })
       |> CaseManager.ImportedCases.create_imported_case()
 

@@ -34,12 +34,12 @@
           <:item title="Place of departure">
             <%= (@case.departure_place && @case.departure_place.name) || @case.place_of_departure %>
           </:item>
-          <:item title="Time of departure"><%= @case.time_of_departure %></:item>
-          <:item title="SAR region"><%= @case.sar_region %></:item>
+          <:item title="Time of departure"><%= @case.departed_at %></:item>
+          <:item title="SAR region"><%= @case.sar_zone %></:item>
         </.list>
         <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Involved parties</.h1>
         <.list>
-          <:item title="Phone number"><%= @case.phonenumber %></:item>
+          <:item title="Phone number"><%= @case.phone_number %></:item>
           <:item title="Alarmphone contact"><%= @case.alarmphone_contact %></:item>
           <:item title="Confirmation by"><%= @case.confirmation_by %></:item>
           <:item title="Actors involved"><%= @case.actors_involved %></:item>
@@ -89,11 +89,11 @@
 
         <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Outcome</.h1>
         <.list>
-          <:item title="Time of disembarkation"><%= @case.time_of_disembarkation %></:item>
+          <:item title="Time of disembarkation"><%= @case.arrived_at %></:item>
 
           <:item title="Place of arrival">
             <%= (@case.arrival_place && @case.arrival_place.name) ||
-              @case.place_of_disembarkation %>
+              @case.place_of_arrival %>
           </:item>
           <:item title="Disembarked by"><%= @case.disembarked_by %></:item>
           <:item title="Outcome actors"><%= @case.outcome_actors %></:item>
@@ -105,7 +105,7 @@
         <.list>
           <:item title="Imported from"><%= @case.imported_from %></:item>
           <:item title="URLs">
-            <.print_with_linebreaks text={@case.url} />
+            <.print_with_linebreaks text={@case.urls} />
           </:item>
         </.list>
       </div>

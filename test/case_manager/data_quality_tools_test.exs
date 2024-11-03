@@ -97,22 +97,22 @@ defmodule CaseManager.DataQualityToolsTest do
     end
 
     test "clear_unknown_places removes unknown place values" do
-      case1 = case_fixture(%{place_of_disembarkation: "unknown"})
+      case1 = case_fixture(%{place_of_arrival: "unknown"})
       case2 = case_fixture(%{place_of_departure: "permanently unknown"})
 
       CaseManager.DataQualityTools.clear_unknown_places()
 
       updated_case1 = CaseManager.Repo.get!(CaseManager.Cases.Case, case1.id)
       updated_case2 = CaseManager.Repo.get!(CaseManager.Cases.Case, case2.id)
-      assert updated_case1.place_of_disembarkation == nil
+      assert updated_case1.place_of_arrival == nil
       assert updated_case2.place_of_departure == nil
     end
 
     test "migrate_places updates place references" do
       place1 = place_fixture(%{name: "Tripoli"})
       place2 = place_fixture(%{name: "Lampedusa"})
-      case1 = case_fixture(%{place_of_departure: "Tripoli", place_of_disembarkation: "Lampedusa"})
-      case2 = case_fixture(%{place_of_departure: "Tipoli", place_of_disembarkation: "LMP"})
+      case1 = case_fixture(%{place_of_departure: "Tripoli", place_of_arrival: "Lampedusa"})
+      case2 = case_fixture(%{place_of_departure: "Tipoli", place_of_arrival: "LMP"})
 
       CaseManager.DataQualityTools.migrate_places()
 
@@ -122,12 +122,12 @@ defmodule CaseManager.DataQualityToolsTest do
       assert updated_case1.departure_id == place1.id
       assert updated_case1.arrival_id == place2.id
       assert updated_case1.place_of_departure == nil
-      assert updated_case1.place_of_disembarkation == nil
+      assert updated_case1.place_of_arrival == nil
 
       assert updated_case2.departure_id == place1.id
       assert updated_case2.arrival_id == place2.id
       assert updated_case2.place_of_departure == nil
-      assert updated_case2.place_of_disembarkation == nil
+      assert updated_case2.place_of_arrival == nil
     end
   end
 end

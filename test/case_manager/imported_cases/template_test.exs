@@ -17,7 +17,7 @@ defmodule CaseManager.ImportedCases.TemplateTest do
 
       assert result.name == "AP0123-2020"
       assert result.boat_color == "blue"
-      assert result.time_of_disembarkation == ~U[2023-05-01 12:00:00Z]
+      assert result.arrived_at == ~U[2023-05-01 12:00:00Z]
       assert result.pob_per_nationality == "Italian French"
       assert result.outcome == "interception_libya"
       assert result.first_position == "35.123, 12.456, 2023-05-01T10:00:00"
@@ -35,7 +35,7 @@ defmodule CaseManager.ImportedCases.TemplateTest do
 
       refute Map.has_key?(result, nil)
       assert result.boat_type == "unknown"
-      assert result.sar_region == "unknown"
+      assert result.sar_zone == "unknown"
       assert result.row == 2
     end
 
@@ -47,7 +47,7 @@ defmodule CaseManager.ImportedCases.TemplateTest do
 
       result = Template.map_input_to_template(input, 3)
 
-      assert result.time_of_departure == ~U[2023-05-01 10:30:00Z]
+      assert result.departed_at == ~U[2023-05-01 10:30:00Z]
       assert result.occurred_at == ~U[2023-05-01 10:30:00Z]
     end
 
@@ -61,7 +61,7 @@ defmodule CaseManager.ImportedCases.TemplateTest do
 
       refute Map.has_key?(result, nil)
 
-      assert result.time_of_departure == ~U[2023-05-01 10:30:00Z]
+      assert result.departed_at == ~U[2023-05-01 10:30:00Z]
       assert result.occurred_at == ~U[2023-05-01 10:30:00Z]
     end
 
@@ -73,8 +73,8 @@ defmodule CaseManager.ImportedCases.TemplateTest do
 
       result = Template.map_input_to_template(input, 3)
 
-      assert is_nil(Map.get(result, :time_of_departure))
-      assert result.time_of_departure_string == "01.05.2023 456546546"
+      assert is_nil(Map.get(result, :departed_at))
+      assert result.departed_at_string == "01.05.2023 456546546"
     end
   end
 

@@ -186,13 +186,13 @@ defmodule CaseManager.DataQualityTools do
 
     query =
       from(c in CaseManager.Cases.Case,
-        where: fragment("LOWER(TRIM(?))", c.place_of_disembarkation) in ^unknown_values
+        where: fragment("LOWER(TRIM(?))", c.place_of_arrival) in ^unknown_values
       )
 
     query = if case_id, do: query |> where([c], c.id == ^case_id), else: query
 
     disembarkation_count =
-      query |> CaseManager.Repo.update_all(set: [place_of_disembarkation: nil])
+      query |> CaseManager.Repo.update_all(set: [place_of_arrival: nil])
 
     Logger.info("Found #{elem(disembarkation_count, 0)} unknown places of disembarkation")
 
@@ -312,13 +312,13 @@ defmodule CaseManager.DataQualityTools do
 
     query =
       from c in CaseManager.Cases.Case,
-        where: not is_nil(c.place_of_disembarkation),
-        select: {c.id, c.place_of_disembarkation}
+        where: not is_nil(c.place_of_arrival),
+        select: {c.id, c.place_of_arrival}
 
     query = if case_id, do: query |> where([c], c.id == ^case_id), else: query
 
     disembarkation_cases = CaseManager.Repo.all(query)
 
-    update_place_reference(disembarkation_cases, :place_of_disembarkation, :arrival_id)
+    update_place_reference(disembarkation_cases, :place_of_arrival, :arrival_id)
   end
 end

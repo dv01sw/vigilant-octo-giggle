@@ -16,9 +16,9 @@ defmodule CaseManager.Repo.Migrations.AddCasesTable do
       add :frontext_involvement, :string
       add :departure_region, :string
       add :place_of_departure, :string
-      add :time_of_departure, :utc_datetime
-      add :time_of_disembarkation, :utc_datetime
-      add :place_of_disembarkation, :string
+      add :departed_at, :utc_datetime
+      add :arrived_at, :utc_datetime
+      add :place_of_arrival, :string
       add :disembarked_by, :string
       add :actors_involved, :string
       add :boat_type, :string
@@ -38,16 +38,15 @@ defmodule CaseManager.Repo.Migrations.AddCasesTable do
       add :alerted_by, :text
       add :authorities_alerted, :text
       add :authorities_details, :text
-      add :phonenumber, :string
+      add :phone_number, :string
       add :alarmphone_contact, :string
-      add :sar_region, :string
-      add :url, :string
+      add :sar_zone, :string
+      add :urls, :string
       add :template, :string
       add :imported_from, :string
       add :pob_gender_ambiguous, :integer
       add :followup_needed, :boolean
       add :pob_per_nationality, :string
-      add :cloud_file_links, :string
       add :source, :string
 
       add :updated_at, :utc_datetime

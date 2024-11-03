@@ -62,12 +62,12 @@ defmodule CaseManager.Cases.Case do
                foreign_key: :departure_id,
                type: :id
 
-    field :time_of_departure, :utc_datetime
+    field :departed_at, :utc_datetime
 
     ## SAR Zone
     ### There are Postgres check constraints for this field
     ### You need to create a migration to update them if adding new values
-    field :sar_region, Ecto.Enum,
+    field :sar_zone, Ecto.Enum,
       values: [
         :unknown,
         :sar1,
@@ -76,7 +76,7 @@ defmodule CaseManager.Cases.Case do
       ]
 
     ## Involved parties
-    field :phonenumber, :string
+    field :phone_number, :string
     field :alarmphone_contact, :string
     field :confirmation_by, :string
     field :actors_involved, :string
@@ -169,10 +169,10 @@ defmodule CaseManager.Cases.Case do
         :shipwreck
       ]
 
-    field :time_of_disembarkation, :utc_datetime
+    field :arrived_at, :utc_datetime
 
     ### Deprecated
-    field :place_of_disembarkation, :string
+    field :place_of_arrival, :string
 
     belongs_to :arrival_place,
                CaseManager.Places.Place,
@@ -187,8 +187,7 @@ defmodule CaseManager.Cases.Case do
     # Meta
     field :template, :string
     field :source, :string
-    field :url, :string
-    field :cloud_file_links, :string
+    field :urls, :string
     field :imported_from, :string
 
     has_many :positions, CaseManager.Positions.Position,
@@ -217,9 +216,9 @@ defmodule CaseManager.Cases.Case do
       :departure_region,
       :place_of_departure,
       :departure_id,
-      :time_of_departure,
-      :sar_region,
-      :phonenumber,
+      :departed_at,
+      :sar_zone,
+      :phone_number,
       :alarmphone_contact,
       :confirmation_by,
       :actors_involved,
@@ -241,16 +240,15 @@ defmodule CaseManager.Cases.Case do
       :people_missing,
       :pob_per_nationality,
       :outcome,
-      :time_of_disembarkation,
-      :place_of_disembarkation,
+      :arrived_at,
+      :place_of_arrival,
       :arrival_id,
       :disembarked_by,
       :outcome_actors,
       :frontext_involvement,
       :followup_needed,
       :source,
-      :url,
-      :cloud_file_links,
+      :urls,
       :imported_from,
       :alerted_at,
       :alerted_by
@@ -273,8 +271,8 @@ defmodule CaseManager.Cases.Case do
     |> unique_constraint(:name)
     |> validate_change(:occurred_at, &validate_date/2)
     |> validate_change(:alerted_at, &validate_date/2)
-    |> validate_change(:time_of_departure, &validate_date/2)
-    |> validate_change(:time_of_disembarkation, &validate_date/2)
+    |> validate_change(:departed_at, &validate_date/2)
+    |> validate_change(:arrived_at, &validate_date/2)
     |> validate_date_differences()
   end
 
@@ -292,7 +290,7 @@ defmodule CaseManager.Cases.Case do
   end
 
   defp validate_date_differences(changeset) do
-    date_fields = [:occurred_at, :alerted_at, :time_of_departure, :time_of_disembarkation]
+    date_fields = [:occurred_at, :alerted_at, :departed_at, :arrived_at]
 
     Enum.reduce(date_fields, changeset, fn field, acc ->
       case get_change(acc, field) do

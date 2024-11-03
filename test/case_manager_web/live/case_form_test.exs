@@ -91,9 +91,9 @@ defmodule CaseManagerWeb.CaseFormTest do
       imported_case =
         imported_case_fixture(%{
           occurred_at_string: "occurred_at_string_content",
-          time_of_departure_string: "time_of_departure_string_content",
+          departed_at_string: "departed_at_string_content",
           last_position: "last_position_content",
-          time_of_disembarkation_string: "time_of_disembarkation_string_content",
+          arrived_at_string: "arrived_at_string_content",
           people_missing_string: "people_missing_string_content",
           first_position: "first_position_content",
           people_dead_string: "people_dead_string_content",
@@ -109,9 +109,9 @@ defmodule CaseManagerWeb.CaseFormTest do
       {:ok, view, _html} = live(conn, ~p"/imported_cases/#{imported_case}/validate")
 
       assert view |> render() =~ "occurred_at_string_content"
-      assert view |> render() =~ "time_of_departure_string_content"
+      assert view |> render() =~ "departed_at_string_content"
       assert view |> render() =~ "last_position_content"
-      assert view |> render() =~ "time_of_disembarkation_string_content"
+      assert view |> render() =~ "arrived_at_string_content"
       assert view |> render() =~ "people_missing_string_content"
       assert view |> render() =~ "first_position_content"
       assert view |> render() =~ "people_dead_string_content"
@@ -157,7 +157,7 @@ defmodule CaseManagerWeb.CaseFormTest do
           boat_type: :rubber,
           boat_color: :blue,
           boat_engine_failure: :yes,
-          sar_region: :sar1,
+          sar_zone: :sar1,
           outcome: :ngo_rescue,
           boat_number_of_engines: 2,
           pob_total: 50
@@ -170,7 +170,7 @@ defmodule CaseManagerWeb.CaseFormTest do
           "boat_type" => "unknown",
           "boat_color" => "unknown",
           "boat_engine_failure" => "unknown",
-          "sar_region" => "unknown",
+          "sar_zone" => "unknown",
           "outcome" => "unknown",
           "boat_number_of_engines" => "",
           "pob_total" => ""
@@ -186,7 +186,7 @@ defmodule CaseManagerWeb.CaseFormTest do
       assert updated_case.boat_type == :unknown
       assert updated_case.boat_color == :unknown
       assert updated_case.boat_engine_failure == :unknown
-      assert updated_case.sar_region == :unknown
+      assert updated_case.sar_zone == :unknown
       assert updated_case.outcome == :unknown
       assert updated_case.boat_number_of_engines == nil
       assert updated_case.pob_total == nil
