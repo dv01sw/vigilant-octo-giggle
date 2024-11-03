@@ -7,7 +7,7 @@ defmodule CaseManager.Repo.Migrations.Constraints do
              check: "status IN ('open', 'ready_for_documentation', 'closed')"
            )
 
-    # SAR region constraint
+    # SAR Zone constraint
     create constraint("cases", :sar_zone_constraint,
              check: "sar_zone IN ('unknown', 'sar1', 'sar2', 'sar3')"
            )

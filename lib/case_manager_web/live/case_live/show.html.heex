@@ -35,7 +35,7 @@
             <%= (@case.departure_place && @case.departure_place.name) || @case.place_of_departure %>
           </:item>
           <:item title="Time of departure"><%= @case.departed_at %></:item>
-          <:item title="SAR region"><%= @case.sar_zone %></:item>
+          <:item title="SAR Zone"><%= @case.sar_zone %></:item>
         </.list>
         <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Involved parties</.h1>
         <.list>
@@ -89,7 +89,7 @@
 
         <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Outcome</.h1>
         <.list>
-          <:item title="Time of disembarkation"><%= @case.arrived_at %></:item>
+          <:item title="Time of arrival"><%= @case.arrived_at %></:item>
 
           <:item title="Place of arrival">
             <%= (@case.arrival_place && @case.arrival_place.name) ||

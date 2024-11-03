@@ -123,7 +123,7 @@ defmodule CaseManagerWeb.CaseForm do
         <.input
           field={@form[:sar_zone]}
           type="select"
-          label="SAR Region"
+          label="SAR Zone"
           options={Ecto.Enum.values(CaseManager.Cases.Case, :sar_zone)}
           add_invalid_options={true}
         />
@@ -448,12 +448,12 @@ defmodule CaseManagerWeb.CaseForm do
         />
 
         <%= if assigns[:imported_case] && @imported_case.arrived_at_string do %>
-          <.parsing_hint field_name="Time of disembarkation">
+          <.parsing_hint field_name="Time of Arrival">
             <%= @imported_case.arrived_at_string %>
           </.parsing_hint>
         <% end %>
 
-        <.input field={@form[:arrived_at]} type="datetime-local" label="Time of Disembarkation" />
+        <.input field={@form[:arrived_at]} type="datetime-local" label="Time of Arrival" />
 
         <.input
           field={@form[:arrival_id]}
