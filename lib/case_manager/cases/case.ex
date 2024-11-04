@@ -196,8 +196,7 @@ defmodule CaseManager.Cases.Case do
 
     has_many :passengers, CaseManager.Passengers.Passenger, on_replace: :delete
 
-    many_to_many :events, CaseManager.Events.Event,
-      join_through: CaseManager.CasesEvents.CaseEvent
+    many_to_many :events, CaseManager.Events.Event, join_through: "cases_events"
 
     # Use created_at as timestamp key
     timestamps(inserted_at: :created_at, type: :utc_datetime)

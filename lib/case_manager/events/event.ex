@@ -3,7 +3,6 @@ defmodule CaseManager.Events.Event do
   import Ecto.Changeset
   alias CaseManager.Cases
   alias CaseManager.Cases.Case
-  alias CaseManager.CasesEvents.CaseEvent
   import CaseManager.ChangesetValidators
 
   @derive {
@@ -22,7 +21,7 @@ defmodule CaseManager.Events.Event do
     field :edited_at, :utc_datetime
 
     many_to_many :cases, Case,
-      join_through: CaseEvent,
+      join_through: "cases_events",
       on_replace: :delete
 
     timestamps(type: :utc_datetime)
