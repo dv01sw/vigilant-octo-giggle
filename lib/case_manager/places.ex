@@ -115,6 +115,7 @@ defmodule CaseManager.Places do
   def get_places_for_select(type) do
     list_places()
     |> Enum.filter(&(&1.type in [type, :both]))
+    |> Enum.sort_by(& &1.name)
     |> Enum.group_by(& &1.country, &{&1.name, &1.id})
     |> Map.to_list()
   end

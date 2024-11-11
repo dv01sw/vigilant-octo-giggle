@@ -44,7 +44,7 @@ defmodule CaseManager.PlacesTest do
 
       result = Places.get_places_for_select(:arrival)
 
-      assert [{"Italy", [{"Rome", _}, {"Milan", _}]}, {"Malta", [{"Malta", _}]}] = result
+      [{"Italy", [{"Milan", _}, {"Rome", _}]}, {"Malta", [{"Malta", _}]}] = result
 
       assert length(result) == 2
       assert length(elem(Enum.at(result, 0), 1)) == 2
