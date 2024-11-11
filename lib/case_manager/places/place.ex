@@ -31,13 +31,13 @@ defmodule CaseManager.Places.Place do
   end
 
   def fill_pos_geo(changeset) do
-    if get_field(changeset, :lat) || get_field(changeset, :lon) do
+    if get_change(changeset, :lat) || get_change(changeset, :lon) do
       put_change(
         changeset,
         :pos_geo,
         geo_point_from_lat_lon(
-          get_field(changeset, :lat),
-          get_field(changeset, :lon)
+          get_field(changeset, :lat) || 0.0,
+          get_field(changeset, :lon) || 0.0
         )
       )
     else
