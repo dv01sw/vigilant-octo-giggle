@@ -3,6 +3,7 @@ defmodule CaseManagerWeb.ImportedCaseLive.Validate do
 
   alias CaseManager.ImportedCases
   alias CaseManager.Cases.Case
+  alias CaseManager.Cases
 
   @impl true
   def mount(_params, _session, socket) do
@@ -26,10 +27,21 @@ defmodule CaseManagerWeb.ImportedCaseLive.Validate do
         do: ~p"/imported_cases/#{next_case.id}/validate#imported_case-modal-content",
         else: ~p"/imported_cases"
 
+    new_case = %Case{}
+
+    # Run the data quality tools here
+    # We keep the plain text actors in the imported_case and
+    # only generate the relationships when validating the case.
+    # This avoids having to manage 4+ new tables for imported_cases
+    changeset =
+      Cases.change_case(new_case, Map.from_struct(imported_case))
+      |> CaseManager.DataQualityTools.actor_migration_changeset()
+
     socket
     |> assign(:page_title, title)
     |> assign(:imported_case, imported_case)
-    |> assign(:case, %Case{})
+    |> assign(:case, new_case)
+    |> assign(:changeset, changeset)
     |> assign(:next_url, next_url)
   end
 

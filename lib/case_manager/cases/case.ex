@@ -4,8 +4,10 @@ defmodule CaseManager.Cases.Case do
 
   import Ecto.Changeset
   import CaseManager.ChangesetValidators
+  alias CaseManager.Repo
 
   alias CaseManager.CaseNationalities.CaseNationality
+  alias CaseManager.Actors.Actor
 
   def get_preload_keys do
     pos_query = from p in CaseManager.Positions.Position, order_by: [asc: p.timestamp]
@@ -16,13 +18,18 @@ defmodule CaseManager.Cases.Case do
       :departure_place,
       :arrival_place,
       :passengers,
+      :actors_alerted,
+      :actors_outcome,
+      :actors_other,
+      :actors_authorities,
+      :actors_disembarked,
       positions: pos_query
     ]
   end
 
   @derive {
     Flop.Schema,
-    filterable: [:status, :name, :occurred_at, :outcome, :actors_involved],
+    filterable: [:status, :name, :occurred_at, :outcome, :actors_involved_generated],
     sortable: [:name, :occurred_at],
     default_order: %{
       order_by: [:occurred_at],
@@ -190,6 +197,13 @@ defmodule CaseManager.Cases.Case do
     field :urls, :string
     field :imported_from, :string
 
+    field :new_actor, :string, virtual: true
+    field :new_actors_outcome, :string, virtual: true
+    field :new_actors_other, :string, virtual: true
+    field :new_actors_alerted, :string, virtual: true
+    field :new_actors_authorities, :string, virtual: true
+    field :new_actors_disembarked, :string, virtual: true
+
     has_many :positions, CaseManager.Positions.Position,
       foreign_key: :item_id,
       on_replace: :delete
@@ -197,6 +211,28 @@ defmodule CaseManager.Cases.Case do
     has_many :passengers, CaseManager.Passengers.Passenger, on_replace: :delete
 
     many_to_many :events, CaseManager.Events.Event, join_through: "cases_events"
+
+    many_to_many :actors_alerted, CaseManager.Actors.Actor,
+      join_through: "cases_actors_alerted",
+      on_replace: :delete
+
+    many_to_many :actors_outcome, CaseManager.Actors.Actor,
+      join_through: "cases_actors_outcome",
+      on_replace: :delete
+
+    many_to_many :actors_other, CaseManager.Actors.Actor,
+      join_through: "cases_actors_other",
+      on_replace: :delete
+
+    many_to_many :actors_authorities, CaseManager.Actors.Actor,
+      join_through: "cases_actors_authorities",
+      on_replace: :delete
+
+    many_to_many :actors_disembarked, CaseManager.Actors.Actor,
+      join_through: "cases_actors_disembarked",
+      on_replace: :delete
+
+    field :actors_involved_generated, :string
 
     # Use created_at as timestamp key
     timestamps(inserted_at: :created_at, type: :utc_datetime)
@@ -273,6 +309,32 @@ defmodule CaseManager.Cases.Case do
     |> validate_change(:departed_at, &validate_date/2)
     |> validate_change(:arrived_at, &validate_date/2)
     |> validate_date_differences()
+    |> maybe_put_assoc(:actors_other, attrs, with: &get_actors_from_form/1)
+    |> maybe_put_assoc(:actors_alerted, attrs, with: &get_actors_from_form/1)
+    |> maybe_put_assoc(:actors_outcome, attrs, with: &get_actors_from_form/1)
+    |> maybe_put_assoc(:actors_authorities, attrs, with: &get_actors_from_form/1)
+    |> maybe_put_assoc(:actors_disembarked, attrs, with: &get_actors_from_form/1)
+  end
+
+  defp get_actors_from_form(params) do
+    Enum.map(params, fn {_, actor} ->
+      case actor["id"] do
+        "" ->
+          %{name: actor["name"]}
+
+        id ->
+          Repo.get(Actor, String.to_integer(id)) || %{name: actor["name"]}
+      end
+    end)
+  end
+
+  defp maybe_put_assoc(changeset, assoc, attrs, opts) do
+    if resource = attrs[to_string(assoc)] || attrs[assoc] do
+      with_fn = Keyword.get(opts, :with, & &1)
+      put_assoc(changeset, assoc, with_fn.(resource))
+    else
+      changeset
+    end
   end
 
   defp validate_date(field, date) do

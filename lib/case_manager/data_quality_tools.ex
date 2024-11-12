@@ -12,7 +12,8 @@ defmodule CaseManager.DataQualityTools do
       {:fixup_nationality_strings, "Fix Nationality Strings"},
       {:fixup_departure_regions, "Fix Departure Regions"},
       {:clear_unknown_places, "Clear Unknown Places"},
-      {:migrate_places, "Migrate places to references"}
+      {:migrate_places, "Migrate places to references"},
+      {:migrate_actors, "Migrate actors to references"}
     ]
   end
 
@@ -320,5 +321,91 @@ defmodule CaseManager.DataQualityTools do
     disembarkation_cases = CaseManager.Repo.all(query)
 
     update_place_reference(disembarkation_cases, :place_of_arrival, :arrival_id)
+  end
+
+  @doc """
+  Processes the actors strings for a single case or all cases.
+  It splits the string on commas, trims each actor name, checks if the actor already exists (case insensitive),
+  creates new actors if they don't exist, and creates necessary entries in the cases_actors table.
+
+  ## Parameters
+    - case_id: Optional. If provided, processes only the specified case. If nil, processes all cases.
+
+  ## Examples
+      iex> migrate_actors()
+      iex> migrate_actors(123)
+  """
+  def migrate_actors(case_id \\ nil) do
+    query =
+      from c in CaseManager.Cases.Case,
+        where:
+          not is_nil(c.alerted_by) or not is_nil(c.actors_involved) or
+            not is_nil(c.outcome_actors) or not is_nil(c.authorities_alerted) or
+            not is_nil(c.disembarked_by)
+
+    query = if case_id, do: query |> where([c], c.id == ^case_id), else: query
+
+    cases =
+      CaseManager.Repo.all(
+        query
+        |> preload(^CaseManager.Cases.Case.get_preload_keys())
+      )
+
+    Enum.each(cases, fn case ->
+      case
+      |> Ecto.Changeset.change()
+      |> actor_migration_changeset()
+      |> CaseManager.Repo.update!()
+    end)
+  end
+
+  def actor_migration_changeset(changeset) do
+    changeset
+    |> migrate_actors_field(:alerted_by, :actors_alerted)
+    |> migrate_actors_field(:actors_involved, :actors_other)
+    |> migrate_actors_field(:outcome_actors, :actors_outcome)
+    |> migrate_actors_field(:authorities_alerted, :actors_authorities)
+    |> migrate_actors_field(:disembarked_by, :actors_disembarked)
+  end
+
+  def migrate_actors_field(changeset, source_field, target_field) do
+    value = Ecto.Changeset.get_field(changeset, source_field)
+
+    if value do
+      actor_names =
+        String.split(value, ~r/[,;]/)
+        |> Enum.map(&String.trim(&1))
+        |> Enum.map(&String.trim(&1, "*"))
+        |> Enum.reject(&(&1 == ""))
+
+      if length(actor_names) > 0 do
+        actors = Enum.map(actor_names, &find_or_create_actor/1)
+
+        existing_actors = Ecto.Changeset.get_field(changeset, target_field)
+
+        merged_actors =
+          (existing_actors ++ actors)
+          |> Enum.uniq_by(& &1.id)
+
+        Ecto.Changeset.put_assoc(changeset, target_field, merged_actors)
+      else
+        changeset
+      end
+    else
+      changeset
+    end
+  end
+
+  defp find_or_create_actor(name) do
+    query = from a in CaseManager.Actors.Actor, where: ilike(a.name, ^name)
+
+    case CaseManager.Repo.one(query) do
+      nil ->
+        {:ok, actor} = CaseManager.Actors.create_actor(%{name: name})
+        actor
+
+      actor ->
+        actor
+    end
   end
 end

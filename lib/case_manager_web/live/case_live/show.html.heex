@@ -42,12 +42,18 @@
           <:item title="Phone number"><%= @case.phone_number %></:item>
           <:item title="Alarmphone contact"><%= @case.alarmphone_contact %></:item>
           <:item title="Confirmation by"><%= @case.confirmation_by %></:item>
-          <:item title="Actors involved"><%= @case.actors_involved %></:item>
-          <:item title="Authorities alerted"><%= @case.authorities_alerted %></:item>
+          <:item title="Actors involved">
+            <%= Enum.map_join(@case.actors_other, ", ", & &1.name) %>
+          </:item>
+          <:item title="Authorities alerted">
+            <%= Enum.map_join(@case.actors_authorities, ", ", & &1.name) %>
+          </:item>
           <:item title="Details of contact w/ authorities">
             <%= @case.authorities_details %>
           </:item>
-          <:item title="Alerted by"><%= @case.alerted_by %></:item>
+          <:item title="Alerted by">
+            <%= Enum.map_join(@case.actors_alerted, ", ", & &1.name) %>
+          </:item>
           <:item title="Alerted at"><%= @case.alerted_at %></:item>
         </.list>
         <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">The boat</.h1>
@@ -89,15 +95,21 @@
 
         <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Outcome</.h1>
         <.list>
+          <:item title="Outcome"><%= @case.outcome %></:item>
+
           <:item title="Time of arrival"><%= @case.arrived_at %></:item>
 
           <:item title="Place of arrival">
             <%= (@case.arrival_place && @case.arrival_place.name) ||
               @case.place_of_arrival %>
           </:item>
-          <:item title="Disembarked by"><%= @case.disembarked_by %></:item>
-          <:item title="Outcome actors"><%= @case.outcome_actors %></:item>
-          <:item title="Outcome"><%= @case.outcome %></:item>
+          <:item title="Disembarked by">
+            <%= Enum.map_join(@case.actors_disembarked, ", ", & &1.name) %>
+          </:item>
+
+          <:item title="Outcome actors">
+            <%= Enum.map_join(@case.actors_outcome, ", ", & &1.name) %>
+          </:item>
           <:item title="Frontext involvement"><%= @case.frontext_involvement %></:item>
           <:item title="Followup needed"><%= @case.followup_needed %></:item>
         </.list>

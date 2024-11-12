@@ -38,7 +38,6 @@ defmodule CaseManager.CasesTest do
       departed_at: ~U[2024-03-08 08:58:00Z],
       sar_zone: :sar1,
       phone_number: "some phone_number",
-      actors_involved: "some actors_involved",
       authorities_alerted: "MC ROME",
       authorities_details: "some authorities_details",
       boat_type: :rubber,
@@ -60,7 +59,6 @@ defmodule CaseManager.CasesTest do
       arrived_at: ~U[2024-03-08 08:58:00Z],
       place_of_arrival: "Salerno",
       disembarked_by: "some disembarked_by",
-      outcome_actors: "some outcome_actors",
       followup_needed: true,
       urls: "some urls"
     }
@@ -86,7 +84,6 @@ defmodule CaseManager.CasesTest do
       assert case.departed_at == ~U[2024-03-08 08:58:00Z]
       assert case.sar_zone == :sar1
       assert case.phone_number == "some phone_number"
-      assert case.actors_involved == "some actors_involved"
       assert case.authorities_alerted == "MC ROME"
       assert case.authorities_details == "some authorities_details"
       assert case.boat_type == :rubber
@@ -108,7 +105,6 @@ defmodule CaseManager.CasesTest do
       assert case.arrived_at == ~U[2024-03-08 08:58:00Z]
       assert case.place_of_arrival == "Salerno"
       assert case.disembarked_by == "some disembarked_by"
-      assert case.outcome_actors == "some outcome_actors"
       assert case.followup_needed == true
       assert case.urls == "some urls"
     end
@@ -134,7 +130,6 @@ defmodule CaseManager.CasesTest do
         departed_at: ~U[2024-03-08 08:58:00Z],
         sar_zone: :sar1,
         phone_number: "some updated phone_number",
-        actors_involved: "some updated actors_involved",
         authorities_alerted: "MC MALTA",
         authorities_details: "some updated authorities_details",
         boat_type: :rubber,
@@ -156,7 +151,6 @@ defmodule CaseManager.CasesTest do
         arrived_at: ~U[2024-03-08 08:58:00Z],
         place_of_arrival: "Salento",
         disembarked_by: "some updated disembarked_by",
-        outcome_actors: "some updated outcome_actors",
         followup_needed: true,
         urls: "some updated urls"
       }
@@ -172,8 +166,6 @@ defmodule CaseManager.CasesTest do
       assert case.departed_at == ~U[2024-03-08 08:58:00Z]
       assert case.sar_zone == :sar1
       assert case.phone_number == "some updated phone_number"
-      assert case.actors_involved == "some updated actors_involved"
-      assert case.authorities_alerted == "MC MALTA"
       assert case.authorities_details == "some updated authorities_details"
       assert case.boat_type == :rubber
       assert case.boat_notes == "some updated boat_notes"
@@ -194,7 +186,6 @@ defmodule CaseManager.CasesTest do
       assert case.arrived_at == ~U[2024-03-08 08:58:00Z]
       assert case.place_of_arrival == "Salento"
       assert case.disembarked_by == "some updated disembarked_by"
-      assert case.outcome_actors == "some updated outcome_actors"
       assert case.followup_needed == true
       assert case.urls == "some updated urls"
     end

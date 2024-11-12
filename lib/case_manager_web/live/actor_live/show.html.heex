@@ -1,0 +1,33 @@
+<.header>
+  Actor <%= @actor.name %>
+  <:actions>
+    <.link patch={~p"/actors/#{@actor}/show/edit"} phx-click={JS.push_focus()}>
+      <.button>Edit actor</.button>
+    </.link>
+  </:actions>
+</.header>
+
+<.list>
+  <:item title="Name"><%= @actor.name %></:item>
+  <:item title="Description"><%= @actor.description %></:item>
+  <:item title="Type"><%= @actor.type %></:item>
+  <:item title="Show in Suggestions"><%= @actor.favorite %></:item>
+</.list>
+
+<.back navigate={~p"/actors"}>Back to actors</.back>
+
+<.modal
+  :if={@live_action == :edit}
+  id="actor-modal"
+  show
+  on_cancel={JS.patch(~p"/actors/#{@actor}")}
+>
+  <.live_component
+    module={CaseManagerWeb.ActorLive.FormComponent}
+    id={@actor.id}
+    title={@page_title}
+    action={@live_action}
+    actor={@actor}
+    patch={~p"/actors/#{@actor}"}
+  />
+</.modal>

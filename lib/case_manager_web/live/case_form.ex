@@ -185,19 +185,41 @@ defmodule CaseManagerWeb.CaseForm do
           label="Phone number"
           force_validate={@validate_now}
         />
-        <.input
-          field={@form[:actors_involved]}
-          type="text"
-          label="Actors involved"
-          force_validate={@validate_now}
+
+        <.live_component
+          module={CaseManagerWeb.Components.ActorSelectComponent}
+          id="actors_authorities"
+          form={@form}
+          phx-target={@myself}
+          field_name={:actors_authorities}
+          label="Authorities alerted"
+          placeholder="Add authorities..."
         />
-        <.input field={@form[:authorities_alerted]} type="text" label="Authorities alerted" />
         <.input
           field={@form[:authorities_details]}
           type="text"
           label="Details about contact w/ authorities"
         />
-        <.input field={@form[:alerted_by]} type="text" label="Alerted by whom" />
+        <.live_component
+          module={CaseManagerWeb.Components.ActorSelectComponent}
+          id="actors_alerted"
+          form={@form}
+          phx-target={@myself}
+          field_name={:actors_alerted}
+          label="Alerted by whom"
+          placeholder="Add alerting actor..."
+        />
+
+        <.live_component
+          module={CaseManagerWeb.Components.ActorSelectComponent}
+          id="actors_other"
+          form={@form}
+          phx-target={@myself}
+          field_name={:actors_other}
+          label="Other actors (non outcome)"
+          placeholder="Add other actors (no need to add outcome actors again)..."
+        />
+
         <.input field={@form[:alerted_at]} type="datetime-local" label="Time of first alert" />
 
         <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">The boat</h1>
@@ -468,17 +490,23 @@ defmodule CaseManagerWeb.CaseForm do
           </.warning>
           <.input field={@form[:place_of_arrival]} type="text" label="Multiple Arrival Places" />
         <% end %>
-        <.input
-          field={@form[:disembarked_by]}
-          type="text"
+        <.live_component
+          module={CaseManagerWeb.Components.ActorSelectComponent}
+          id="actors_disembarked"
+          form={@form}
+          phx-target={@myself}
+          field_name={:actors_disembarked}
           label="Disembarked by"
-          force_validate={@validate_now}
+          placeholder="Add disembarked actor..."
         />
-        <.input
-          field={@form[:outcome_actors]}
-          type="text"
-          label="Outcome Actors"
-          force_validate={@validate_now}
+        <.live_component
+          module={CaseManagerWeb.Components.ActorSelectComponent}
+          id="actors_outcome"
+          form={@form}
+          phx-target={@myself}
+          field_name={:actors_outcome}
+          label="Outcome actors"
+          placeholder="Add outcome actor..."
         />
 
         <%= if assigns[:imported_case] && @imported_case.followup_needed_string do %>
@@ -520,9 +548,10 @@ defmodule CaseManagerWeb.CaseForm do
   end
 
   @impl true
-  def update(%{imported_case: imported_case, action: :import} = assigns, socket) do
-    changeset = Cases.change_case(assigns.case, Map.from_struct(imported_case))
-
+  def update(
+        %{changeset: changeset, action: :import} = assigns,
+        socket
+      ) do
     {:ok,
      socket
      |> assign(assigns)
@@ -531,6 +560,7 @@ defmodule CaseManagerWeb.CaseForm do
      end)}
   end
 
+  @impl true
   def update(%{case: case} = assigns, socket) do
     changeset = Cases.change_case(case)
 
@@ -548,6 +578,14 @@ defmodule CaseManagerWeb.CaseForm do
      socket
      |> assign(assigns)
      |> assign_form(changeset)}
+  end
+
+  @impl true
+  def update(%{form: %Phoenix.HTML.Form{} = form} = assigns, socket) do
+    {:ok,
+     socket
+     |> assign(assigns)
+     |> assign(:form, form)}
   end
 
   @impl true

@@ -1007,7 +1007,7 @@ defmodule CaseManagerWeb.CoreComponents do
     <span class={[
       "tag-badge border rounded-md",
       @small && "px-1 text-xs",
-      !@small && "px-2 py-1",
+      !@small && "px-2 py-1 text-sm",
       @colors,
       @class
     ]}>

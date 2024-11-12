@@ -1,4 +1,4 @@
-defmodule CaseManagerWeb.CaseFormTest do
+defmodule CaseManagerWeb.CaseFormLiveTest do
   use CaseManagerWeb.ConnCase
 
   import Phoenix.LiveViewTest

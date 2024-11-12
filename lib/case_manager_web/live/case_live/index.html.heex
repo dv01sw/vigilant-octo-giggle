@@ -43,7 +43,7 @@
         prompt: "",
         options: Ecto.Enum.values(CaseManager.Cases.Case, :outcome)
       ],
-      actors_involved: [
+      actors_involved_generated: [
         label: "Actors Involved",
         op: :ilike_and,
         type: "text",

@@ -14,8 +14,6 @@ defmodule CaseManagerWeb.CaseLiveTest do
     departed_at: ~U[2024-03-07 08:58:00Z],
     sar_zone: :sar1,
     phone_number: "some phone_number",
-    actors_involved: "some actors_involved",
-    authorities_alerted: "MC MALTA",
     authorities_details: "some authorities_details",
     boat_type: :rubber,
     boat_notes: "some boat_notes",
@@ -32,8 +30,6 @@ defmodule CaseManagerWeb.CaseLiveTest do
     people_missing: 42,
     outcome: :unknown,
     arrived_at: ~U[2024-03-07 08:58:00Z],
-    disembarked_by: "some disembarked_by",
-    outcome_actors: "some outcome_actors",
     followup_needed: true,
     urls: "some urls"
   }
@@ -46,8 +42,6 @@ defmodule CaseManagerWeb.CaseLiveTest do
     departed_at: ~U[2024-03-08 08:58:00Z],
     sar_zone: :sar2,
     phone_number: "some updated phone_number",
-    actors_involved: "some updated actors_involved",
-    authorities_alerted: "MC ROME",
     authorities_details: "some updated authorities_details",
     boat_type: :wood,
     boat_notes: "some updated boat_notes",
@@ -64,8 +58,6 @@ defmodule CaseManagerWeb.CaseLiveTest do
     people_missing: 43,
     outcome: :interception_libya,
     arrived_at: ~U[2024-03-08 08:58:00Z],
-    disembarked_by: "some updated disembarked_by",
-    outcome_actors: "some updated outcome_actors",
     followup_needed: false,
     urls: "some updated urls"
   }

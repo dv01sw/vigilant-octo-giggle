@@ -62,6 +62,13 @@ defmodule CaseManagerWeb.Router do
 
       live "/passengers/:id", PassengerLive.Show, :show
       live "/passengers/:id/show/edit", PassengerLive.Show, :edit
+      live "/actors", ActorLive.Index, :index
+      live "/actors/new", ActorLive.Index, :new
+      live "/actors/merge", ActorLive.Index, :merge
+      live "/actors/:id/edit", ActorLive.Index, :edit
+
+      live "/actors/:id", ActorLive.Show, :show
+      live "/actors/:id/show/edit", ActorLive.Show, :edit
 
       live "/imported_cases", ImportedCaseLive.Index, :index
       live "/imported_cases/upload", ImportedCaseLive.Upload, :new
