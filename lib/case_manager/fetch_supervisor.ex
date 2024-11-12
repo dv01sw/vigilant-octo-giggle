@@ -54,7 +54,7 @@ defmodule CaseManager.FetchSupervisor do
     type_registry = Application.get_env(:case_manager, :type_registry, %{})
 
     case Map.get(type_registry, event_type) do
-      nil -> "gray"
+      nil -> :gray
       {_, color} -> color
     end
   end

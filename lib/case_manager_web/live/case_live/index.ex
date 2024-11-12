@@ -129,19 +129,19 @@ defmodule CaseManagerWeb.CaseLive.Index do
 
     if year do
       if year == Date.utc_today().year do
-        "emerald"
+        :emerald
       else
-        "gray"
+        :gray
       end
     end
   end
 
   defp get_color_for_status(status) do
     case status do
-      :open -> "emerald"
-      :closed -> "gray"
-      :ready_for_documentation -> "blue"
-      _ -> "blue"
+      :open -> :emerald
+      :closed -> :gray
+      :ready_for_documentation -> :blue
+      _ -> :blue
     end
   end
 
@@ -161,7 +161,7 @@ defmodule CaseManagerWeb.CaseLive.Index do
         _ -> "hero-question-mark-circle text-"
       end
 
-    classes = classes <> get_color_for_status(status) <> "-500"
+    classes = classes <> Atom.to_string(get_color_for_status(status)) <> "-500"
 
     assigns = assign(assigns, :icon_name, classes)
     ~H"<span class={[@icon_name, @class]} />"

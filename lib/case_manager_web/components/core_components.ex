@@ -956,35 +956,37 @@ defmodule CaseManagerWeb.CoreComponents do
       <.tag color="grey" class="extra-classes">New</.tag>
   """
   attr :class, :string, default: nil
-  attr :color, :string, default: "gray"
+  attr :color, :atom, default: :gray
+  attr :small, :boolean, default: false
   slot :inner_block, required: true
+  slot :actions
 
   def tag_badge(assigns) do
     # Allow tweaking of scheme
     colors =
       case assigns.color do
-        "gray" ->
+        :gray ->
           [
             "bg-gray-100 dark:bg-gray-800",
             "border-gray-300 dark:border-gray-600",
             "text-gray-700 dark:text-gray-300"
           ]
 
-        "emerald" ->
+        :emerald ->
           [
             "bg-emerald-100 dark:bg-emerald-800",
             "border-emerald-300 dark:border-emerald-600",
             "text-emerald-700 dark:text-emerald-300"
           ]
 
-        "red" ->
+        :red ->
           [
             "bg-red-100 dark:bg-red-800",
             "border-red-300 dark:border-red-600",
             "text-red-700 dark:text-red-300"
           ]
 
-        "blue" ->
+        :blue ->
           [
             "bg-blue-100 dark:bg-blue-800",
             "border-blue-300 dark:border-blue-600",
@@ -1003,11 +1005,17 @@ defmodule CaseManagerWeb.CoreComponents do
 
     ~H"""
     <span class={[
-      "border rounded-md px-1 text-xs",
+      "tag-badge border rounded-md",
+      @small && "px-1 text-xs",
+      !@small && "px-2 py-1",
       @colors,
       @class
     ]}>
       <%= render_slot(@inner_block) %>
+      <%= if @actions != [] do %>
+        <span class="text-gray-300 mx-1 border-l border-current h-5 align-middle"></span>
+        <%= render_slot(@actions) %>
+      <% end %>
     </span>
     """
   end

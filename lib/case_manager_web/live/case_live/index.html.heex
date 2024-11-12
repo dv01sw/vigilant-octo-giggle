@@ -78,12 +78,12 @@
             </:title>
             <:tag>
               <%= if Cases.get_pretty_status(case) do %>
-                <.tag_badge color={get_color_for_status(case.status)}>
+                <.tag_badge small={true} color={get_color_for_status(case.status)}>
                   <%= Cases.get_pretty_status(case) %>
                 </.tag_badge>
               <% end %>
               <%= if Cases.get_year(case) do %>
-                <.tag_badge color={get_color_for_year_tag(case)}>
+                <.tag_badge small={true} color={get_color_for_year_tag(case)}>
                   <%= Cases.get_year(case) %>
                 </.tag_badge>
               <% end %>

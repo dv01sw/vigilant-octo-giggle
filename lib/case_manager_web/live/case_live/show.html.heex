@@ -155,7 +155,10 @@
               </a>
             </:title>
             <:tag>
-              <.tag_badge color={CaseManager.FetchSupervisor.get_color_for(event.type)}>
+              <.tag_badge
+                small={true}
+                color={CaseManager.FetchSupervisor.get_color_for(event.type)}
+              >
                 <%= event.type %>
               </.tag_badge>
             </:tag>
