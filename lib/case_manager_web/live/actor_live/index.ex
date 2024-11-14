@@ -6,7 +6,7 @@ defmodule CaseManagerWeb.ActorLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :actors, Actors.list_actors())}
+    {:ok, stream(socket, :actors, [])}
   end
 
   @impl true
@@ -26,10 +26,21 @@ defmodule CaseManagerWeb.ActorLive.Index do
     |> assign(:actor, %Actor{})
   end
 
-  defp apply_action(socket, :index, _params) do
-    socket
-    |> assign(:page_title, "Listing Actors")
-    |> assign(:actor, nil)
+  defp apply_action(socket, :index, params) do
+    case Actors.list_actors(params) do
+      {:ok, {actors, meta}} ->
+        socket
+        |> assign(:meta, meta)
+        |> stream(:actors, actors, reset: true)
+        |> assign(:page_title, "Listing Actors")
+        |> assign(:actor, nil)
+
+      {:error, _meta} ->
+        # This will reset invalid parameters. Alternatively, you can assign
+        # only the meta and render the errors, or you can ignore the error
+        # case entirely.
+        push_navigate(socket, to: ~p"/events")
+    end
   end
 
   @impl true
@@ -43,5 +54,11 @@ defmodule CaseManagerWeb.ActorLive.Index do
     {:ok, _} = Actors.delete_actor(actor)
 
     {:noreply, stream_delete(socket, :actors, actor)}
+  end
+
+  @impl true
+  def handle_event("update-filter", params, socket) do
+    params = Map.delete(params, "_target")
+    {:noreply, push_patch(socket, to: ~p"/actors?#{params}")}
   end
 end

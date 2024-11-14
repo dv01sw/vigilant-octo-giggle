@@ -22,6 +22,19 @@ defmodule CaseManager.Actors do
   end
 
   @doc """
+  Returns the list of actors using Flop
+
+  ## Examples
+
+      iex> list_actors(params)
+      [%Case{}, ...]
+
+  """
+  def list_actors(params) do
+    Flop.validate_and_run(Actor, params, for: Actor)
+  end
+
+  @doc """
   Gets a single actor.
 
   Raises `Ecto.NoResultsError` if the Actor does not exist.

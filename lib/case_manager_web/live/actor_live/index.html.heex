@@ -7,6 +7,37 @@
   </:actions>
 </.header>
 
+<%= if assigns[:meta] do %>
+  <.filter_form
+    fields={[
+      name: [
+        label: "Name",
+        op: :ilike_and,
+        type: "text",
+        rest: [
+          placeholder: gettext("Name")
+        ]
+      ],
+      type: [
+        label: "Type",
+        type: "select",
+        prompt: "Type",
+        options: Ecto.Enum.values(CaseManager.Actors.Actor, :type)
+      ],
+      favorite: [
+        label: "Show in Suggestions",
+        type: "checkbox"
+      ]
+    ]}
+    meta={@meta}
+    id="user-filter-form"
+    class="w-full mb-10"
+  />
+  <h2 class="text-xl font-semibold leading-8 text-zinc-800 dark:text-zinc-200 mb-8">
+    Listing <%= @meta.total_count %> Actors
+  </h2>
+<% end %>
+
 <.table
   id="actors"
   rows={@streams.actors}
