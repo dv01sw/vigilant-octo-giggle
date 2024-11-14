@@ -45,3 +45,4 @@ config/workers.exs
 
 # Environment variables
 .env
+127.0.0.1:9050
