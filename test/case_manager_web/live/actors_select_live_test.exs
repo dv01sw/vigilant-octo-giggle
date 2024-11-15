@@ -63,8 +63,8 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
       |> element("#case_new_actors_other")
       |> render_keydown(%{key: "ArrowDown"})
 
-      refute view |> has_element?(".suggestion.bg-indigo-200", "Adana")
-      assert view |> has_element?(".suggestion.bg-indigo-200", "Adam")
+      refute view |> has_element?(".suggestion.bg-indigo-200", "Adam")
+      assert view |> has_element?(".suggestion.bg-indigo-200", "Adana")
     end
 
     test "adds selected actor with enter key", %{conn: conn} do

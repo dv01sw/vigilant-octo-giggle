@@ -125,10 +125,10 @@ defmodule CaseManager.Actors do
       [%Actor{}, ...]
 
   """
-  ## TODO: Add a kind of popularity ranking?
   def search_actors(query) do
     from(a in Actor,
       where: ilike(a.name, ^"#{query}%"),
+      order_by: [desc: a.favorite, asc: fragment("length(?)", a.name)],
       limit: 10
     )
     |> Repo.all()
