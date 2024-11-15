@@ -3,10 +3,6 @@ defmodule CaseManager.Accounts do
   The Accounts context.
   """
 
-  ## FIXME
-  # 1. Check roles before editing users
-  # 2. Don't require password in edit form
-
   import Ecto.Query, warn: false
   alias CaseManager.Repo
 
