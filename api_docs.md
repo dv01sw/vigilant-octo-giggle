@@ -55,17 +55,17 @@
 
 **Get all cases**
 
-curl -X GET http://localhost:4000/api/cases
+curl -X GET https://DOMAIN/api/cases
 
 
 **Get single case**
 
-curl -X GET http://localhost:4000/api/cases/1
+curl -X GET https://DOMAIN/api/cases/1
 
 
 **Create new case**
 
-curl -X POST http://localhost:4000/api/cases \
+curl -X POST https://DOMAIN/api/cases \
   -H "Content-Type: application/json" \
   -d '{
     "case": {
@@ -83,7 +83,7 @@ curl -X POST http://localhost:4000/api/cases \
 
 **Update case**
 
-curl -X PATCH http://localhost:4000/api/cases/1 \
+curl -X PATCH https://DOMAIN/api/cases/1 \
   -H "Content-Type: application/json" \
   -d '{
     "case": {
@@ -110,17 +110,17 @@ curl -X PATCH http://localhost:4000/api/cases/1 \
 ##### Get all positions
 
 ```  
-curl -X GET http://localhost:4000/api/positions
+curl -X GET https://DOMAIN/api/positions
 ```
 
 ##### Get single position
 ```
-curl -X GET http://localhost:4000/api/positions/POSITION_ID
+curl -X GET https://DOMAIN/api/positions/POSITION_ID
 ```
 
 ##### Create new position
 **Mandatory fields: timestamp, lat, lon**
-curl -X POST http://localhost:4000/api/cases/CASE_ID/positions \
+curl -X POST https://DOMAIN/api/cases/CASE_ID/positions \
   -H "Content-Type: application/json" \
   -d '{
     "position": {
@@ -138,7 +138,7 @@ curl -X POST http://localhost:4000/api/cases/CASE_ID/positions \
 **Alternative endpoint for creating a position with an item_id**
 
 ```
-curl -X POST http://localhost:4000/api/positions \
+curl -X POST https://DOMAIN/api/positions \
   -H "Content-Type: application/json" \
   -d '{
     "position": {
@@ -177,7 +177,7 @@ On failure returns:
 
 ##### Update position
 ```
-curl -X PATCH http://localhost:4000/api/positions/POSITION_ID \
+curl -X PATCH https://DOMAIN/api/positions/POSITION_ID \
   -H "Content-Type: application/json" \
   -d '{
     "position": {
@@ -189,7 +189,7 @@ curl -X PATCH http://localhost:4000/api/positions/POSITION_ID \
 
 ##### Delete position
 ```
-curl -X DELETE http://localhost:4000/api/positions/POSITION_ID
+curl -X DELETE https://DOMAIN/api/positions/POSITION_ID
 ```
 
 
