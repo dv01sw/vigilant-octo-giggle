@@ -120,6 +120,8 @@ curl -X GET https://DOMAIN/api/positions/POSITION_ID
 
 ##### Create new position
 **Mandatory fields: timestamp, lat, lon**
+
+```
 curl -X POST https://DOMAIN/api/cases/CASE_ID/positions \
   -H "Content-Type: application/json" \
   -d '{
@@ -134,6 +136,7 @@ curl -X POST https://DOMAIN/api/cases/CASE_ID/positions \
       "lon": 12.75
     }
   }'
+```
 
 **Alternative endpoint for creating a position with an item_id**
 
@@ -154,7 +157,9 @@ curl -X POST https://DOMAIN/api/positions \
     }
   }'
 ```
+
 Returns:
+
 ```
 {"data":
     {
@@ -168,14 +173,18 @@ Returns:
     }
 }
 ```
+
 On failure returns:
+
 ```
 {"errors":{"timestamp":["has already been taken"]}}
 ```
+
 (Duplicate position for the same case)
 
 
 ##### Update position
+
 ```
 curl -X PATCH https://DOMAIN/api/positions/POSITION_ID \
   -H "Content-Type: application/json" \
@@ -188,6 +197,7 @@ curl -X PATCH https://DOMAIN/api/positions/POSITION_ID \
 ```
 
 ##### Delete position
+
 ```
 curl -X DELETE https://DOMAIN/api/positions/POSITION_ID
 ```
