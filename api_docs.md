@@ -55,16 +55,19 @@
 
 **Get all cases**
 
+```
 curl -X GET https://DOMAIN/api/cases
-
+```
 
 **Get single case**
 
+```
 curl -X GET https://DOMAIN/api/cases/1
-
+```
 
 **Create new case**
 
+```
 curl -X POST https://DOMAIN/api/cases \
   -H "Content-Type: application/json" \
   -d '{
@@ -79,10 +82,11 @@ curl -X POST https://DOMAIN/api/cases \
       "outcome": "unknown"
     }
   }'
-
+```
 
 **Update case**
 
+```
 curl -X PATCH https://DOMAIN/api/cases/1 \
   -H "Content-Type: application/json" \
   -d '{
@@ -91,6 +95,7 @@ curl -X PATCH https://DOMAIN/api/cases/1 \
       "outcome": "ngo_rescue"
     }
   }'
+```
 
 ### Positions API
 
