@@ -7,8 +7,10 @@
 # General application configuration
 import Config
 
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
 config :case_manager,
-  ecto_repos: [CaseManager.Repo],
+  ecto_repos: [CaseManager.Repo, CaseManager.LivePositionsRepo],
   generators: [timestamp_type: :utc_datetime]
 
 # Configures the endpoint
@@ -36,7 +38,7 @@ config :esbuild,
   version: "0.17.11",
   case_manager: [
     args:
-      ~w(js/app.js --bundle --target=es2017 --outdir=../priv/static/assets --external:/fonts/* --external:/images/*),
+      ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets --external:/fonts/* --external:/images/* --public-path=/assets/ ),
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => Path.expand("../deps", __DIR__)}
   ]
@@ -48,24 +50,45 @@ config :tailwind,
     args: ~w(
       --config=tailwind.config.js
       --input=css/app.css
-      --output=../priv/static/assets/app.css
+      --output=../priv/static/assets/main.css
     ),
     cd: Path.expand("../assets", __DIR__)
+  ]
+
+# Copy additional assets
+config :phoenix_copy,
+  default: [
+    source: Path.expand("../assets/map_data/", __DIR__),
+    destination: Path.expand("../priv/static/assets/map_data/", __DIR__),
+    debounce: 100
   ]
 
 # Configures Elixir's Logger
 config :logger, :console,
   format: "$time $metadata[$level] $message\n",
-  metadata: [:request_id]
+  metadata: [:request_id, :context]
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
 config :flop, repo: CaseManager.Repo
 
-# Import workers config
-import_config "workers.exs"
-
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
+
+# Import workers config in dev or prod only
+if config_env() in [:dev, :prod] do
+  if File.exists?("config/dynamic/runtime.exs") do
+    import_config "dynamic/runtime.exs"
+  else
+    IO.puts("""
+    No worker configuration found.
+    CaseManager has a number of service workers you can enable to
+    process incoming data. Some are required to show for example
+    positions on the map.
+    If you like to use this functionality create a config/dynamic/runtime.exs
+    file. (There is an example in the directory)
+    """)
+  end
+end

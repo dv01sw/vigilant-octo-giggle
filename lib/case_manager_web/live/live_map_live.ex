@@ -1,0 +1,307 @@
+defmodule CaseManagerWeb.LiveMapLive do
+  use CaseManagerWeb, :live_view
+  require Logger
+
+  attr :tracks, :list, default: []
+  attr :case_positions, :list, default: []
+  attr :width, :string, default: "w-full"
+  attr :height, :string, default: "h-[300px]"
+  attr :padding, :string, default: "p-20"
+
+  def full_map(assigns) do
+    ~H"""
+    <div class="relative h-full">
+      <div
+        id="case-map"
+        class={"map #{@width} #{@height} #{@padding}"}
+        phx-hook="Mapbox"
+        phx-update="ignore"
+        data-token={Application.get_env(:case_manager, :map_box_token, "")}
+        data-case-positions={JSON.encode!(@case_positions)}
+      >
+      </div>
+      
+    <!-- Layer controls -->
+      <div class="fixed top-20 left-4 z-10">
+        <button
+          id="add-marker-btn"
+          class="w-12 h-12 bg-lime-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl hover:bg-lime-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        >
+          <span class="mdi mdi-map-marker-plus"></span>
+        </button>
+      </div>
+
+      <div
+        id="place-marker-window"
+        class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-4 rounded-lg shadow-lg z-50 dark:bg-gray-800 dark:text-white w-96"
+      >
+        <h3 id="marker-window-title" class="text-lg font-bold mb-4">Place Marker</h3>
+        <form id="place-marker-form">
+          <input type="hidden" id="marker-edit-index" />
+          <div class="mb-3">
+            <label for="marker-name" class="block text-sm font-medium">Name</label>
+            <input
+              type="text"
+              id="marker-name"
+              class="mt-1 w-full p-1 border rounded dark:bg-gray-700 dark:border-gray-600"
+            />
+          </div>
+          <div class="mb-3">
+            <label for="marker-coords" class="block text-sm font-medium">Coordinates</label>
+            <input
+              type="text"
+              id="marker-coords"
+              class="mt-1 w-full p-1 border rounded dark:bg-gray-700 dark:border-gray-600"
+              placeholder="e.g. 35.123, 12.456"
+            />
+            <div id="parser-suggestions" class="text-sm mt-1 text-gray-500 dark:text-gray-400"></div>
+          </div>
+          <div class="mb-4">
+            <label class="block text-sm font-medium">Color</label>
+            <div id="marker-color-picker" class="mt-1 flex flex-wrap gap-2">
+              <!-- Color swatches are generated here by JS -->
+            </div>
+            <input type="hidden" id="marker-color" value="#FF0000" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button
+              type="button"
+              id="cancel-place-marker"
+              class="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-sm"
+            >
+              Cancel
+            </button>
+            <button
+              id="marker-form-submit-btn"
+              type="submit"
+              class="px-4 py-2 rounded bg-blue-500 text-white hover:bg-blue-600 text-sm"
+            >
+              Place Marker
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="fixed bottom-4 left-4 bg-white p-2 rounded-lg shadow-md space-y-1 dark:text-black">
+        <button
+          id="toggle-aircraft"
+          phx-hook="LayerToggle"
+          phx-click="toggle-layer"
+          phx-value-layer="aircraft"
+          class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+        >
+          <span class="mr-2 w-4 h-4 mdi-airplane"></span>
+          <span>Aircrafts: Shown</span>
+        </button>
+        <button
+          id="toggle-ship"
+          phx-hook="LayerToggle"
+          phx-click="toggle-layer"
+          phx-value-layer="ship"
+          class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+        >
+          <span class="mr-2 w-4 h-4 mdi-ship-wheel"></span>
+          <span>Ships: Shown</span>
+        </button>
+      </div>
+
+      <div class="fixed bottom-4 right-4 flex flex-col shadow-md items-end bg-white p-2 rounded-lg dark:text-black">
+        <div id="base-layers-menu" class="hidden space-y-1 mb-1">
+          <button
+            id="toggle-oil-gas"
+            phx-hook="LayerToggle"
+            phx-value-layer="oilAndGasPlatforms"
+            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi-tower-fire"></span>
+            <span>Oil & Gas Platforms</span>
+          </button>
+          <button
+            id="toggle-sar-military"
+            phx-hook="LayerToggle"
+            phx-value-layer="sarAndMilitary"
+            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi-alert"></span>
+            <span>SAR & Military Areas</span>
+          </button>
+          <button
+            id="toggle-waters"
+            phx-hook="LayerToggle"
+            phx-value-layer="territorialWaters"
+            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi-waves"></span>
+            <span>Territorial Waters</span>
+          </button>
+          <button
+            id="toggle-hard-limits"
+            phx-hook="LayerToggle"
+            phx-value-layer="hardLimits"
+            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi-cancel"></span>
+            <span>Hard Limits</span>
+          </button>
+          <button
+            id="toggle-grid"
+            phx-hook="LayerToggle"
+            phx-value-layer="grid"
+            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi-grid"></span>
+            <span>Green Grid</span>
+          </button>
+        </div>
+        <div id="import-export-menu" class="hidden  w-full space-y-1 mb-1">
+          <button
+            id="import-btn"
+            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi-file-import"></span>
+            <span>Import Markers</span>
+          </button>
+          <button
+            id="export-btn"
+            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi-file-export"></span>
+            <span>Export Markers</span>
+          </button>
+          <button
+            id="remove-all-markers-btn"
+            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded text-red-700 hover:bg-red-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi mdi-delete-sweep"></span>
+            <span>Remove all markers</span>
+          </button>
+        </div>
+        <button
+          id="import-export-btn"
+          class="flex items-center w-full px-3 block py-1.5 mb-1 text-sm font-medium rounded hover:bg-gray-100 bg-blue-100"
+        >
+          <span class="mr-2 w-4 h-4 mdi-swap-vertical"></span>
+          <span>Import/Export</span>
+        </button>
+        <button
+          id="base-layers-btn"
+          class="flex items-center w-full px-3 block py-1.5 text-sm font-medium rounded hover:bg-gray-100 bg-blue-100"
+        >
+          <span class="mr-2 w-4 h-4 mdi-layers"></span>
+          <span>Base Layers</span>
+        </button>
+      </div>
+      <div
+        id="coordinates-display"
+        class="fixed bottom-2 left-1/2 transform -translate-x-1/2 bg-white/80 px-3 py-1 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white"
+      >
+        <span id="coordinates-text">0, 0</span>
+      </div>
+    </div>
+    """
+  end
+
+  @impl true
+  def mount(_params, _session, socket) do
+    Logger.info("[#{DateTime.utc_now()}] Starting mount")
+    case_positions = get_case_positions()
+
+    socket =
+      socket
+      |> assign(
+        case_positions: case_positions,
+        page_title: "Live Map",
+        show_all_tracks: true
+      )
+
+    if connected?(socket) do
+      # Subscribe to live position updates
+      Phoenix.PubSub.subscribe(CaseManager.PubSub, "live_positions")
+      # Subscribe to case updates
+      Phoenix.PubSub.subscribe(CaseManager.PubSub, "cases")
+      send(self(), :load_initial_data)
+    end
+
+    {:ok, socket, layout: {CaseManagerWeb.Layouts, :fullscreen}}
+  end
+
+  @impl true
+  def handle_info(:load_initial_data, socket) do
+    tracks = CaseManager.LivePositionsService.get_all_tracks()
+
+    Logger.info(
+      "[#{DateTime.utc_now()}] Tracks loaded from LivePositionsService: #{length(tracks)} tracks"
+    )
+
+    socket =
+      socket
+      |> push_event("load_tracks", %{
+        tracks: tracks
+      })
+
+    {:noreply, socket}
+  end
+
+  @impl true
+  def handle_info({:track_update, track}, socket) do
+    # Logger.debug("Received track update for #{track.id}")
+
+    socket =
+      socket
+      |> push_event("track_update", %{
+        track: track
+      })
+
+    {:noreply, socket}
+  end
+
+  # Handle single position updates
+  @impl true
+  def handle_info({:position_update, position}, socket) do
+    {:noreply, push_event(socket, "position_update", position)}
+  end
+
+  @impl true
+  def handle_info({:case_updated, case}, socket) do
+    Logger.debug("Received case update for #{case.id}")
+    handle_case_change(socket, case)
+    {:noreply, push_event(socket, "case_update", %{case_positions: get_case_positions()})}
+  end
+
+  @impl true
+  def handle_info({:case_created, case}, socket) do
+    Logger.debug("Received new case #{case.id}")
+    handle_case_change(socket, case)
+  end
+
+  defp handle_case_change(socket, case) do
+    # This is only a quick prefilter to check if its worth to reload the case list
+    seven_days_ago = DateTime.utc_now() |> DateTime.add(-7 * 24 * 60 * 60)
+
+    if DateTime.compare(case.occurred_at, seven_days_ago) == :gt do
+      {:noreply, push_event(socket, "case_update", %{case_positions: get_case_positions()})}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  defp get_case_positions do
+    try do
+      CaseManager.Cases.list_cases_last_48h()
+      |> CaseManager.Repo.preload(:positions)
+      |> Enum.map(&CaseManager.GeoTools.prepare_case_for_livemap/1)
+      |> Enum.filter(&(&1.positions != []))
+    rescue
+      e ->
+        Logger.error("Failed to get case positions: #{inspect(e)}")
+        []
+    end
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <.full_map width="w-full" height="h-full" padding="p-0" case_positions={@case_positions} />
+    """
+  end
+end

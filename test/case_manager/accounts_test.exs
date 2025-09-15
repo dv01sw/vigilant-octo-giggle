@@ -1,5 +1,5 @@
 defmodule CaseManager.AccountsTest do
-  use CaseManager.DataCase
+  use CaseManager.DataCase, async: true
 
   alias CaseManager.Accounts
 
@@ -444,6 +444,22 @@ defmodule CaseManager.AccountsTest do
   describe "inspect/2 for the User module" do
     test "does not include password" do
       refute inspect(%User{password: "123456"}) =~ "password: \"123456\""
+    end
+  end
+
+  describe "API Tokens" do
+    test "creates and fetches by token" do
+      user = user_fixture()
+      token = Accounts.create_user_api_token(user)
+      assert Accounts.fetch_user_by_api_token(token) == {:ok, user}
+      assert Accounts.fetch_user_by_api_token("invalid") == :error
+    end
+
+    test "deletes token" do
+      user = user_fixture()
+      token = Accounts.create_user_api_token(user)
+      assert Accounts.delete_user_api_token(token) == {:ok, "Deleted any matching tokens"}
+      assert Accounts.fetch_user_by_api_token(token) == :error
     end
   end
 end

@@ -22,15 +22,22 @@ defmodule CaseManager.Positions.Position do
     field :course, :decimal
     field :heading, :decimal
     field :short_code, :string, virtual: true
+    field :lat, :decimal, virtual: true
+    field :lon, :decimal, virtual: true
     field :imported_from, :string
     field :pos_geo, Geo.PostGIS.Geometry
-    belongs_to :case, CaseManager.Cases.Case, foreign_key: :item_id, type: CaseManager.StringId
+    belongs_to :case, CaseManager.Cases.Case, foreign_key: :case_id, type: CaseManager.StringId
 
     timestamps(type: :utc_datetime)
   end
 
   @doc false
   def changeset(position, attrs) do
+    internal_changeset(position, attrs)
+    |> validate_required([:case_id])
+  end
+
+  def internal_changeset(position, attrs) do
     position
     |> cast(attrs, [
       :altitude,
@@ -42,14 +49,18 @@ defmodule CaseManager.Positions.Position do
       :timestamp,
       :imported_from,
       :short_code,
-      :item_id
+      :case_id,
+      :lat,
+      :lon
     ])
     |> convert_short_code_to_geo()
+    |> fill_pos_geo()
     |> validate_number(:course, greater_than_or_equal_to: 0, less_than_or_equal_to: 360)
     |> validate_number(:heading, greater_than_or_equal_to: 0, less_than_or_equal_to: 360)
     |> validate_number(:speed, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
     |> validate_required([:pos_geo, :timestamp])
-    |> unique_constraint([:timestamp, :item_id])
+    |> assoc_constraint(:case)
+    |> unique_constraint([:timestamp, :case_id])
   end
 
   def convert_short_code_to_geo(changeset) do
@@ -71,6 +82,22 @@ defmodule CaseManager.Positions.Position do
     rescue
       _ ->
         add_error(changeset, :short_code, "Invalid short code: Use DEG MIN / DEG MIN")
+    end
+  end
+
+  ## Deduplicate with places
+  def fill_pos_geo(changeset) do
+    if get_change(changeset, :lat) || get_change(changeset, :lon) do
+      put_change(
+        changeset,
+        :pos_geo,
+        geo_point_from_lat_lon(
+          get_field(changeset, :lat) || 0.0,
+          get_field(changeset, :lon) || 0.0
+        )
+      )
+    else
+      changeset
     end
   end
 end

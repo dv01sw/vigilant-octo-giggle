@@ -1,5 +1,5 @@
 defmodule CaseManagerWeb.UserLive.AuthTest do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   alias Phoenix.LiveView
   alias CaseManager.Accounts
@@ -226,9 +226,9 @@ defmodule CaseManagerWeb.UserLive.AuthTest do
     end
   end
 
-  describe "require_authenticated_user/2" do
+  describe "require_regular_user/2" do
     test "redirects if user is not authenticated", %{conn: conn} do
-      conn = conn |> fetch_flash() |> Auth.require_authenticated_user([])
+      conn = conn |> fetch_flash() |> Auth.require_regular_user([])
       assert conn.halted
 
       assert redirected_to(conn) == ~p"/users/log_in"
@@ -241,7 +241,7 @@ defmodule CaseManagerWeb.UserLive.AuthTest do
       halted_conn =
         %{conn | path_info: ["foo"], query_string: ""}
         |> fetch_flash()
-        |> Auth.require_authenticated_user([])
+        |> Auth.require_regular_user([])
 
       assert halted_conn.halted
       assert get_session(halted_conn, :user_return_to) == "/foo"
@@ -249,7 +249,7 @@ defmodule CaseManagerWeb.UserLive.AuthTest do
       halted_conn =
         %{conn | path_info: ["foo"], query_string: "bar=baz"}
         |> fetch_flash()
-        |> Auth.require_authenticated_user([])
+        |> Auth.require_regular_user([])
 
       assert halted_conn.halted
       assert get_session(halted_conn, :user_return_to) == "/foo?bar=baz"
@@ -257,14 +257,14 @@ defmodule CaseManagerWeb.UserLive.AuthTest do
       halted_conn =
         %{conn | path_info: ["foo"], query_string: "bar", method: "POST"}
         |> fetch_flash()
-        |> Auth.require_authenticated_user([])
+        |> Auth.require_regular_user([])
 
       assert halted_conn.halted
       refute get_session(halted_conn, :user_return_to)
     end
 
     test "does not redirect if user is authenticated", %{conn: conn, user: user} do
-      conn = conn |> assign(:current_user, user) |> Auth.require_authenticated_user([])
+      conn = conn |> assign(:current_user, user) |> Auth.require_regular_user([])
       refute conn.halted
       refute conn.status
     end
@@ -328,5 +328,18 @@ defmodule CaseManagerWeb.UserLive.AuthTest do
       assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
                "You don't have permission to access this page."
     end
+  end
+
+  describe "API authentication" do
+    test "returns a user if the token is valid", %{conn: conn, user: user} do
+      token = Accounts.create_user_api_token(user)
+      conn = conn |> put_req_header("authorization", "Bearer #{token}") |> Auth.fetch_api_user([])
+      assert conn.assigns.current_user.id == user.id
+    end
+  end
+
+  test "returns a 401 if the token is invalid", %{conn: conn} do
+    conn = conn |> put_req_header("authorization", "Bearer invalid") |> Auth.fetch_api_user([])
+    assert conn.status == 401
   end
 end

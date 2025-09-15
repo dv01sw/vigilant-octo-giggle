@@ -4,6 +4,7 @@ defmodule CaseManagerWeb.CaseForm do
   use CaseManagerWeb, :live_component
 
   alias CaseManager.Cases
+  import CaseManager.Cases.CaseNameTools
 
   @impl true
   def render(assigns) do
@@ -20,8 +21,8 @@ defmodule CaseManagerWeb.CaseForm do
       <% end %>
 
       <.header>
-        <%= @title %>
-        <:subtitle :if={assigns[:subtitle]}><%= @subtitle %></:subtitle>
+        {@title}
+        <:subtitle :if={assigns[:subtitle]}>{@subtitle}</:subtitle>
         <:actions :if={assigns[:imported_case]}>
           <.link
             phx-click={JS.push("delete", value: %{imported_id: @imported_case.id})}
@@ -48,7 +49,7 @@ defmodule CaseManagerWeb.CaseForm do
           field={@form[:name]}
           type="text"
           label="Identifier"
-          placeholder="Example: AP0001-2024"
+          placeholder={"Example: " <> (valid_case_prefixes() |> List.first()) <> "0001-2024"}
           force_validate={@validate_now}
         />
         <.input
@@ -65,11 +66,6 @@ defmodule CaseManagerWeb.CaseForm do
           label="Status"
           options={Ecto.Enum.values(CaseManager.Cases.Case, :status)}
         />
-        <%= if assigns[:imported_case] && @imported_case.occurred_at_string do %>
-          <.parsing_hint field_name="Occurred at">
-            <%= @imported_case.occurred_at_string %>
-          </.parsing_hint>
-        <% end %>
         <.input
           field={@form[:occurred_at]}
           type="datetime-local"
@@ -77,35 +73,9 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
         />
 
-        <%= if assigns[:imported_case] && @imported_case.departed_at_string do %>
-          <.parsing_hint field_name="Time of departure">
-            <%= @imported_case.departed_at_string %>
-          </.parsing_hint>
-        <% end %>
         <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Departure</h1>
 
-        <%= if !Ecto.Changeset.get_field(@form.source, :departure_id) do %>
-          <.input
-            field={@form[:departure_region]}
-            type="select"
-            label="Departure Region"
-            options={CaseManager.Places.valid_departure_regions()}
-            add_invalid_options={true}
-            force_validate={@validate_now}
-          />
-        <% end %>
-        <%= if Ecto.Changeset.get_field(@form.source, :place_of_departure) do %>
-          <.parsing_hint use_structured={true}>
-            <%= Ecto.Changeset.get_field(@form.source, :place_of_departure) %>
-          </.parsing_hint>
-          <.input
-            field={@form[:place_of_departure]}
-            type="text"
-            label="Place of departure custom value"
-          />
-        <% else %>
-          <.input field={@form[:place_of_departure]} type="hidden" value />
-        <% end %>
+        <.imported_case_hint assigns={assigns} key={:departure_string} field_name="Departure place" />
         <.input
           field={@form[:departure_id]}
           type="select"
@@ -113,6 +83,15 @@ defmodule CaseManagerWeb.CaseForm do
           prompt="Select departure place"
           options={CaseManager.Places.get_places_for_select(:departure)}
         />
+        <%= if !Ecto.Changeset.get_field(@form.source, :departure_id) do %>
+          <.input
+            field={@form[:departure_country]}
+            type="select"
+            label="Departure Country"
+            options={CaseManager.Places.valid_departure_countries()}
+            force_validate={@validate_now}
+          />
+        <% end %>
         <.input
           field={@form[:departed_at]}
           type="datetime-local"
@@ -120,14 +99,17 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
         />
 
-        <.input
-          field={@form[:sar_zone]}
-          type="select"
-          label="SAR Zone"
-          options={Ecto.Enum.values(CaseManager.Cases.Case, :sar_zone)}
-          add_invalid_options={true}
-        />
-
+        <div class={[
+          Ecto.Changeset.get_field(@form.source, :sar_zone) == :unknown &&
+            Ecto.Changeset.get_field(@form.source, :departure_id) && "hidden"
+        ]}>
+          <.input
+            field={@form[:sar_zone]}
+            type="select"
+            label="SAR Zone"
+            options={Ecto.Enum.values(CaseManager.Cases.Case, :sar_zone)}
+          />
+        </div>
         <div class="flex between items-baseline justify-between">
           <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold grow">Positions</h1>
           <button
@@ -142,16 +124,6 @@ defmodule CaseManagerWeb.CaseForm do
           >
             <.icon name="hero-plus-circle" class="w-5 h-5 text-white" />
           </button>
-          <%= if assigns[:imported_case] && @imported_case.first_position do %>
-            <.parsing_hint field_name="First position">
-              <%= @imported_case.first_position %>
-            </.parsing_hint>
-          <% end %>
-          <%= if assigns[:imported_case] && @imported_case.last_position do %>
-            <.parsing_hint field_name="Last position">
-              <%= @imported_case.last_position %>
-            </.parsing_hint>
-          <% end %>
         </div>
         <.inputs_for :let={ef} field={@form[:positions]}>
           <div class="break-inside-avoid-column flex flex-row gap-4">
@@ -186,6 +158,11 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
         />
 
+        <.imported_case_hint
+          assigns={assigns}
+          key={:actors_authorities_string}
+          field_name="Authorities alerted"
+        />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_authorities"
@@ -200,6 +177,11 @@ defmodule CaseManagerWeb.CaseForm do
           type="text"
           label="Details about contact w/ authorities"
         />
+        <.imported_case_hint
+          assigns={assigns}
+          key={:actors_alerted_string}
+          field_name="Alerted by whom"
+        />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_alerted"
@@ -210,6 +192,7 @@ defmodule CaseManagerWeb.CaseForm do
           placeholder="Add alerting actor..."
         />
 
+        <.imported_case_hint assigns={assigns} key={:actors_other_string} field_name="Other actors" />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_other"
@@ -232,45 +215,49 @@ defmodule CaseManagerWeb.CaseForm do
         />
         <.input
           field={@form[:boat_notes]}
-          type="text"
+          type="textarea"
           label="Boat Notes"
           force_validate={@validate_now}
         />
-        <.input
-          field={@form[:boat_color]}
-          type="select"
-          label="Boat Color"
-          options={Ecto.Enum.values(CaseManager.Cases.Case, :boat_color)}
-          add_invalid_options={true}
+        <.live_component
+          module={CaseManagerWeb.Components.MultiSelectComponent}
+          id="boat_colors"
+          form={@form}
+          field_name={:boat_colors}
+          label="Boat Colors"
+          placeholder="Add colors..."
+          all_values={
+            Enum.map(Ecto.Enum.values(CaseManager.Cases.Case, :boat_colors), &Atom.to_string/1)
+          }
+          color_function={&color_for_boat/1}
         />
         <.input
-          field={@form[:boat_engine_failure]}
-          type="radiogroup"
-          label="Boat Engine Failed"
-          options={Ecto.Enum.values(CaseManager.Cases.Case, :boat_engine_failure)}
-          add_invalid_options={true}
+          field={@form[:boat_condition]}
+          type="text"
+          label="Boat Condition"
           force_validate={@validate_now}
         />
 
-        <%= if assigns[:imported_case] && @imported_case.boat_number_of_engines_string do %>
-          <.parsing_hint field_name="Number of engines">
-            <%= @imported_case.boat_number_of_engines_string %>
-          </.parsing_hint>
-        <% end %>
-        <.input
-          field={@form[:boat_number_of_engines]}
-          type="number"
-          label="Boat Number of Engines"
-          force_validate={@validate_now}
-        />
+        <div class="flex gap-4 flex-row flex-wrap">
+          <.input
+            field={@form[:boat_number_of_engines]}
+            type="number"
+            label="Total Number of Engines"
+            wrapper_class="flex flex-row items-baseline gap-4 break-inside-avoid  w-2/5 flex-grow"
+            force_validate={@validate_now}
+          />
+          <.input
+            field={@form[:boat_number_of_engines_running]}
+            type="number"
+            label="Number of Running Engines"
+            min="0"
+            wrapper_class="flex flex-row items-baseline gap-4 break-inside-avoid  w-2/5 flex-grow"
+            force_validate={@validate_now}
+          />
+        </div>
 
         <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">People on Board</h1>
         <div class="flex gap-4 flex-row flex-wrap">
-          <%= if assigns[:imported_case] && @imported_case.pob_total_string do %>
-            <.parsing_hint field_name="POB Total">
-              <%= @imported_case.pob_total_string %>
-            </.parsing_hint>
-          <% end %>
           <.input
             field={@form[:pob_total]}
             type="number"
@@ -278,11 +265,6 @@ defmodule CaseManagerWeb.CaseForm do
             wrapper_class="w-2/5 flex-grow"
             force_validate={true}
           />
-          <%= if assigns[:imported_case] && @imported_case.pob_men_string do %>
-            <.parsing_hint field_name="Men">
-              <%= @imported_case.pob_men_string %>
-            </.parsing_hint>
-          <% end %>
           <.input
             field={@form[:pob_men]}
             type="number"
@@ -290,11 +272,6 @@ defmodule CaseManagerWeb.CaseForm do
             wrapper_class="w-2/5 flex-grow"
             force_validate={true}
           />
-          <%= if assigns[:imported_case] && @imported_case.pob_women_string do %>
-            <.parsing_hint field_name="Women">
-              <%= @imported_case.pob_women_string %>
-            </.parsing_hint>
-          <% end %>
           <.input
             field={@form[:pob_women]}
             type="number"
@@ -302,11 +279,6 @@ defmodule CaseManagerWeb.CaseForm do
             wrapper_class="w-2/5 flex-grow"
             force_validate={true}
           />
-          <%= if assigns[:imported_case] && @imported_case.pob_minors_string do %>
-            <.parsing_hint field_name="Minors">
-              <%= @imported_case.pob_minors_string %>
-            </.parsing_hint>
-          <% end %>
           <.input
             field={@form[:pob_minors]}
             type="number"
@@ -314,11 +286,11 @@ defmodule CaseManagerWeb.CaseForm do
             wrapper_class="w-2/5 flex-grow"
             force_validate={true}
           />
-          <%= if assigns[:imported_case] && @imported_case.pob_gender_ambiguous_string do %>
-            <.parsing_hint field_name="Gender ambigous">
-              <%= @imported_case.pob_gender_ambiguous_string %>
-            </.parsing_hint>
-          <% end %>
+          <.imported_case_hint
+            assigns={assigns}
+            key={:pob_gender_ambiguous_string}
+            field_name="Gender ambigous"
+          />
           <.input
             field={@form[:pob_gender_ambiguous]}
             type="number"
@@ -333,11 +305,6 @@ defmodule CaseManagerWeb.CaseForm do
             wrapper_class="w-2/5 flex-grow"
             force_validate={true}
           />
-          <%= if assigns[:imported_case] && @imported_case.people_dead_string do %>
-            <.parsing_hint field_name="People dead">
-              <%= @imported_case.people_dead_string %>
-            </.parsing_hint>
-          <% end %>
           <.input
             field={@form[:people_dead]}
             type="number"
@@ -345,11 +312,6 @@ defmodule CaseManagerWeb.CaseForm do
             wrapper_class="w-2/5 flex-grow"
             force_validate={true}
           />
-          <%= if assigns[:imported_case] && @imported_case.people_missing_string do %>
-            <.parsing_hint field_name="People missing">
-              <%= @imported_case.people_missing_string %>
-            </.parsing_hint>
-          <% end %>
           <.input
             field={@form[:people_missing]}
             type="number"
@@ -361,14 +323,10 @@ defmodule CaseManagerWeb.CaseForm do
         <h2 class="dark:text-indigo-300 text-indigo-600 pt-4 font-semibold">
           Nationalities on Board
         </h2>
-        <%= if assigns[:imported_case] && @imported_case.pob_per_nationality do %>
-          <.parsing_hint field_name="Nationalities">
-            <%= @imported_case.pob_per_nationality %>
-          </.parsing_hint>
-        <% end %>
+        <.imported_case_hint assigns={assigns} key={:pob_per_nationality} field_name="Nationalities" />
         <div id="nationalities-container">
           <details>
-            <summary>
+            <summary class="text-sm pb-2">
               <.nationalities_summary
                 nationalities={Ecto.Changeset.get_field(@form.source, :nationalities)}
                 use_bold={true}
@@ -469,14 +427,9 @@ defmodule CaseManagerWeb.CaseForm do
           add_invalid_options={true}
         />
 
-        <%= if assigns[:imported_case] && @imported_case.arrived_at_string do %>
-          <.parsing_hint field_name="Time of Arrival">
-            <%= @imported_case.arrived_at_string %>
-          </.parsing_hint>
-        <% end %>
-
         <.input field={@form[:arrived_at]} type="datetime-local" label="Time of Arrival" />
 
+        <.imported_case_hint assigns={assigns} key={:arrival_string} field_name="Arrival place" />
         <.input
           field={@form[:arrival_id]}
           type="select"
@@ -484,12 +437,28 @@ defmodule CaseManagerWeb.CaseForm do
           prompt="Select arrival place"
           options={CaseManager.Places.get_places_for_select(:arrival)}
         />
+
+        <%= if !Ecto.Changeset.get_field(@form.source, :arrival_id) do %>
+          <.input
+            field={@form[:arrival_country]}
+            type="select"
+            label="Arrival Country"
+            prompt="Select arrival country"
+            options={CaseManager.Places.valid_arrival_countries()}
+            force_validate={@validate_now}
+          />
+        <% end %>
         <%= if !Ecto.Changeset.get_field(@form.source, :arrival_id) do %>
           <.warning :if={Ecto.Changeset.get_field(@form.source, :place_of_arrival)}>
             Please use this field only for cases with multiple arrival ports. If this case has only one arrival port, please select it above and clear this field.
           </.warning>
           <.input field={@form[:place_of_arrival]} type="text" label="Multiple Arrival Places" />
         <% end %>
+        <.imported_case_hint
+          assigns={assigns}
+          key={:actors_disembarked_string}
+          field_name="Disembarkation actors"
+        />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_disembarked"
@@ -498,6 +467,11 @@ defmodule CaseManagerWeb.CaseForm do
           field_name={:actors_disembarked}
           label="Disembarked by"
           placeholder="Add disembarked actor..."
+        />
+        <.imported_case_hint
+          assigns={assigns}
+          key={:actors_outcome_string}
+          field_name="Outcome actors"
         />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
@@ -508,12 +482,16 @@ defmodule CaseManagerWeb.CaseForm do
           label="Outcome actors"
           placeholder="Add outcome actor..."
         />
-
-        <%= if assigns[:imported_case] && @imported_case.followup_needed_string do %>
-          <.parsing_hint field_name="Followup needed">
-            <%= @imported_case.followup_needed_string %>
-          </.parsing_hint>
-        <% end %>
+        <.imported_case_hint assigns={assigns} key={:actors_assisted_string} field_name="Assisted by" />
+        <.live_component
+          module={CaseManagerWeb.Components.ActorSelectComponent}
+          id="actors_assisted"
+          form={@form}
+          phx-target={@myself}
+          field_name={:actors_assisted}
+          label="Assisted by"
+          placeholder="Add assisting actor..."
+        />
 
         <.input
           field={@form[:followup_needed]}
@@ -530,12 +508,25 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
           placeholder="Add one link per line"
         />
+        <.input
+          field={@form[:internal_url]}
+          type="textarea"
+          label="Internal Chat URL"
+          force_validate={@validate_now}
+          placeholder="Add Mattermost/Slack link"
+        />
 
         <%= if !@case.id do %>
           <.input
             field={@form[:imported_from]}
             type="hidden"
-            value={if assigns[:imported_case], do: "cm-excel", else: "cm-form"}
+            value={
+              if assigns[:imported_from] do
+                assigns[:imported_from]
+              else
+                "cm-form"
+              end
+            }
           />
         <% end %>
 
@@ -613,7 +604,7 @@ defmodule CaseManagerWeb.CaseForm do
          |> push_navigate(to: socket.assigns.patch)}
 
       {:error, %Ecto.Changeset{} = changeset} ->
-        Logger.error("Error updating case: #{inspect(changeset)}")
+        Logger.error("Error updating case: #{inspect(changeset.errors)}", context: changeset)
 
         {:noreply,
          socket
@@ -636,29 +627,12 @@ defmodule CaseManagerWeb.CaseForm do
     end
   end
 
-  defp save_case(socket, :import, case_params) do
-    case Cases.create_case_and_delete_imported(
-           case_params,
-           socket.assigns.imported_case
-         ) do
-      {:ok, %{insert_case: case}} ->
-        {:noreply,
-         socket
-         |> push_event("transition", %{name: "Case"})
-         |> assign(transition: true)
-         |> put_flash(:info, "Case #{case.name} added to the main database successfully")
-         |> push_navigate(to: socket.assigns.patch)}
-
-      {:error, :insert_case, %Ecto.Changeset{} = changeset, _} ->
-        {:noreply,
-         socket
-         |> assign(form: to_form(changeset))}
-    end
-  end
-
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do
     assign(socket, :form, to_form(changeset))
   end
 
   defp notify_parent(msg), do: send(self(), {__MODULE__, msg})
+
+  def color_for_boat(color) when is_atom(color), do: color
+  def color_for_boat(color) when is_binary(color), do: String.to_existing_atom(color)
 end

@@ -21,7 +21,7 @@ config :case_manager, :logger, [
   {:handler, :log_errors_to_sentry, Sentry.LoggerHandler,
    %{
      config: %{
-       metadata: [:file, :line],
+       metadata: [:file, :line, :context],
        rate_limiting: [max_events: 10, interval: _1_second = 1_000],
        capture_log_messages: true,
        level: :error

@@ -3,6 +3,8 @@ defmodule CaseManagerWeb.Router do
 
   import CaseManagerWeb.UserLive.Auth
 
+  require Logger
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -13,8 +15,40 @@ defmodule CaseManagerWeb.Router do
     plug :fetch_current_user
   end
 
+  pipeline :reduced_browser do
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+    plug :fetch_current_user
+  end
+
+  def verify_api_is_enabled(conn, _opts) do
+    if Application.get_env(:case_manager, :enable_api, false) do
+      conn
+    else
+      conn
+      |> send_resp(:not_found, "Not found")
+      |> halt()
+    end
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
+    plug :verify_api_is_enabled
+    plug :fetch_api_user
+  end
+
+  pipeline :api_login do
+    plug :accepts, ["json"]
+    plug :verify_api_is_enabled
+  end
+
+  pipeline :fallback_static do
+    plug Plug.Static,
+      at: "/priv/static/uploads",
+      from: Path.expand("priv/static/uploads"),
+      gzip: false
   end
 
   ## Routes that require admin users
@@ -26,18 +60,16 @@ defmodule CaseManagerWeb.Router do
       live "/users", UserLive.Index, :index
       live "/users/new", UserLive.Index, :new
       live "/users/:id/edit", UserLive.Index, :edit
-      live "/maintenance", MaintenanceLive
+      live "/batch-import", MattermostImportLive
     end
   end
 
   ## Routes that require logged-in
   scope "/", CaseManagerWeb do
-    pipe_through [:browser, :require_authenticated_user]
+    pipe_through [:browser, :require_regular_user]
 
-    live_session :require_authenticated_user,
+    live_session :require_regular_user,
       on_mount: [{CaseManagerWeb.UserLive.Auth, :ensure_authenticated}] do
-      live "/", CaseLive.Index, :index
-
       live "/cases", CaseLive.Index, :index
       live "/cases/new", CaseLive.Index, :new
       live "/cases/:id/edit", CaseLive.Index, :edit
@@ -64,15 +96,12 @@ defmodule CaseManagerWeb.Router do
       live "/passengers/:id/show/edit", PassengerLive.Show, :edit
       live "/actors", ActorLive.Index, :index
       live "/actors/new", ActorLive.Index, :new
-      live "/actors/merge", ActorLive.Index, :merge
+      live "/actors/similarity-merge", ActorLive.SimilarityMerge, :similarity_merge
       live "/actors/:id/edit", ActorLive.Index, :edit
 
       live "/actors/:id", ActorLive.Show, :show
       live "/actors/:id/show/edit", ActorLive.Show, :edit
-
-      live "/imported_cases", ImportedCaseLive.Index, :index
-      live "/imported_cases/upload", ImportedCaseLive.Upload, :new
-      live "/imported_cases/:id/validate", ImportedCaseLive.Validate, :import
+      live "/actors/:id/show/merge", ActorLive.Show, :merge
 
       live "/places", PlaceLive.Index, :index
       live "/places/new", PlaceLive.Index, :new
@@ -83,6 +112,18 @@ defmodule CaseManagerWeb.Router do
 
       live "/users/settings", UserLive.Settings, :show
       live "/users/settings/confirm_email/:token", UserLive.Settings, :confirm_email
+    end
+  end
+
+  ## Routes that require any authenticated user
+  scope "/", CaseManagerWeb do
+    pipe_through [:browser, :require_any_user]
+
+    get "/", HomeController, :index
+
+    live_session :require_any_user,
+      on_mount: [{CaseManagerWeb.UserLive.Auth, :ensure_authenticated}] do
+      live "/live-map", LiveMapLive, :index
     end
   end
 
@@ -104,6 +145,36 @@ defmodule CaseManagerWeb.Router do
     pipe_through [:browser]
 
     delete "/users/log_out", UserLive.SessionController, :delete
+  end
+
+  # API login endpoint is unauthenticated
+  scope "/api/log_in", CaseManagerWeb do
+    pipe_through :api_login
+
+    post "/", ApiLoginController, :create
+  end
+
+  scope "/api/log_out", CaseManagerWeb do
+    pipe_through :api_login
+
+    post "/", ApiLoginController, :delete
+  end
+
+  # API endpoints are authenticated
+  scope "/api", CaseManagerWeb do
+    pipe_through :api
+
+    get "/cases/name/:name", CaseController, :find_by_name
+
+    resources "/cases", CaseController, except: [:new, :edit] do
+      resources "/positions", PositionController, only: [:index, :create, :show]
+      resources "/events", EventController, only: [:index, :create, :show]
+    end
+
+    resources "/events", EventController, only: [:show]
+    resources "/positions", PositionController, only: [:show]
+
+    post "/delete-all", CaseController, :delete_all
   end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development

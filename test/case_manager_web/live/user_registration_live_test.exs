@@ -1,5 +1,5 @@
 defmodule CaseManagerWeb.UserLive.RegistrationTest do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
 

@@ -19,6 +19,49 @@ defmodule CaseManager.CountryCodes do
     find_key_for_value(needle, CaseManager.CountryCodes.get_country_codes()) || :unknown
   end
 
+  @doc """
+  Returns a list of all short codes for all countries.
+
+  Example:
+  [
+    :AF,
+    :DZ,
+    :BD,
+    :BF,
+  ]
+  """
+  def get_short_codes() do
+    get_country_codes()
+    |> Enum.flat_map(fn codes -> map_short_code(codes) end)
+  end
+
+  defp map_short_code({_, codes}) when is_list(codes) do
+    Enum.map(codes, fn code -> map_short_code(code) end)
+  end
+
+  defp map_short_code({_, code}) when is_atom(code) do
+    code
+  end
+
+  # Special case for unknown
+  defp map_short_code(code) when is_atom(code) do
+    code
+  end
+
+  def valid_short_code?(short_code) when is_atom(short_code) do
+    short_code in get_short_codes()
+  end
+
+  def valid_short_code?(short_code) when is_binary(short_code) do
+    try do
+      String.to_existing_atom(short_code) in get_short_codes()
+    rescue
+      ArgumentError -> false
+    end
+  end
+
+  def valid_short_code?(_), do: false
+
   def get_country_codes() do
     [
       Unknown: [:unknown],

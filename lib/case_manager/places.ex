@@ -120,15 +120,30 @@ defmodule CaseManager.Places do
     |> Map.to_list()
   end
 
-  def valid_departure_regions,
+  def valid_departure_countries,
     do: [
       :unknown,
-      "Libya",
-      "Tunisia",
+      "Algeria",
+      "Egypt",
       "Lebanon",
-      "Turkey",
+      "Libya",
       "Syria",
-      "Egypt"
+      "Tunisia",
+      "Turkey"
+    ]
+
+  def valid_arrival_countries,
+    do: [
+      "Algeria",
+      "Cyprus",
+      "Egypt",
+      "Greece",
+      "Italy",
+      "Lebanon",
+      "Libya",
+      "Malta",
+      "Syria",
+      "Tunisia"
     ]
 
   @doc """

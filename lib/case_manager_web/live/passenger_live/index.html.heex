@@ -12,8 +12,8 @@
   rows={@streams.passengers}
   row_click={fn {_id, passenger} -> JS.navigate(~p"/passengers/#{passenger}") end}
 >
-  <:col :let={{_id, passenger}} label="Name"><%= passenger.name %></:col>
-  <:col :let={{_id, passenger}} label="Description"><%= passenger.description %></:col>
+  <:col :let={{_id, passenger}} label="Name">{passenger.name}</:col>
+  <:col :let={{_id, passenger}} label="Description">{passenger.description}</:col>
   <:action :let={{_id, passenger}}>
     <div class="sr-only">
       <.link navigate={~p"/passengers/#{passenger}"}>Show</.link>

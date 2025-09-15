@@ -34,10 +34,20 @@ defmodule CaseManager.DataCase do
 
   @doc """
   Sets up the sandbox based on the test tags.
+  This is called before each test.
   """
   def setup_sandbox(tags) do
-    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(CaseManager.Repo, shared: not tags[:async])
-    on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
+    pid1 = Ecto.Adapters.SQL.Sandbox.start_owner!(CaseManager.Repo, shared: not tags[:async])
+
+    pid2 =
+      Ecto.Adapters.SQL.Sandbox.start_owner!(CaseManager.LivePositionsRepo,
+        shared: not tags[:async]
+      )
+
+    on_exit(fn ->
+      Ecto.Adapters.SQL.Sandbox.stop_owner(pid1)
+      Ecto.Adapters.SQL.Sandbox.stop_owner(pid2)
+    end)
   end
 
   @doc """

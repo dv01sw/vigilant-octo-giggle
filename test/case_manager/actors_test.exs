@@ -1,13 +1,11 @@
 defmodule CaseManager.ActorsTest do
-  use CaseManager.DataCase
+  use CaseManager.DataCase, async: true
 
   alias CaseManager.Actors
+  import CaseManager.ActorsFixtures
+  alias CaseManager.Actors.Actor
 
   describe "actors" do
-    alias CaseManager.Actors.Actor
-
-    import CaseManager.ActorsFixtures
-
     @invalid_attrs %{name: nil, type: nil, description: nil}
 
     test "list_actors/0 returns all actors" do
@@ -39,12 +37,14 @@ defmodule CaseManager.ActorsTest do
       update_attrs = %{
         name: "some updated name",
         type: :frontex,
-        description: "some updated description"
+        description: "some updated description",
+        favorite: true
       }
 
       assert {:ok, %Actor{} = actor} = Actors.update_actor(actor, update_attrs)
       assert actor.name == "some updated name"
       assert actor.type == :frontex
+      assert actor.favorite == true
       assert actor.description == "some updated description"
     end
 
@@ -63,6 +63,147 @@ defmodule CaseManager.ActorsTest do
     test "change_actor/1 returns a actor changeset" do
       actor = actor_fixture()
       assert %Ecto.Changeset{} = Actors.change_actor(actor)
+    end
+  end
+
+  describe "merge_actors/2" do
+    test "successfully merges two actors and their associations" do
+      # Create two actors
+      {:ok, actor1} = Actors.create_actor(%{name: "Original Actor"})
+      {:ok, actor2} = Actors.create_actor(%{name: "Actor to Merge"})
+
+      # Create some case associations for both actors
+      {:ok, case1} =
+        CaseManager.Cases.create_case(%{
+          name: "AP0011-2011",
+          status: :open,
+          occurred_at: DateTime.utc_now()
+        })
+
+      {:ok, case2} =
+        CaseManager.Cases.create_case(%{
+          name: "AP0111-2011",
+          status: :open,
+          occurred_at: DateTime.utc_now()
+        })
+
+      Repo.insert_all("cases_actors_alerted", [
+        %{
+          case_id: case2.id,
+          actor_id: actor2.id
+        },
+        %{
+          case_id: case1.id,
+          actor_id: actor1.id
+        }
+      ])
+
+      # Perform the merge
+      assert {:ok, result} = Actors.merge_actors(actor2, actor1)
+
+      # Verify the results
+      assert result.delete_actor.id == actor2.id
+
+      # Check that all associations were transferred
+      alerted_actors =
+        from(ca in "cases_actors_alerted",
+          select: %{case_id: ca.case_id, actor_id: ca.actor_id},
+          where: ca.actor_id == ^actor1.id
+        )
+        |> Repo.all()
+
+      assert length(alerted_actors) == 2
+
+      # Verify the merged actor no longer exists
+      assert_raise Ecto.NoResultsError, fn ->
+        Actors.get_actor!(actor2.id)
+      end
+    end
+
+    test "handles merging actors with overlapping case associations" do
+      {:ok, case1} =
+        CaseManager.Cases.create_case(%{
+          name: "AP3001-2011",
+          status: :open,
+          occurred_at: DateTime.utc_now()
+        })
+
+      {:ok, actor1} = Actors.create_actor(%{name: "Original Actor"})
+      {:ok, actor2} = Actors.create_actor(%{name: "Actor to Merge"})
+
+      # Create overlapping associations
+      Repo.insert_all("cases_actors_alerted", [
+        %{
+          case_id: case1.id,
+          actor_id: actor1.id
+        },
+        %{
+          case_id: case1.id,
+          actor_id: actor2.id
+        }
+      ])
+
+      # Merge should succeed
+      assert {:ok, _result} = Actors.merge_actors(actor2, actor1)
+
+      # Verify we don't have duplicate associations
+      alerted_count =
+        from(ca in "cases_actors_alerted",
+          where: ca.actor_id == ^actor1.id and ca.case_id == ^case1.id
+        )
+        |> Repo.aggregate(:count)
+
+      assert alerted_count == 1
+    end
+
+    test "returns error when trying to merge non-existent actors" do
+      {:ok, actor1} = Actors.create_actor(%{name: "Original Actor"})
+
+      non_existent_actor = %CaseManager.Actors.Actor{id: 9999}
+
+      assert {:error, :delete_actor, _, _} = Actors.merge_actors(non_existent_actor, actor1)
+    end
+  end
+
+  describe "match_actor_name/1" do
+    test "matches exact actor name" do
+      actor = actor_fixture(%{name: "Sea Watch"})
+      assert Actors.match_actor_name("Sea Watch") == actor
+    end
+
+    test "matches case insensitive" do
+      actor = actor_fixture(%{name: "Sea Watch"})
+      assert Actors.match_actor_name("sea watch") == actor
+      assert Actors.match_actor_name("SEA WATCH") == actor
+    end
+
+    test "matches similar names above threshold" do
+      actor = actor_fixture(%{name: "Médecins Sans Frontières"})
+      assert Actors.match_actor_name("Medecins Sans Frontieres") == actor
+      assert Actors.match_actor_name("Medicins Sans Frontiers") == actor
+    end
+
+    test "matches alternative names" do
+      actor =
+        actor_fixture(%{
+          name: "OV",
+          alternative_names: "Ocean Viking"
+        })
+
+      assert Actors.match_actor_name("OV") == actor
+      assert Actors.match_actor_name("Ocean Viking") == actor
+    end
+
+    test "returns nil when no close match found" do
+      _actor = actor_fixture(%{name: "Sea Watch"})
+      assert Actors.match_actor_name("Completely Different Name") == nil
+    end
+
+    test "matches closest name when multiple similar exist" do
+      actor1 = actor_fixture(%{name: "Sea Watch"})
+      _actor2 = actor_fixture(%{name: "Sea Watch 2"})
+
+      assert Actors.match_actor_name("Sea Watch") == actor1
     end
   end
 end

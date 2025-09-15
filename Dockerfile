@@ -11,9 +11,9 @@
 #   - https://pkgs.org/ - resource for finding needed packages
 #   - Ex: hexpm/elixir:1.17.2-erlang-27.0.1-debian-bullseye-20240701-slim
 #
-ARG ELIXIR_VERSION=1.17.2
-ARG OTP_VERSION=27.0.1
-ARG DEBIAN_VERSION=bullseye-20240701-slim
+ARG ELIXIR_VERSION=1.18.4
+ARG OTP_VERSION=27.3.4
+ARG DEBIAN_VERSION=bookworm-20250520-slim
 
 ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
 ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
@@ -21,8 +21,8 @@ ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
 FROM ${BUILDER_IMAGE} AS builder
 
 # install build dependencies
-RUN apt-get update -y && apt-get install -y build-essential git \
-    && apt-get clean && rm -f /var/lib/apt/lists/*_*
+RUN apt-get update -y && apt-get install -y build-essential git nodejs npm \
+    && apt-get clean && rm -rf /var/lib/apt/lists/
 
 # prepare build dir
 WORKDIR /app
@@ -43,7 +43,7 @@ RUN mkdir config
 # to ensure any relevant config change will trigger the dependencies
 # to be re-compiled.
 COPY config/config.exs config/${MIX_ENV}.exs config/
-COPY config/workers.exs.EMPTY config/workers.exs
+COPY config/dynamic/runtime.exs.EMPTY config/dynamic/runtime.exs
 
 RUN mix deps.compile
 
@@ -52,6 +52,7 @@ COPY priv priv
 COPY lib lib
 
 COPY assets assets
+RUN mkdir -p priv/static/assets
 
 # compile assets
 RUN mix assets.deploy
@@ -70,6 +71,9 @@ RUN mix release
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
 FROM ${RUNNER_IMAGE}
+
+ARG COMMIT
+ENV APP_REVISION=$COMMIT
 
 RUN apt-get update -y && \
   apt-get install -y libstdc++6 openssl libncurses5 locales ca-certificates \

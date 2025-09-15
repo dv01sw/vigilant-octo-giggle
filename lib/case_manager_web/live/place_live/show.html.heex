@@ -1,5 +1,5 @@
 <.header>
-  Place <%= @place.name %>
+  Place {@place.name}
   <:subtitle>This is a place record from your database.</:subtitle>
   <:actions>
     <.link
@@ -13,12 +13,12 @@
 </.header>
 
 <.list>
-  <:item title="Name"><%= @place.name %></:item>
-  <:item title="Country"><%= @place.country %></:item>
-  <:item title="SAR Zone"><%= @place.sar_zone %></:item>
-  <:item title="Lat"><%= @place.lat %></:item>
-  <:item title="Lon"><%= @place.lon %></:item>
-  <:item title="Type"><%= @place.type %></:item>
+  <:item title="Name">{@place.name}</:item>
+  <:item title="Country">{@place.country}</:item>
+  <:item title="SAR Zone">{@place.sar_zone}</:item>
+  <:item title="Lat">{@place.lat}</:item>
+  <:item title="Lon">{@place.lon}</:item>
+  <:item title="Type">{@place.type}</:item>
 </.list>
 
 <.back navigate={~p"/places"}>Back to places</.back>

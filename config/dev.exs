@@ -9,7 +9,20 @@ config :case_manager, CaseManager.Repo,
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10,
-  types: CaseManager.PostgresTypes
+  types: CaseManager.PostgresTypes,
+  log: false
+
+config :case_manager, CaseManager.LivePositionsRepo,
+  username: "sarchive",
+  password: "sarchive",
+  hostname: "localhost",
+  port: 5432,
+  database: "sarchive",
+  stacktrace: true,
+  show_sensitive_data_on_connection_error: true,
+  pool_size: 10,
+  types: CaseManager.PostgresTypes,
+  log: false
 
 # migration_timestamps: [type: :timestamptz]
 
@@ -70,7 +83,13 @@ config :case_manager, CaseManagerWeb.Endpoint,
 config :case_manager, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
-config :logger, :console, format: "[$level] $message\n"
+config :logger,
+       :console,
+       format: "[$level] $message\n",
+       level: :debug,
+       limit: :infinity
+
+config :logger, truncate: :infinity
 
 # Set a higher stacktrace during development. Avoid configuring such
 # in production as building large stacktraces may be expensive.
@@ -84,3 +103,11 @@ config :phoenix_live_view, :debug_heex_annotations, true
 
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
+
+# Add longer receive timeouts for selfhosted LLMs
+config :instructor,
+  adapter: Instructor.Adapters.Ollama,
+  ollama: [
+    http_options: [receive_timeout: 600_000]
+  ],
+  http_options: [receive_timeout: 600_000]

@@ -4,19 +4,56 @@ defmodule CaseManager.Actors.Actor do
 
   @derive {
     Flop.Schema,
-    filterable: [:name, :type, :favorite],
+    filterable: [:name, :type, :mmsi, :icao, :asset_of_interest],
     sortable: [:name],
     default_order: %{
       order_by: [:name],
-      order_directions: [:desc, :asc]
+      order_directions: [:asc, :desc]
     }
   }
 
   schema "actors" do
     field :name, :string
-    field :type, Ecto.Enum, values: [:ngo, :frontex, :merv, :state]
+    field :type, Ecto.Enum, values: [:ngo, :frontex, :merv, :state, :fishing]
     field :description, :string
     field :favorite, :boolean, default: false
+    field :asset_of_interest, :boolean
+    field :mmsi, :string
+    field :icao, :string
+    field :call_signs, :string
+    field :alternative_names, :string
+
+    many_to_many :cases_where_alerted, CaseManager.Cases.Case,
+      join_through: "cases_actors_alerted",
+      unique: true,
+      on_replace: :delete
+
+    many_to_many :cases_where_outcome, CaseManager.Cases.Case,
+      join_through: "cases_actors_outcome",
+      unique: true,
+      on_replace: :delete
+
+    many_to_many :cases_where_other, CaseManager.Cases.Case,
+      join_through: "cases_actors_other",
+      unique: true,
+      on_replace: :delete
+
+    many_to_many :cases_where_authorities, CaseManager.Cases.Case,
+      join_through: "cases_actors_authorities",
+      unique: true,
+      on_replace: :delete
+
+    many_to_many :cases_where_disembarked, CaseManager.Cases.Case,
+      join_through: "cases_actors_disembarked",
+      unique: true,
+      on_replace: :delete
+
+    many_to_many :cases_where_assisted, CaseManager.Cases.Case,
+      join_through: "cases_actors_assisted",
+      unique: true,
+      on_replace: :delete
+
+    field :all_cases, {:array, :map}, virtual: true
 
     timestamps(type: :utc_datetime)
   end
@@ -24,8 +61,22 @@ defmodule CaseManager.Actors.Actor do
   @doc false
   def changeset(actor, attrs) do
     actor
-    |> cast(attrs, [:name, :description, :type])
+    |> cast(attrs, [
+      :name,
+      :description,
+      :type,
+      :favorite,
+      :asset_of_interest,
+      :mmsi,
+      :icao,
+      :call_signs,
+      :alternative_names
+    ])
     |> validate_required([:name])
+    |> validate_length(:mmsi, max: 16)
+    |> validate_length(:icao, max: 16)
     |> unique_constraint(:name)
+    |> unique_constraint(:mmsi)
+    |> unique_constraint(:icao)
   end
 end

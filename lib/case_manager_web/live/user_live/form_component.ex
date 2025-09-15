@@ -8,7 +8,7 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
     ~H"""
     <div>
       <.header>
-        <%= @title %>
+        {@title}
         <:subtitle>Use this form to manage user records in your database.</:subtitle>
       </.header>
 
@@ -28,6 +28,15 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
           type="select"
           label="Role"
           options={Ecto.Enum.values(CaseManager.Accounts.User, :role)}
+        />
+
+        <.input
+          field={@form[:permissions]}
+          type="select"
+          label="Permissions"
+          prompt="No additional permissions"
+          options={Ecto.Enum.values(CaseManager.Accounts.User, :permissions)}
+          multiple
         />
 
         <:actions>

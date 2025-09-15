@@ -16,9 +16,12 @@ defmodule CaseManager.Events.Event do
     field :received_at, :utc_datetime
     field :title, :string
     field :type, :string, default: "manual"
-    field :metadata, :string
+    field :metadata, :map
     field :deleted_at, :utc_datetime
-    field :edited_at, :utc_datetime
+    field :source_id, :string
+    field :timestamp, :utc_datetime
+    # TODO disect non json error when activating a non existing column
+    # field :edited_at, :utc_datetime
 
     many_to_many :cases, Case,
       join_through: "cases_events",
@@ -30,12 +33,12 @@ defmodule CaseManager.Events.Event do
   @doc false
   def changeset(event, attrs) do
     event
-    |> cast(attrs, [:type, :received_at, :body, :title, :from, :metadata])
+    |> cast(attrs, [:type, :received_at, :body, :title, :from, :metadata, :source_id, :timestamp])
     |> assign_cases(attrs[:cases] || attrs["cases"])
     |> validate_required([:type, :body])
     |> truncate_field(:body, 65_535)
-    |> truncate_field(:metadata, 65_535)
     |> put_timestamp_if_nil(:received_at)
+    |> unique_constraint([:type, :source_id], name: :events_type_source_id_index)
   end
 
   defp assign_cases(changeset, nil), do: changeset

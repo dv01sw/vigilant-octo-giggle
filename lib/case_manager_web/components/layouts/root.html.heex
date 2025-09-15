@@ -5,28 +5,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
     <.live_title suffix=" · Case Manager">
-      <%= assigns[:page_title] || "Events" %>
+      {assigns[:page_title] || "CaseManager"}
     </.live_title>
-    <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} />
+
+    <link phx-track-static rel="stylesheet" href={~p"/assets/main.css"} />
+    <!-- Activate if needing to load CSS through esbuild     <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} /> -->
     <script defer phx-track-static type="text/javascript" src={~p"/assets/app.js"}>
     </script>
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      crossorigin=""
-    />
-    <script
-      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      crossorigin=""
-    >
-    </script>
+
     <script>
       if (localStorage.theme === 'dark' || (localStorage.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
         document.documentElement.classList.add('dark')
       } else {
         document.documentElement.classList.remove('dark')
+      }
+
+      // Initialize column state before page render
+      if (localStorage.rightColumnCollapsed === 'true') {
+        document.addEventListener('DOMContentLoaded', function() {
+          const leftColumn = document.getElementById('left-column');
+          const rightColumn = document.getElementById('right-column');
+          const toggleButton = document.getElementById('column-toggle');
+          const toggleIcon = toggleButton && toggleButton.querySelector('.toggle-icon');
+          const countElement = toggleButton && toggleButton.querySelector('.event-count');
+          const closeText = toggleButton && toggleButton.querySelector('.close-text');
+          const leftColumnContent = leftColumn && leftColumn.querySelector('.left-column-content');
+
+          if (leftColumn && rightColumn && toggleButton && toggleIcon) {
+            leftColumn.classList.remove('w-1/2');
+            leftColumn.classList.add('w-full');
+            rightColumn.classList.add('hidden');
+            toggleIcon.classList.add('rotate-180', 'hidden');
+            closeText.classList.add('hidden');
+
+            // Set and show the event count
+            if (countElement) {
+              const eventElements = document.querySelectorAll('#assoc_events > div');
+              countElement.textContent = `${eventElements.length} messages`;
+              countElement.classList.remove('hidden');
+            }
+
+            toggleButton.classList.remove('right-4');
+            toggleButton.classList.add('right-0', 'rounded-l-full', 'rounded-r-none');
+            leftColumnContent?.classList.add('md:columns-2', 'gap-8');
+          }
+        });
       }
     </script>
     <link rel="icon" type="image/png" href="/favicon-48x48.png" sizes="48x48" />
@@ -38,65 +61,116 @@
   </head>
   <body class="bg-white dark:bg-black dark:text-white antialiased">
     <header class="shadow-lg px-4 sm:px-6 lg:px-8 fixed bg-indigo-600 dark:bg-indigo-800 text-white w-full z-10">
-      <div class="flex items-center justify-between py-3 text-sm">
-        <div class="flex  items-center gap-4">
+      <div class="flex items-center justify-between py-3 text-sm gap-x-4 lg:gap-x-8">
+        <div class="flex items-center gap-4">
           <img src={~p"/images/logo_white.png"} alt="Logo" class="h-9 w-auto" />
-
-          <h1 class="text-base font-bold"><a href="/">Civil Case Manager</a></h1>
-          <div class="font-bold text-small">
-            <%= if @current_user do %>
-              <a href={~p"/cases"} class="mx-2 hover:text-zinc-300">Cases</a>
-              <a href={~p"/imported_cases"} class="mx-2 hover:text-zinc-300">Import Queue</a>
-              <a href={~p"/places"} class="mx-2 hover:text-zinc-300">Places</a>
-              <a href={~p"/actors"} class="mx-2 hover:text-zinc-300">Actors</a>
-              <a
-                :if={@current_user.role == :admin}
-                href={~p"/users"}
-                class="mx-2 hover:text-zinc-300"
-              >
-                Users
-              </a>
-            <% end %>
-          </div>
+          <h1 class="text-base font-bold mr-4"><a href="/">Civil Case Manager</a></h1>
         </div>
-        <ul class="relative z-10 flex items-center gap-4 px-4 sm:px-6 lg:px-8 justify-end">
-          <%= if @current_user do %>
-            <li class="text-[0.8125rem] leading-6">
-              <%= @current_user.name %>
-            </li>
-            <li>
-              <.link
-                href={~p"/users/settings"}
-                class="text-[0.8125rem] leading-6 font-semibold hover:text-zinc-300"
-              >
-                Settings
-              </.link>
-            </li>
-            <li>
-              <.link
-                href={~p"/users/log_out"}
-                method="delete"
-                class="text-[0.8125rem] leading-6 font-semibold hover:text-zinc-300"
-              >
-                Log out
-              </.link>
-            </li>
-          <% else %>
-            <li>
-              <.link
-                href={~p"/users/log_in"}
-                class="text-[0.8125rem] leading-6 font-semibold hover:text-zinc-300"
-              >
-                Log in
-              </.link>
-            </li>
-          <% end %>
-          <li>
-            <.theme_toggle />
-          </li>
-        </ul>
+
+        <div class="flex items-center gap-4  grow space-between">
+          <!-- Desktop Links (Visible on larger screens) -->
+          <navigation class="text-xs lg:text-base hidden grow justify-between md:flex items-center gap-x-16 flex-wrap">
+            <button id="closeMenu" class="absolute top-4 right-8 text-white text-2xl md:hidden">
+              ×
+            </button>
+
+            <%= if @current_user do %>
+              <div class="flex gap-4">
+                <%= if @current_user.role != :map_only  do %>
+                  <.link href={~p"/cases"} class="font-medium hover:text-zinc-300">Cases</.link>
+                  <.link href={~p"/places"} class="font-medium hover:text-zinc-300">Places</.link>
+                  <.link href={~p"/actors"} class="font-medium hover:text-zinc-300">Actors</.link>
+                <% end %>
+                <.link href={~p"/live-map"} class="font-medium hover:text-zinc-300">
+                  Live Map
+                </.link>
+                <a
+                  :if={@current_user.role == :admin}
+                  href={~p"/users"}
+                  class="font-medium hover:text-zinc-300"
+                >
+                  Users
+                </a>
+              </div>
+              <ul class="relative z-10 flex items-center gap-4 justify-end">
+                <%= if @current_user.role != :map_only  do %>
+                  <li>
+                    <span class="text-[0.8125rem] leading-6">{@current_user.name}</span>
+                  </li>
+                  <li>
+                    <.link
+                      href={~p"/users/settings"}
+                      class="text-[0.8125rem] font-medium leading-6  hover:text-zinc-300"
+                    >
+                      Settings
+                    </.link>
+                  </li>
+                <% end %>
+                <li>
+                  <.link
+                    href={~p"/users/log_out"}
+                    method="delete"
+                    class="text-[0.8125rem] font-medium  leading-6  hover:text-zinc-300"
+                  >
+                    Log out
+                  </.link>
+                </li>
+              </ul>
+            <% else %>
+              <a href={~p"/users/log_in"} class="hover:text-zinc-300">Log in</a>
+            <% end %>
+          </navigation>
+        </div>
+        <!-- Right end -->
+        <div class="flex items-center">
+          <.theme_toggle />
+          <button
+            id="menuButton"
+            class="ml-2 w-8 h-8 md:hidden text-white p-0 hero-bars-3"
+            aria-label="Menu"
+          >
+          </button>
+        </div>
       </div>
     </header>
-    <%= @inner_content %>
+
+    <script>
+      const menuButton = document.getElementById("menuButton");
+      const overlayMenu = document.querySelector("navigation")
+      const overlayMenuInternal = document.querySelector("navigation>div");
+      const closeMenu = document.getElementById("closeMenu");
+
+      classes = [
+        "fixed",
+        "inset-0",
+        "bg-black",
+        "bg-opacity-90",
+        "h-screen",
+        "w-screen",
+        "flex",
+        "flex-col",
+        "items-center",
+        "justify-center",
+        "text-center",
+        "text-2xl",
+        "space-y-6",
+        "z-50"
+      ];
+
+      menuButton.addEventListener("click", () => {
+        overlayMenu.classList.remove("hidden", "text-xs", "justify-between");
+        overlayMenu.classList.add(...classes);
+        overlayMenuInternal.classList.add("flex-col")
+      });
+
+      closeMenu.addEventListener("click", () => {
+        overlayMenu.classList.add("hidden", "justify-between");
+        overlayMenu.classList.remove(...classes);
+
+        overlayMenuInternal.classList.remove("flex-col" )
+      });
+    </script>
+
+    {@inner_content}
   </body>
 </html>

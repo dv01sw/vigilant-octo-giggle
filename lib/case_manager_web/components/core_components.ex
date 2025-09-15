@@ -18,6 +18,7 @@ defmodule CaseManagerWeb.CoreComponents do
 
   alias Phoenix.LiveView.JS
   use Gettext, backend: CaseManagerWeb.Gettext
+  use PhoenixHtmlSanitizer, :basic_html
 
   @doc """
   Renders a modal.
@@ -83,7 +84,7 @@ defmodule CaseManagerWeb.CoreComponents do
                 </button>
               </div>
               <div id={"#{@id}-content"}>
-                <%= render_slot(@inner_block) %>
+                {render_slot(@inner_block)}
               </div>
             </.focus_wrap>
           </div>
@@ -130,9 +131,9 @@ defmodule CaseManagerWeb.CoreComponents do
         <.icon :if={@kind == :info} name="hero-information-circle-mini" class="h-4 w-4" />
         <.icon :if={@kind == :error} name="hero-exclamation-circle-mini" class="h-4 w-4" />
         <.icon :if={@kind == :warning} name="hero-exclamation-triangle-mini" class="h-4 w-4" />
-        <%= @title %>
+        {@title}
       </p>
-      <p class="mt-2 text-sm leading-5"><%= msg %></p>
+      <p class="mt-2 text-sm leading-5">{msg}</p>
       <button type="button" class="group absolute top-1 right-1 p-2" aria-label={gettext("close")}>
         <.icon name="hero-x-mark-solid" class="h-5 w-5 opacity-40 group-hover:opacity-70" />
       </button>
@@ -164,7 +165,7 @@ defmodule CaseManagerWeb.CoreComponents do
         phx-connected={hide("#client-error")}
         hidden
       >
-        <%= gettext("Attempting to reconnect") %>
+        {gettext("Attempting to reconnect")}
         <.icon name="hero-arrow-path" class="ml-1 h-3 w-3 animate-spin" />
       </.flash>
 
@@ -176,7 +177,7 @@ defmodule CaseManagerWeb.CoreComponents do
         phx-connected={hide("#server-error")}
         hidden
       >
-        <%= gettext("Hang in there while we get back on track") %>
+        {gettext("Hang in there while we get back on track")}
         <.icon name="hero-arrow-path" class="ml-1 h-3 w-3 animate-spin" />
       </.flash>
     </div>
@@ -211,9 +212,9 @@ defmodule CaseManagerWeb.CoreComponents do
     ~H"""
     <.form :let={f} for={@for} as={@as} {@rest}>
       <div class={["space-y-4 ", @class]}>
-        <%= render_slot(@inner_block, f) %>
+        {render_slot(@inner_block, f)}
         <div :for={action <- @actions} class="mt-2 flex items-center justify-between gap-6">
-          <%= render_slot(action, f) %>
+          {render_slot(action, f)}
         </div>
       </div>
     </.form>
@@ -245,7 +246,7 @@ defmodule CaseManagerWeb.CoreComponents do
       ]}
       {@rest}
     >
-      <%= render_slot(@inner_block) %>
+      {render_slot(@inner_block)}
     </button>
     """
   end
@@ -332,7 +333,7 @@ defmodule CaseManagerWeb.CoreComponents do
 
     ~H"""
     <div class={["flex items-center gap-4  break-inside-avoid", @wrapper_class]}>
-      <.label for={@id} class={@label_class}><%= @label %></.label>
+      <.label for={@id} class={@label_class}>{@label}</.label>
 
       <input type="hidden" name={@name} value="false" />
       <input
@@ -347,7 +348,7 @@ defmodule CaseManagerWeb.CoreComponents do
         ]}
         {@rest}
       />
-      <.error :for={msg <- @errors}><%= msg %></.error>
+      <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
   end
@@ -356,13 +357,13 @@ defmodule CaseManagerWeb.CoreComponents do
     ~H"""
     <div class={["flex items-center gap-4 break-inside-avoid", @wrapper_class]}>
       <.label :if={@label} for={@id} class={@label_class}>
-        <%= @label %>
+        {@label}
       </.label>
       <select
         id={@id}
         name={@name}
         class={[
-          "mt-2 block w-full rounded-lg text-zinc-900 focus:ring-0 sm:text-sm sm:leading-5 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-2 box-border",
+          "block w-full rounded-lg text-zinc-900 focus:ring-0 sm:text-sm sm:leading-5 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-2 box-border",
           @errors == [] && "border-zinc-300 dark:border-zinc-600 focus:border-zinc-400",
           @errors != [] && "border-rose-400 focus:border-rose-400 has-errors",
           @class
@@ -370,14 +371,14 @@ defmodule CaseManagerWeb.CoreComponents do
         multiple={@multiple}
         {@rest}
       >
-        <option :if={@prompt} value=""><%= @prompt %></option>
+        <option :if={@prompt} value="">{@prompt}</option>
         <%= if @add_invalid_options do %>
-          <%= CaseManagerWeb.FormOptions.options_for_select_with_invalid(@options, @value) %>
+          {CaseManagerWeb.FormOptions.options_for_select_with_invalid(@options, @value)}
         <% else %>
-          <%= Phoenix.HTML.Form.options_for_select(@options, @value) %>
+          {Phoenix.HTML.Form.options_for_select(@options, @value)}
         <% end %>
       </select>
-      <.error :for={msg <- @errors}><%= msg %></.error>
+      <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
   end
@@ -385,7 +386,7 @@ defmodule CaseManagerWeb.CoreComponents do
   def input(%{type: "radiogroup"} = assigns) do
     ~H"""
     <div class={["flex  gap-4 break-inside-avoid", @wrapper_class]} {@rest}>
-      <.label :if={@label} class={@label_class}><%= @label %></.label>
+      <.label :if={@label} class={@label_class}>{@label}</.label>
       <div class="flex">
         <.input
           :for={value <- @options}
@@ -416,8 +417,8 @@ defmodule CaseManagerWeb.CoreComponents do
         ]}
         {@rest}
       />
-      <.label for={@id} class={@label_class}><%= @label || @value %></.label>
-      <.error :for={msg <- @errors}><%= msg %></.error>
+      <.label for={@id} class={@label_class}>{@label || @value}</.label>
+      <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
   end
@@ -425,15 +426,15 @@ defmodule CaseManagerWeb.CoreComponents do
   def input(%{type: "textarea"} = assigns) do
     ~H"""
     <div class={[
-      "flex flex-row items-baseline gap-4  break-inside-avoid tabular-nums slashed-zero",
+      "flex flex-row items-center gap-4  break-inside-avoid tabular-nums slashed-zero",
       @wrapper_class
     ]}>
-      <.label :if={@label} for={@id} class={@label_class}><%= @label %></.label>
+      <.label :if={@label} for={@id} class={@label_class}>{@label}</.label>
       <textarea
         id={@id}
         name={@name}
         class={[
-          "mt-2 block w-full rounded-lg text-zinc-900 dark:text-zinc-100 dark:bg-zinc-900 focus:ring-0 sm:text-sm sm:leading-5",
+          "block w-full rounded-lg text-zinc-900 dark:text-zinc-100 dark:bg-zinc-900 focus:ring-0 sm:text-sm sm:leading-5",
           "min-h-[6rem] tabular-nums slashed-zero dark:focus:border-2 box-border",
           @errors == [] && "border-zinc-300 dark:border-zinc-500 focus:border-zinc-400",
           @errors != [] && "border-rose-400 focus:border-rose-400 has-errors",
@@ -441,14 +442,14 @@ defmodule CaseManagerWeb.CoreComponents do
         ]}
         {@rest}
       ><%= Phoenix.HTML.Form.normalize_value("textarea", @value) %></textarea>
-      <.error :for={msg <- @errors}><%= msg %></.error>
+      <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
   end
 
   def input(%{type: "hidden"} = assigns) do
     ~H"""
-    <div class={["invisible", @wrapper_class]}>
+    <div class={["invisible inline", @wrapper_class]}>
       <input
         type={@type}
         name={@name}
@@ -463,9 +464,9 @@ defmodule CaseManagerWeb.CoreComponents do
   # All other inputs text, datetime-local, url, password, etc. are handled here...
   def input(assigns) do
     ~H"""
-    <div class={["flex flex-row items-baseline gap-4 break-inside-avoid ", @wrapper_class]}>
+    <div class={["flex flex-row items-center gap-4 break-inside-avoid ", @wrapper_class]}>
       <%= if (is_binary(@label) && String.trim(@label) != "") do %>
-        <.label for={@id} class={@label_class}><%= @label %></.label>
+        <.label for={@id} class={@label_class}>{@label}</.label>
       <% end %>
       <div class="w-full">
         <input
@@ -474,8 +475,8 @@ defmodule CaseManagerWeb.CoreComponents do
           id={@id}
           value={Phoenix.HTML.Form.normalize_value(@type, @value)}
           class={[
-            "mt-2 block w-full rounded-lg text-zinc-900 focus:ring-0 sm:text-sm sm:leading-5",
-            " tabular-nums slashed-zero dark:focus:ring-0 dark:focus:border-2 box-border",
+            "block w-full rounded-lg text-zinc-900 focus:ring-0 sm:text-sm sm:leading-5",
+            "tabular-nums slashed-zero dark:focus:ring-0 dark:focus:border-2 box-border",
             "dark:bg-zinc-900 dark:text-zinc-100",
             @errors == [] && "border-zinc-300 dark:border-zinc-500 focus:border-zinc-400",
             @errors != [] && "border-rose-400 focus:border-rose-400 has-errors",
@@ -483,7 +484,7 @@ defmodule CaseManagerWeb.CoreComponents do
           ]}
           {@rest}
         />
-        <.error :for={msg <- @errors}><%= msg %></.error>
+        <.error :for={msg <- @errors}>{msg}</.error>
       </div>
     </div>
     """
@@ -506,7 +507,7 @@ defmodule CaseManagerWeb.CoreComponents do
           @class
         ]}
       >
-        <%= render_slot(@inner_block) %>
+        {render_slot(@inner_block)}
       </label>
     <% end %>
     """
@@ -516,12 +517,18 @@ defmodule CaseManagerWeb.CoreComponents do
   Generates a generic error message.
   """
   slot :inner_block, required: true
+  attr :is_warning, :boolean, default: false
 
   def error(assigns) do
     ~H"""
-    <p class="mt-1 flex gap-3 text-sm leading-5 text-rose-600 ">
-      <.icon name="hero-exclamation-circle-mini" class="mt-0.5 h-5 w-5 flex-none" />
-      <%= render_slot(@inner_block) %>
+    <p class={["mt-1 flex gap-3 text-sm leading-5 text-rose-600", @is_warning && "!text-amber-600"]}>
+      <.icon
+        name={
+          if @is_warning, do: "hero-exclamation-triangle-mini", else: "hero-exclamation-circle-mini"
+        }
+        class="mt-0.5 h-5 w-5 flex-none"
+      />
+      {render_slot(@inner_block)}
     </p>
     """
   end
@@ -535,7 +542,7 @@ defmodule CaseManagerWeb.CoreComponents do
     ~H"""
     <p class="mt-1 flex gap-3 text-sm leading-5 text-amber-600 ">
       <.icon name="hero-exclamation-triangle-mini" class="mt-0.5 h-5 w-5 flex-none" />
-      <%= render_slot(@inner_block) %>
+      {render_slot(@inner_block)}
     </p>
     """
   end
@@ -545,36 +552,23 @@ defmodule CaseManagerWeb.CoreComponents do
   """
   attr :field_name, :string
   attr :use_structured, :boolean, default: false
+  attr :is_warning, :boolean, default: false
   slot :inner_block, required: true
 
   def parsing_hint(assigns) do
     ~H"""
-    <.error>
+    <.error is_warning={@is_warning}>
       <%= if @use_structured do %>
         An unknown place was set. Please choose an existing place and clear this field.
       <% else %>
-        Couldn't process the value for <%= @field_name %>:
-        <strong><%= render_slot(@inner_block) %></strong>
+        <%= if @is_warning do %>
+          Please check the value for {@field_name}:
+        <% else %>
+          Couldn't process the value for {@field_name}:
+        <% end %>
+        <strong>{render_slot(@inner_block)}</strong>
       <% end %>
     </.error>
-    """
-  end
-
-  @doc """
-  Renders a component that splits a string if not nil and intersperses it with <br>.
-  """
-  attr :text, :string, default: ""
-
-  def print_with_linebreaks(assigns) do
-    ~H"""
-    <%= if @text do %>
-      <.intersperse :let={line} enum={@text |> String.split("\n")}>
-        <:separator>
-          <br />
-        </:separator>
-        <%= line %>
-      </.intersperse>
-    <% end %>
     """
   end
 
@@ -593,14 +587,14 @@ defmodule CaseManagerWeb.CoreComponents do
     <header class={[@actions != [] && "flex items-center justify-between gap-6", @class]}>
       <div>
         <.h1>
-          <%= render_slot(@inner_block) %>
+          {render_slot(@inner_block)}
         </.h1>
         <p :if={@subtitle != []} class="mt-2 text-sm leading-5 text-zinc-700 dark:text-zinc-300">
-          <%= render_slot(@subtitle) %>
+          {render_slot(@subtitle)}
         </p>
       </div>
       <div class={["flex-none flex items-center gap-2", @action_class]}>
-        <%= render_slot(@actions) %>
+        {render_slot(@actions)}
       </div>
     </header>
     """
@@ -615,20 +609,21 @@ defmodule CaseManagerWeb.CoreComponents do
   def h1(assigns) do
     ~H"""
     <h1 class={["text-lg font-semibold leading-8 text-zinc-800 dark:text-zinc-200", @class]}>
-      <%= render_slot(@inner_block) %>
+      {render_slot(@inner_block)}
     </h1>
     """
-  end >
-    @doc ~S"""
-    Renders a table with generic styling.
+  end
 
-    ## Examples
+  @doc ~S"""
+  Renders a table with generic styling.
+
+  ## Examples
 
         <.table id="users" rows={@users}>
           <:col :let={user} label="id"><%= user.id %></:col>
           <:col :let={user} label="username"><%= user.username %></:col>
         </.table>
-    """
+  """
 
   attr :id, :string, required: true
   attr :rows, :list, required: true
@@ -656,9 +651,9 @@ defmodule CaseManagerWeb.CoreComponents do
       <table class="w-[40rem] mt-11 sm:w-full">
         <thead class="text-sm text-left leading-5 text-zinc-500 dark:text-zinc-300">
           <tr>
-            <th :for={col <- @col} class="p-0 pb-4 pr-6 font-normal"><%= col[:label] %></th>
+            <th :for={col <- @col} class="p-0 pb-4 pr-6 font-normal">{col[:label]}</th>
             <th :if={@action != []} class="relative p-0 pb-4">
-              <span class="sr-only"><%= gettext("Actions") %></span>
+              <span class="sr-only">{gettext("Actions")}</span>
             </th>
           </tr>
         </thead>
@@ -680,7 +675,7 @@ defmodule CaseManagerWeb.CoreComponents do
               <div class="block py-4 pr-6">
                 <span class="absolute -inset-y-px right-0 -left-4 group-hover:bg-zinc-50  dark:group-hover:bg-zinc-800 sm:rounded-l-xl" />
                 <span class={["relative", i == 0 && "font-semibold text-zinc-900 dark:text-zinc-100"]}>
-                  <%= render_slot(col, @row_item.(row)) %>
+                  {render_slot(col, @row_item.(row))}
                 </span>
               </div>
             </td>
@@ -691,7 +686,7 @@ defmodule CaseManagerWeb.CoreComponents do
                   :for={action <- @action}
                   class="relative ml-4 font-semibold leading-5 text-zinc-900 dark:text-zinc-100 dark:hover:text-zinc-400 hover:text-zinc-700"
                 >
-                  <%= render_slot(action, @row_item.(row)) %>
+                  {render_slot(action, @row_item.(row))}
                 </span>
               </div>
             </td>
@@ -755,7 +750,7 @@ defmodule CaseManagerWeb.CoreComponents do
               <div class="block">
                 <span class="absolute -inset-y-px right-0 -left-4 group-hover:bg-zinc-50  dark:group-hover:bg-zinc-800 sm:rounded-l-xl" />
                 <span class={["relative", i == 0 && "font-semibold text-zinc-900 dark:text-zinc-100"]}>
-                  <%= render_slot(col, @row_item.(row)) %>
+                  {render_slot(col, @row_item.(row))}
                 </span>
               </div>
             </td>
@@ -766,7 +761,7 @@ defmodule CaseManagerWeb.CoreComponents do
                   :for={action <- @action}
                   class="relative ml-4 font-semibold leading-5 text-zinc-900 dark:text-zinc-100 dark:hover:text-zinc-400 hover:text-zinc-700"
                 >
-                  <%= render_slot(action, @row_item.(row)) %>
+                  {render_slot(action, @row_item.(row))}
                 </span>
               </div>
             </td>
@@ -796,8 +791,8 @@ defmodule CaseManagerWeb.CoreComponents do
     <div class="mt-4">
       <dl class="-my-4 divide-y divide-zinc-100 dark:divide-zinc-800">
         <div :for={item <- @item} class="flex gap-4 py-2 text-sm leading-5 sm:gap-8">
-          <dt class="w-1/4 flex-none dark:text-zinc-300"><%= item.title %></dt>
-          <dd class="text-zinc-700 dark:text-zinc-300 break-words"><%= render_slot(item) %></dd>
+          <dt class="w-1/4 flex-none dark:text-zinc-300">{item.title}</dt>
+          <dd class="text-zinc-700 dark:text-zinc-300 break-words">{render_slot(item)}</dd>
         </div>
       </dl>
     </div>
@@ -823,7 +818,7 @@ defmodule CaseManagerWeb.CoreComponents do
         class="text-sm font-semibold leading-5 text-zinc-900 hover:text-zinc-700"
       >
         <.icon name="hero-arrow-left-solid" class="h-3 w-3" />
-        <%= render_slot(@inner_block) %>
+        {render_slot(@inner_block)}
       </.link>
     </div>
     """
@@ -840,7 +835,7 @@ defmodule CaseManagerWeb.CoreComponents do
   width, height, and background color classes.
 
   Icons are extracted from the `deps/heroicons` directory and bundled within
-  your compiled app.css by the plugin in your `assets/tailwind.config.js`.
+  your compiled main.css by the plugin in your `assets/tailwind.config.js`.
 
   ## Examples
 
@@ -911,12 +906,12 @@ defmodule CaseManagerWeb.CoreComponents do
       {@rest}
     >
       <div class="row-1 text-gray-900 dark:text-gray-200 leading-snug text-base flex items-start gap-x-2">
-        <%= render_slot(@icon) %>
+        {render_slot(@icon)}
         <strong class="text-base !leading-tight font-semibold">
-          <%= render_slot(@title) %>
+          {render_slot(@title)}
         </strong>
         <span class="ml-auto flex gap-2">
-          <%= render_slot(@tag) %>
+          {render_slot(@tag)}
         </span>
         <div
           phx-click-away={JS.hide(to: "##{@id}-menu")}
@@ -936,14 +931,14 @@ defmodule CaseManagerWeb.CoreComponents do
             id={@id <> "-menu"}
             class="dropdown absolute hidden right-0 z-10 shadow rounded-md bg-zinc-100 dark:bg-zinc-700 p-2 text-sm w-28 border-zinc-300 border-2 dark:border-zinc-600"
           >
-            <%= render_slot(@actions) %>
+            {render_slot(@actions)}
           </div>
         </div>
       </div>
       <div class="text-wrap break-words text-sm mb-1">
-        <%= render_slot(@inner_block) %>
+        {render_slot(@inner_block)}
       </div>
-      <%= render_slot(@timestamp) %>
+      {render_slot(@timestamp)}
     </div>
     """
   end
@@ -953,7 +948,7 @@ defmodule CaseManagerWeb.CoreComponents do
 
   ## Examples
 
-      <.tag color="grey" class="extra-classes">New</.tag>
+      <.tag color="gray" class="extra-classes">New</.tag>
   """
   attr :class, :string, default: nil
   attr :color, :atom, default: :gray
@@ -961,6 +956,7 @@ defmodule CaseManagerWeb.CoreComponents do
   slot :inner_block, required: true
   slot :actions
 
+  # credo:disable-for-lines:120
   def tag_badge(assigns) do
     # Allow tweaking of scheme
     colors =
@@ -993,6 +989,48 @@ defmodule CaseManagerWeb.CoreComponents do
             "text-blue-700 dark:text-blue-300"
           ]
 
+        :black ->
+          [
+            "bg-gray-800 dark:bg-gray-800",
+            "border-gray-300 dark:border-gray-600",
+            "text-gray-100 dark:text-gray-100"
+          ]
+
+        :brown ->
+          [
+            "bg-chestnut-700 dark:bg-chestnut-700",
+            "border-chestnut-300 dark:border-chestnut-600",
+            "text-chestnut-200 dark:text-chestnut-200"
+          ]
+
+        :green ->
+          [
+            "bg-green-100 dark:bg-green-800",
+            "border-green-300 dark:border-green-600",
+            "text-green-700 dark:text-green-300"
+          ]
+
+        :white ->
+          [
+            "bg-gray-50 dark:bg-gray-800",
+            "border-gray-300 dark:border-gray-600",
+            "text-gray-700 dark:text-gray-300"
+          ]
+
+        :yellow ->
+          [
+            "bg-yellow-100 dark:bg-yellow-800",
+            "border-yellow-300 dark:border-yellow-600",
+            "text-yellow-700 dark:text-yellow-300"
+          ]
+
+        :orange ->
+          [
+            "bg-orange-100 dark:bg-orange-800",
+            "border-orange-300 dark:border-orange-600",
+            "text-orange-700 dark:text-orange-300"
+          ]
+
         _ ->
           [
             "bg-#{assigns.color}-100 dark:bg-#{assigns.color}-800",
@@ -1005,16 +1043,16 @@ defmodule CaseManagerWeb.CoreComponents do
 
     ~H"""
     <span class={[
-      "tag-badge border rounded-md",
+      "tag-badge border rounded-md inline-block",
       @small && "px-1 text-xs",
       !@small && "px-2 py-1 text-sm",
       @colors,
       @class
     ]}>
-      <%= render_slot(@inner_block) %>
+      {render_slot(@inner_block)}
       <%= if @actions != [] do %>
         <span class="text-gray-300 mx-1 border-l border-current h-5 align-middle"></span>
-        <%= render_slot(@actions) %>
+        {render_slot(@actions)}
       <% end %>
     </span>
     """
@@ -1022,6 +1060,7 @@ defmodule CaseManagerWeb.CoreComponents do
 
   attr :timestamp, :any, required: true
   attr :class, :string, default: ""
+  attr :display_time, :boolean, default: false
 
   def timestamp(%{timestamp: timestamp} = assigns) do
     now = DateTime.utc_now()
@@ -1038,6 +1077,9 @@ defmodule CaseManagerWeb.CoreComponents do
         diff < 86_400 ->
           "#{div(diff, 3600)} hours ago"
 
+        assigns.display_time ->
+          "#{DateTime.to_string(timestamp)}"
+
         true ->
           "#{Date.to_string(timestamp)}"
       end
@@ -1047,7 +1089,7 @@ defmodule CaseManagerWeb.CoreComponents do
     ~H"""
     <span class={["flex items-center gap-1 text-xs", @class]}>
       <i class="hero-clock text-gray-700 dark:text-gray-300  h-3 w-3"></i>
-      <%= @timestring %>
+      {@timestring}
     </span>
     """
   end
@@ -1125,5 +1167,70 @@ defmodule CaseManagerWeb.CoreComponents do
   """
   def translate_errors(errors, field) when is_list(errors) do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
+  end
+
+  @doc """
+  Renders a given string as markdown.
+  """
+  attr :text, :string, default: ""
+
+  def markdown(assigns) do
+    # Add support for multiline alt text in markdown images
+    text =
+      if assigns.text do
+        Regex.replace(~r/!\[([^\]]*)\]\(([^\)]*)\)/sm, assigns.text, fn _, alt, url ->
+          alt = String.replace(alt, "\n", "\\n")
+          "![#{alt}](#{url})"
+        end)
+      end
+
+    assigns = assign(assigns, :processed_text, text)
+
+    ~H"""
+    <%= if @processed_text do %>
+      <div class="[&_a]:text-indigo-600 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-zinc-900 dark:[&_h2]:text-zinc-100 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-zinc-900 dark:[&_h3]:text-zinc-100">
+        {sanitize(Earmark.as_html!(@processed_text, breaks: true), :basic_html)}
+      </div>
+    <% end %>
+    """
+  end
+
+  @doc """
+  Renders a parsing hint for imported case data if the specified key exists.
+  Takes the assigns map, the key to check for in the imported case, and a human-readable field description.
+
+  ## Examples
+
+      <.imported_case_hint assigns={assigns} key={:departed_at_string} field_name="Time of departure" />
+  """
+  attr :assigns, :map, required: true
+  attr :key, :atom, required: true
+  attr :field_name, :string, required: true
+  attr :use_structured, :boolean, default: false
+  attr :is_warning, :boolean, default: false
+
+  def imported_case_hint(assigns) do
+    value =
+      with true <- is_map_key(assigns.assigns, :imported_case),
+           imported_case when not is_nil(imported_case) <- assigns.assigns.imported_case,
+           true <- Map.has_key?(imported_case, assigns.key) do
+        Map.get(imported_case, assigns.key)
+      else
+        _ -> nil
+      end
+
+    assigns = assign(assigns, :value, value)
+
+    ~H"""
+    <%= if @value do %>
+      <.parsing_hint
+        field_name={@field_name}
+        use_structured={@use_structured}
+        is_warning={@is_warning}
+      >
+        {@value}
+      </.parsing_hint>
+    <% end %>
+    """
   end
 end

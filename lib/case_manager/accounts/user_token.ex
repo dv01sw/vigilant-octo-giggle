@@ -12,6 +12,7 @@ defmodule CaseManager.Accounts.UserToken do
   @confirm_validity_in_days 7
   @change_email_validity_in_days 7
   @session_validity_in_days 60
+  @api_token_validity_in_days 30
 
   @schema_prefix "private"
   schema "users_tokens" do
@@ -129,6 +130,7 @@ defmodule CaseManager.Accounts.UserToken do
 
   defp days_for_context("confirm"), do: @confirm_validity_in_days
   defp days_for_context("reset_password"), do: @reset_password_validity_in_days
+  defp days_for_context("api-token"), do: @api_token_validity_in_days
 
   @doc """
   Checks if the token is valid and returns its underlying lookup query.
@@ -176,5 +178,22 @@ defmodule CaseManager.Accounts.UserToken do
 
   def by_user_and_contexts_query(user, [_ | _] = contexts) do
     from t in UserToken, where: t.user_id == ^user.id and t.context in ^contexts
+  end
+
+  @doc """
+  Decodes an encoded token and fetches the token record from the database.
+  Returns `{:ok, token}` if found, `:error` otherwise.
+  """
+  def decode_and_fetch_token(encoded_token, context) do
+    case Base.url_decode64(encoded_token, padding: false) do
+      {:ok, decoded_token} ->
+        hashed_token = :crypto.hash(@hash_algorithm, decoded_token)
+        query = by_token_and_context_query(hashed_token, context)
+
+        {:ok, query}
+
+      :error ->
+        :error
+    end
   end
 end

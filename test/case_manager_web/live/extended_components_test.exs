@@ -56,11 +56,11 @@ defmodule CaseManagerWeb.ExtendedComponentsTest do
   describe "map/1" do
     test "renders map container when positions are provided" do
       positions = [%{lat: 51.5074, lng: -0.1278}]
-      html = render_component(&ExtendedComponents.map/1, %{positions: positions})
+      html = render_component(&ExtendedComponents.map/1, %{case_positions: positions})
 
       assert html =~ ~s(id="case-map")
-      assert html =~ ~s(phx-hook="Leaflet")
-      assert html =~ ~s(data-positions=)
+      assert html =~ ~s(phx-hook="Mapbox")
+      assert html =~ ~s(data-case-positions=)
     end
 
     test "does not render map container when positions are empty" do

@@ -1,4 +1,6 @@
 defmodule CaseManager.PositionsFixtures do
+  import CaseManager.CasesFixtures
+
   @moduledoc """
   This module defines test helpers for creating
   entities via the `CaseManager.Positions` context.
@@ -8,6 +10,8 @@ defmodule CaseManager.PositionsFixtures do
   Generate a position.
   """
   def position_fixture(attrs \\ %{}) do
+    case = case_fixture()
+
     {:ok, position} =
       attrs
       |> Enum.into(%{
@@ -19,7 +23,8 @@ defmodule CaseManager.PositionsFixtures do
         short_code: "120 30 00 / 120 30 00",
         source: "some source",
         speed: "10",
-        timestamp: ~U[2024-07-04 16:34:00Z]
+        timestamp: ~U[2024-07-04 16:34:00Z],
+        case_id: case.id
       })
       |> CaseManager.Positions.create_position()
 

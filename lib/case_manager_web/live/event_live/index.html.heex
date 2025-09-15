@@ -15,18 +15,18 @@
       phx-hook="FadeIn"
       class="p-3 w-full"
     >
-      <.card id={id}>
+      <.card id={"#{id}-card"}>
         <:icon>
           <.icon name={CaseManager.FetchSupervisor.get_icon_for(event.type)} class="h-4 w-4" />
         </:icon>
         <:title>
           <a href={~p"/events/#{event}"} class="">
-            <%= event.title %>
+            {event.title}
           </a>
         </:title>
         <:tag>
           <.tag_badge small={true} color={CaseManager.FetchSupervisor.get_color_for(event.type)}>
-            <%= event.type %>
+            {event.type}
           </.tag_badge>
         </:tag>
         <:timestamp>
@@ -34,7 +34,7 @@
         </:timestamp>
         <:actions>
           <.link :if={@current_user.role != :readonly} patch={~p"/events/#{event}/edit"}>
-            <%= gettext("Edit Event") %>
+            {gettext("Edit Event")}
           </.link>
           <.link
             :if={@current_user.role != :readonly}
@@ -42,21 +42,16 @@
             phx-click={JS.push("delete", value: %{id: event.id}) |> hide("##{id}")}
             data-confirm="Are you sure?"
           >
-            <%= gettext("Delete Event") %>
+            {gettext("Delete Event")}
           </.link>
         </:actions>
-        <%= sanitize(Earmark.as_html!(event.body), :basic_html) %>
+        <.markdown text={event.body} />
       </.card>
     </div>
   <% end %>
 </div>
 
-<Flop.Phoenix.pagination
-  :if={@live_action in [:index]}
-  opts={pagination_opts()}
-  meta={@meta}
-  path={~p"/events"}
-/>
+<.pagination :if={@live_action in [:index]} meta={@meta} path={~p"/events"} />
 
 <.modal
   :if={@live_action in [:new, :edit]}

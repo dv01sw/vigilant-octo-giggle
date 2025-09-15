@@ -1,5 +1,5 @@
 defmodule CaseManagerWeb.PageControllerTest do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   test "Unauthorized GET / redirects to login", %{conn: conn} do
     conn = get(conn, ~p"/")

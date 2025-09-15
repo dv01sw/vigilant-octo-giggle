@@ -3,7 +3,6 @@ defmodule CaseManagerWeb.PositionLive.Index do
 
   alias CaseManager.Positions
   alias CaseManager.Positions.Position
-  import CaseManagerWeb.LiveUtils
 
   require Logger
 

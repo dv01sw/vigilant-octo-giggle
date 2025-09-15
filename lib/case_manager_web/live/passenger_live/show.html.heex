@@ -1,5 +1,5 @@
 <.header>
-  Passenger <%= @passenger.id %>
+  Passenger {@passenger.id}
   <:subtitle>This is a passenger record from your database.</:subtitle>
   <:actions>
     <.link patch={~p"/passengers/#{@passenger}/show/edit"} phx-click={JS.push_focus()}>
@@ -9,8 +9,8 @@
 </.header>
 
 <.list>
-  <:item title="Name"><%= @passenger.name %></:item>
-  <:item title="Description"><%= @passenger.description %></:item>
+  <:item title="Name">{@passenger.name}</:item>
+  <:item title="Description">{@passenger.description}</:item>
 </.list>
 
 <.back navigate={~p"/passengers"}>Back to passengers</.back>

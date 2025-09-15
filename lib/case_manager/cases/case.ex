@@ -8,6 +8,7 @@ defmodule CaseManager.Cases.Case do
 
   alias CaseManager.CaseNationalities.CaseNationality
   alias CaseManager.Actors.Actor
+  import CaseManager.Cases.CaseNameTools
 
   def get_preload_keys do
     pos_query = from p in CaseManager.Positions.Position, order_by: [asc: p.timestamp]
@@ -23,6 +24,7 @@ defmodule CaseManager.Cases.Case do
       :actors_other,
       :actors_authorities,
       :actors_disembarked,
+      :actors_assisted,
       positions: pos_query
     ]
   end
@@ -37,8 +39,6 @@ defmodule CaseManager.Cases.Case do
     }
   }
 
-  ## Refer to https://gitlab.com/civilmrcc/onefleet/-/blob/develop/src/constants/templates/case.ts
-  ## for possible values
   @primary_key {:id, CaseManager.StringId, autogenerate: true}
   schema "cases" do
     # Base data
@@ -53,16 +53,15 @@ defmodule CaseManager.Cases.Case do
       values: [
         :open,
         :ready_for_documentation,
-        :closed
+        :closed,
+        :ready_for_review,
+        :queued
       ]
 
     field :occurred_at, :utc_datetime
 
     # Departure
-    field :departure_region, :string
-
-    ## Deprecated
-    field :place_of_departure, :string
+    field :departure_country, :string
 
     belongs_to :departure_place,
                CaseManager.Places.Place,
@@ -84,13 +83,8 @@ defmodule CaseManager.Cases.Case do
 
     ## Involved parties
     field :phone_number, :string
-    field :alarmphone_contact, :string
-    field :confirmation_by, :string
-    field :actors_involved, :string
-    field :authorities_alerted, :string
     field :authorities_details, :string
     field :alerted_at, :utc_datetime
-    field :alerted_by, :string
 
     # The Boat
 
@@ -110,11 +104,14 @@ defmodule CaseManager.Cases.Case do
       ]
 
     field :boat_notes, :string
+    field :boat_attributes, {:array, :string}
+    field :boat_condition, :string
 
     ## Boat color
     ### There are Postgres check constraints for this field
     ### You need to create a migration to update them if adding new values
-    field :boat_color, Ecto.Enum,
+
+    field :boat_colors, {:array, Ecto.Enum},
       values: [
         :unknown,
         :black,
@@ -128,22 +125,16 @@ defmodule CaseManager.Cases.Case do
         :yellow
       ]
 
-    field :boat_engine_status, :string
-
     ## Boat engine failure
     ### There are Postgres check constraints for this field
     ### You need to create a migration to update them if adding new values
-    field :boat_engine_failure, Ecto.Enum,
-      values: [
-        :unknown,
-        :yes,
-        :no
-      ]
-
     field :boat_number_of_engines, :integer
+    field :boat_number_of_engines_running, :integer
 
     # People on Board
     field :pob_total, :integer
+    ## Currently not exposed in UI
+    field :pob_total_estimated, :boolean
     field :pob_men, :integer
     field :pob_women, :integer
     field :pob_minors, :integer
@@ -151,7 +142,6 @@ defmodule CaseManager.Cases.Case do
     field :pob_medical_cases, :integer
     field :people_dead, :integer
     field :people_missing, :integer
-    field :pob_per_nationality, :string
 
     has_many :nationalities, CaseNationality, on_replace: :delete
 
@@ -161,8 +151,12 @@ defmodule CaseManager.Cases.Case do
     field :outcome, Ecto.Enum,
       values: [
         :unknown,
+        # TODO here country otherwise code.
         :interception_libya,
         :interception_tn,
+        :interception_eg,
+        :interception,
+        :rescue,
         :ngo_rescue,
         :afm_rescue,
         :hcg_rescue,
@@ -173,7 +167,8 @@ defmodule CaseManager.Cases.Case do
         :arrived,
         :autonomous,
         :empty_boat,
-        :shipwreck
+        :shipwreck,
+        :frontex_rescue
       ]
 
     field :arrived_at, :utc_datetime
@@ -186,15 +181,15 @@ defmodule CaseManager.Cases.Case do
                foreign_key: :arrival_id,
                type: :id
 
-    field :disembarked_by, :string
-    field :outcome_actors, :string
-    field :frontext_involvement, :string
+    field :arrival_country, :string
+
     field :followup_needed, :boolean
 
     # Meta
-    field :template, :string
     field :source, :string
     field :urls, :string
+    field :internal_url, :string
+    field :chat_date, :utc_datetime
     field :imported_from, :string
 
     field :new_actor, :string, virtual: true
@@ -203,9 +198,10 @@ defmodule CaseManager.Cases.Case do
     field :new_actors_alerted, :string, virtual: true
     field :new_actors_authorities, :string, virtual: true
     field :new_actors_disembarked, :string, virtual: true
+    field :new_actors_assisted, :string, virtual: true
 
     has_many :positions, CaseManager.Positions.Position,
-      foreign_key: :item_id,
+      foreign_key: :case_id,
       on_replace: :delete
 
     has_many :passengers, CaseManager.Passengers.Passenger, on_replace: :delete
@@ -214,28 +210,39 @@ defmodule CaseManager.Cases.Case do
 
     many_to_many :actors_alerted, CaseManager.Actors.Actor,
       join_through: "cases_actors_alerted",
+      unique: true,
       on_replace: :delete
 
     many_to_many :actors_outcome, CaseManager.Actors.Actor,
       join_through: "cases_actors_outcome",
+      unique: true,
       on_replace: :delete
 
     many_to_many :actors_other, CaseManager.Actors.Actor,
       join_through: "cases_actors_other",
+      unique: true,
       on_replace: :delete
 
     many_to_many :actors_authorities, CaseManager.Actors.Actor,
       join_through: "cases_actors_authorities",
+      unique: true,
       on_replace: :delete
 
     many_to_many :actors_disembarked, CaseManager.Actors.Actor,
       join_through: "cases_actors_disembarked",
+      unique: true,
+      on_replace: :delete
+
+    many_to_many :actors_assisted, CaseManager.Actors.Actor,
+      join_through: "cases_actors_assisted",
+      unique: true,
       on_replace: :delete
 
     field :actors_involved_generated, :string
 
     # Use created_at as timestamp key
     timestamps(inserted_at: :created_at, type: :utc_datetime)
+    field :base_updated_at, :utc_datetime, virtual: true
   end
 
   @doc false
@@ -248,24 +255,21 @@ defmodule CaseManager.Cases.Case do
       :status,
       :created_at,
       :occurred_at,
-      :departure_region,
-      :place_of_departure,
+      :departure_country,
       :departure_id,
       :departed_at,
       :sar_zone,
       :phone_number,
-      :alarmphone_contact,
-      :confirmation_by,
-      :actors_involved,
-      :authorities_alerted,
       :authorities_details,
       :boat_type,
       :boat_notes,
-      :boat_color,
-      :boat_engine_status,
-      :boat_engine_failure,
+      :boat_colors,
+      :boat_attributes,
+      :boat_condition,
       :boat_number_of_engines,
+      :boat_number_of_engines_running,
       :pob_total,
+      :pob_total_estimated,
       :pob_men,
       :pob_women,
       :pob_minors,
@@ -273,27 +277,27 @@ defmodule CaseManager.Cases.Case do
       :pob_medical_cases,
       :people_dead,
       :people_missing,
-      :pob_per_nationality,
       :outcome,
       :arrived_at,
       :place_of_arrival,
       :arrival_id,
-      :disembarked_by,
-      :outcome_actors,
-      :frontext_involvement,
+      :arrival_country,
       :followup_needed,
       :source,
       :urls,
+      :internal_url,
+      :chat_date,
       :imported_from,
       :alerted_at,
-      :alerted_by
+      :base_updated_at
     ])
     |> validate_required([:name, :status, :occurred_at])
     |> validate_name()
     |> put_timestamp_if_nil(:created_at)
     |> cast_assoc(:positions,
       sort_param: :positions_sort,
-      drop_param: :positions_drop
+      drop_param: :positions_drop,
+      with: &CaseManager.Positions.Position.internal_changeset/2
     )
     |> cast_assoc(:nationalities,
       sort_param: :nationalities_sort,
@@ -304,6 +308,12 @@ defmodule CaseManager.Cases.Case do
       drop_param: :passengers_drop
     )
     |> unique_constraint(:name)
+    |> check_constraint(:boat_colors, name: "cases_boat_colors_check")
+    |> check_constraint(:name,
+      name: "cases_name_parts_check",
+      message: "There is already a case with one of these identifiers"
+    )
+    |> check_constraint(:outcome, name: "outcome_constraint")
     |> validate_change(:occurred_at, &validate_date/2)
     |> validate_change(:alerted_at, &validate_date/2)
     |> validate_change(:departed_at, &validate_date/2)
@@ -314,17 +324,33 @@ defmodule CaseManager.Cases.Case do
     |> maybe_put_assoc(:actors_outcome, attrs, with: &get_actors_from_form/1)
     |> maybe_put_assoc(:actors_authorities, attrs, with: &get_actors_from_form/1)
     |> maybe_put_assoc(:actors_disembarked, attrs, with: &get_actors_from_form/1)
+    |> maybe_put_assoc(:actors_assisted, attrs, with: &get_actors_from_form/1)
   end
 
-  defp get_actors_from_form(params) do
-    Enum.map(params, fn {_, actor} ->
-      case actor["id"] do
-        "" ->
-          %{name: actor["name"]}
+  def api_changeset(case, attrs) do
+    changeset(case, attrs)
+    |> cast_assoc(:events)
+  end
 
-        id ->
-          Repo.get(Actor, String.to_integer(id)) || %{name: actor["name"]}
-      end
+  def api_update_changeset(case, attrs) do
+    changeset(case, attrs)
+    |> cast_assoc(:events)
+    |> validate_required([:base_updated_at])
+    |> validate_base_updated_at()
+  end
+
+  defp get_actors_from_form([""]), do: []
+
+  defp get_actors_from_form(params) do
+    Enum.map(params, fn
+      %CaseManager.Actors.Actor{} = actor ->
+        actor
+
+      {_, actor} when is_map(actor) ->
+        case actor["id"] do
+          "" -> %{name: actor["name"]}
+          id -> Repo.get(Actor, String.to_integer(id)) || %{name: actor["name"]}
+        end
     end)
   end
 
@@ -339,14 +365,35 @@ defmodule CaseManager.Cases.Case do
 
   defp validate_date(field, date) do
     cond do
-      Date.compare(date, ~D[2020-01-01]) == :lt ->
-        [{field, "Date must be after 2020"}]
+      Date.compare(date, ~D[2019-01-01]) == :lt ->
+        [{field, "Date must be 2019 or later"}]
 
       Date.compare(date, Date.add(Date.utc_today(), 30)) == :gt ->
         [{field, "Date is in the future"}]
 
       true ->
         []
+    end
+  end
+
+  defp validate_base_updated_at(changeset) do
+    case get_field(changeset, :base_updated_at) do
+      nil ->
+        changeset
+
+      base_updated_at ->
+        current_updated_at = get_field(changeset, :updated_at)
+
+        if current_updated_at && DateTime.compare(base_updated_at, current_updated_at) != :eq do
+          add_error(
+            changeset,
+            :base_updated_at,
+            "The case has been updated since the last API call. Please refresh it and submit again.
+            Server:#{inspect(current_updated_at)}, Submitted:#{inspect(base_updated_at)}"
+          )
+        else
+          changeset
+        end
     end
   end
 
@@ -380,13 +427,7 @@ defmodule CaseManager.Cases.Case do
     end)
   end
 
-  defp valid_identifier?(part) do
-    trimmed_part = String.trim(part)
-    regex = ~r/^(EB|3SC|AP|DC|PV)(\d{4})(?:\.(\d{1,2}))?-\d{4}$/
-    String.match?(trimmed_part, regex)
-  end
-
-  # Check the ID for year suffix
+  # Ensure that all case names are valid
   defp validate_name(changeset) do
     current_value = get_field(changeset, :name)
 
@@ -395,16 +436,13 @@ defmodule CaseManager.Cases.Case do
         changeset
 
       value ->
-        parts = String.split(value, "/")
-        valid_parts = Enum.all?(parts, &valid_identifier?/1)
-
-        if valid_parts do
+        if valid_case_names?(value) do
           changeset
         else
           add_error(
             changeset,
             :name,
-            "Identifiers must be a prefix (AP, EB, etc) followed directly by a four digit number, followed by a dash and the year: AP0001-2024"
+            "Identifiers must be a prefix (#{valid_case_prefixes() |> Enum.join(", ")}) followed directly by a four digit number, followed by a dash and the year. Example: #{valid_case_prefixes() |> List.first()}0001-2024"
           )
         end
     end

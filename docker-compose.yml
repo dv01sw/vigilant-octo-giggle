@@ -1,14 +1,18 @@
 services:
   postgres-db:
-    image: postgis/postgis:17-3.4
+    image: postgis/postgis:17-3.5
     restart: always
-    ports:
-      - "5432:5432"
+    expose:
+      - 5432
     environment:
-      - POSTGRES_USER=$POSTGRES_USER
-      - POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+      - POSTGRES_USER=$CASE_DB_USER
+      - POSTGRES_PASSWORD=$CASE_DB_PASSWORD
     volumes:
-      - /var/lib/postgresql/data:/var/lib/postgresql/data
+      - ~/.postgres:/var/lib/postgresql/data
+    command: >
+      -c ssl=on
+      -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+      -c ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
 
   core:
     image: civilcasemanager:latest
@@ -17,10 +21,46 @@ services:
       - postgres-db
     environment:
       - SECRET_KEY_BASE=$SECRET_KEY_BASE
-      - DATABASE_URL=postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@postgres-db:5432/$POSTGRES_DB
+      - DATABASE_URL=postgres://$CASE_DB_USER:$CASE_DB_PASSWORD@postgres-db:5432/$CASE_DB
+      - POS_DATABASE_URL=$POS_DATABASE_URL
       - FIRST_ACCOUNT_EMAIL=$FIRST_ACCOUNT_EMAIL
       - FIRST_ACCOUNT_PASSWORD=$FIRST_ACCOUNT_PASSWORD
       - PHX_HOST=$DOMAIN
       - GITLAB_ERROR_DSN=$GITLAB_ERROR_DSN
-    ports:
-      - "4000:4000"
+      - MAP_BOX_TOKEN=$MAP_BOX_TOKEN
+      - POS_DATABASE_URL=$POS_DATABASE_URL
+    expose:
+      - 4000
+    # We recommend using traefik as a reverse proxy and SSL managment, so opening the port is not needed
+    # If you would like to use nginx or some other strategy you might need to open the port as below.
+    # ports:
+    #   - 4000:4000
+    volumes:
+      - ./runtime.exs:/app/runtime.exs:ro
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.core.rule: Host(`$DOMAIN`)
+      traefik.http.routers.core.entrypoints: websecure
+      traefik.http.routers.core.tls.certresolver: le
+# Here is an example traefik setup, adapt as needed.
+# traefik:
+#   image: "traefik:latest"
+#   restart: unless-stopped
+#   command:
+#     - "--providers.docker=true"
+#     - --providers.docker.exposedbydefault=false
+#     - "--entrypoints.websecure.address=:443"
+#     - "--accesslog=true"
+#     - "--certificatesresolvers.le.acme.email=YOUREMAIL"
+#     - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+#     - "--certificatesresolvers.le.acme.tlschallenge=true"
+#     - "--log.level=TRACE"
+#   environment:
+#     - "TZ=Europe/Paris"
+#   ports:
+#     - "80:80"
+#     - "443:443"
+#   volumes:
+#     - "/etc/localtime:/etc/localtime:ro"
+#     - "/var/run/docker.sock:/var/run/docker.sock:ro"
+#     - "/etc/letsencrypt/traefik:/letsencrypt"

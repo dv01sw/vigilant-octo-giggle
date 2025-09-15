@@ -8,7 +8,7 @@ defmodule CaseManagerWeb.ActorLive.FormComponent do
     ~H"""
     <div>
       <.header>
-        <%= @title %>
+        {@title}
         <:subtitle>Use this form to manage actor records in your database.</:subtitle>
       </.header>
 
@@ -19,8 +19,8 @@ defmodule CaseManagerWeb.ActorLive.FormComponent do
         phx-change="validate"
         phx-submit="save"
       >
-        <.input field={@form[:name]} type="text" label="Name" />
-        <.input field={@form[:description]} type="text" label="Description" />
+        <.input field={@form[:name]} type="text" class="mt-4" label="Name" />
+        <.input field={@form[:description]} type="textarea" label="Description" />
         <.input
           field={@form[:type]}
           type="select"
@@ -28,7 +28,24 @@ defmodule CaseManagerWeb.ActorLive.FormComponent do
           prompt="Choose a value"
           options={Ecto.Enum.values(CaseManager.Actors.Actor, :type)}
         />
-        <.input field={@form[:favorite]} type="checkbox" label="Add the actor to the suggestions" />
+        <.input
+          field={@form[:favorite]}
+          type="checkbox"
+          label="Add the actor to the suggestions when editing cases"
+        />
+        <.input
+          field={@form[:asset_of_interest]}
+          type="checkbox"
+          label="This actor is an asset of interest and should be tracked in AIS/ADSB"
+        />
+        <.input field={@form[:mmsi]} type="text" label="MMSI (Only for vessels)" />
+        <.input field={@form[:icao]} type="text" label="ICAO (Only for aircraft)" />
+        <.input field={@form[:call_signs]} type="textarea" label="Call Sign(s) " />
+        <.input
+          field={@form[:alternative_names]}
+          type="textarea"
+          label="Alternative Names (one per line)"
+        />
         <:actions>
           <.button phx-disable-with="Saving...">Save Actor</.button>
         </:actions>

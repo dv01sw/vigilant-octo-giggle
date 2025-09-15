@@ -65,17 +65,31 @@ defmodule CaseManager.GeoTools do
   iex> CaseManager.Geo.number_to_short_string(-12.94722222222222)
   "12 57"
   """
-  def number_to_short_string({lat, lon}) do
-    lat_short = number_to_short_string(lat)
-    lon_short = number_to_short_string(lon)
-    "#{lat_short} / #{lon_short}"
+  def number_to_short_string(decimal, compact \\ false, five \\ false)
+
+  def number_to_short_string({lat, lon}, compact, _five) do
+    lat_short = number_to_short_string(lat, compact)
+    lon_short = number_to_short_string(lon, compact, true)
+    separator = if compact, do: "/", else: " / "
+    "#{lat_short}#{separator}#{lon_short}"
   end
 
-  def number_to_short_string(decimal) do
+  def number_to_short_string(decimal, compact, five) do
     {deg, min, sec} = number_to_dms(decimal)
     rounded_sec = round(sec)
 
-    "#{deg} #{String.pad_leading(Integer.to_string(min), 2, "0")} #{String.pad_leading(Integer.to_string(rounded_sec), 2, "0")}"
+    deg =
+      if compact && five do
+        String.pad_leading(Integer.to_string(deg), 3, "0")
+      else
+        Integer.to_string(deg)
+      end
+
+    if compact do
+      "#{deg}#{String.pad_leading(Integer.to_string(min), 2, "0")}"
+    else
+      "#{deg} #{String.pad_leading(Integer.to_string(min), 2, "0")} #{String.pad_leading(Integer.to_string(rounded_sec), 2, "0")}"
+    end
   end
 
   @doc """
@@ -139,8 +153,37 @@ defmodule CaseManager.GeoTools do
     end
   end
 
+  # if three take first letter as deg, others as minute.
+  # if four degdeg minmin
+  # if five degdegdeg minmin
   defp parse_short_string_components([deg]) do
-    parse_short_string_components([deg, "0", "0"])
+    if String.contains?(deg, ".") do
+      parse_short_string_components([deg, "0", "0"])
+    else
+      case String.length(deg) do
+        2 ->
+          parse_short_string_components([deg, "0", "0"])
+
+        3 ->
+          {deg_part, min_part} = String.split_at(deg, 1)
+          parse_short_string_components([deg_part, min_part, "0"])
+
+        4 ->
+          {deg_part, min_part} = String.split_at(deg, 2)
+          parse_short_string_components([deg_part, min_part, "0"])
+
+        5 ->
+          {deg_part, min_part} = String.split_at(deg, 3)
+          parse_short_string_components([deg_part, min_part, "0"])
+
+        6 ->
+          {deg_part, min_part} = String.split_at(deg, 3)
+          parse_short_string_components([deg_part, min_part, "0"])
+
+        _ ->
+          parse_short_string_components([deg, "0", "0"])
+      end
+    end
   end
 
   defp parse_short_string_components([deg, min]) do
@@ -152,6 +195,22 @@ defmodule CaseManager.GeoTools do
     {min, _} = Float.parse(min)
     {sec, _} = Float.parse(sec)
     [deg, min, sec]
+  end
+
+  def dms_map_to_decimal(%{deg: deg, min: min, sec: sec}) do
+    dms_to_float(deg, min, sec)
+  end
+
+  def dms_map_to_decimal(%{"deg" => deg, "min" => min, "sec" => sec}) do
+    dms_to_float(deg, min, sec)
+  end
+
+  def dms_map_to_decimal(%{deg: deg, min: min}) do
+    dms_to_float(deg, min, 0)
+  end
+
+  def dms_map_to_decimal(%{"deg" => deg, "min" => min}) do
+    dms_to_float(deg, min, 0)
   end
 
   @doc """
@@ -211,23 +270,39 @@ defmodule CaseManager.GeoTools do
   end
 
   @doc """
-  Reduces a list of %Position{} to the basic info needed for Leaflet maps.
+  Take a case and returns a map containing basic case info and a list of positions
+  for use in the livemap.
 
   ## Returns
-    List of maps with the following keys:
-      - lat: latitude
-      - lon: longitude
-      - timestamp: timestamp of the position
+    List of a map %{
+      positions: [],
+      id: id,
+      type: :case,
+      name: name
+    }
   """
-  def positions_for_leaflet(positions) do
-    Enum.map(positions, fn pos ->
+  def prepare_case_for_livemap(case) do
+    %{
+      positions: positions_for_livemap(case.positions),
+      id: case.id,
+      type: :case,
+      name: case.name
+    }
+  end
+
+  @doc """
+  Reduces a list of %Position{} to the basic info needed for the livemap.
+
+  ## Returns
+    List of a list of [[lat, lon, timestamp], [lat, lon, timestamp], ...]
+  """
+  def positions_for_livemap(positions) do
+    positions
+    |> Enum.sort_by(& &1.timestamp, DateTime)
+    |> Enum.map(fn pos ->
       {lon, lat} = pos.pos_geo.coordinates
 
-      %{
-        lat: lat,
-        lon: lon,
-        timestamp: pos.timestamp
-      }
+      [lat, lon, pos.timestamp]
     end)
   end
 
@@ -290,12 +365,30 @@ defmodule CaseManager.GeoTools do
   defp parse_seconds(""), do: 0
   defp parse_seconds(sec), do: String.to_integer(sec)
 
-  defp dms_to_float(deg, min, sec, dir) do
+  defp dms_to_float(deg, min, sec, dir \\ nil) do
     decimal = deg + min / 60 + sec / 3600
 
     case dir do
       dir when dir in ["S", "W"] -> -decimal
       _ -> decimal
     end
+  end
+
+  # Haversine formula to calculate distance between two points
+  def distance_in_km(lat1, lon1, lat2, lon2) do
+    rad_per_deg = :math.pi() / 180
+    # Earth radius in km
+    r = 6371
+
+    dlat_rad = (lat2 - lat1) * rad_per_deg
+    dlon_rad = (lon2 - lon1) * rad_per_deg
+
+    a =
+      :math.sin(dlat_rad / 2) * :math.sin(dlat_rad / 2) +
+        :math.cos(lat1 * rad_per_deg) * :math.cos(lat2 * rad_per_deg) *
+          :math.sin(dlon_rad / 2) * :math.sin(dlon_rad / 2)
+
+    c = 2 * :math.atan2(:math.sqrt(a), :math.sqrt(1 - a))
+    r * c
   end
 end

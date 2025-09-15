@@ -1,0 +1,269 @@
+defmodule CaseManager.Cases.CaseNameTools do
+  # TODO Make counter and year Integers instead of strings.
+  defmodule CaseName do
+    @moduledoc """
+    Struct representing a parsed case ID
+    """
+    defstruct [:classification, :counter, :suffix, :year]
+  end
+
+  def valid_case_prefixes() do
+    Application.get_env(:case_manager, :valid_case_prefixes, ["DC", "AP", "3SC", "EB"])
+  end
+
+  @doc """
+  Returns a regex that matches strings containing a case identifier
+
+  The regex will match case identifiers in the format:
+  Prefix(4 digits)[.(1-2 digits)]-(4 digit year)
+
+  Where Prefix can be any of the allowed prefixes (can be customized in config)
+
+  Examples:
+  - "AP1234-2023"
+  - "EB5678.1-2024"
+  - "Some text DC9012-2025 more text"
+  """
+  def strict_case_name_regex(),
+    do: ~r/(#{Enum.join(valid_case_prefixes(), "|")})(\d{4})(?:\.(\d{1,2}))?-(\d{4})/
+
+  @doc """
+  Returns a regex that matches a string containing ONLY a case identifier
+  as it is described above.
+  """
+  def strict_case_name_only_regex(),
+    do: ~r/^(#{Enum.join(valid_case_prefixes(), "|")})(\d{4})(?:\.(\d{1,2}))?-(\d{4})$/
+
+  @doc """
+  Returns a regex that matches strings containing a case identifier,
+  even if not cleanly matching
+
+  The regex will match case identifiers in the format:
+  Prefix(3-4 digits)[.(1-2 digits)]-(4 digit year)
+
+  Where Prefix can be any of the allowed prefixes (can be customized in config)
+
+  Examples:
+  - "AP234-2023"
+  - "EB568"
+  - "Some text DC9012-2025 more text"
+  """
+  def loose_case_name_regex(),
+    do: ~r/(#{Enum.join(valid_case_prefixes(), "|")}) {0,1}(\d{2,4})(?:\.(\d{1,2}))?(?:-(\d{4}))?/
+
+  @doc """
+  Helper that returns either the strict or loose case name regex.
+
+  Refer to strict_case_name_regex\0 and loose_case_name_regex\0 for details.
+  """
+  def case_name_regex(loose \\ false) do
+    if loose, do: loose_case_name_regex(), else: strict_case_name_regex()
+  end
+
+  @doc """
+  Validates if a string is a properly formatted case name
+
+  ## Examples
+
+      iex> valid_case_name?("EB1234-2023")
+      true
+
+      iex> valid_case_name?("InvalidCase")
+      false
+
+      iex> valid_case_name?(" EB1234-2023 ")
+      true
+  """
+  def valid_case_name?(part) do
+    trimmed_part = String.trim(part)
+    String.match?(trimmed_part, strict_case_name_only_regex())
+  end
+
+  @doc """
+  Validates if a string contains multiple valid case names separated by slashes
+
+  ## Examples
+
+      iex> valid_case_names?("EB1234-2023/AP5678-2024")
+      true
+
+      iex> valid_case_names?("EB1234-2023/InvalidCase")
+      false
+
+      iex> valid_case_names?(" EB1234-2023 / AP5678-2024 ")
+      true
+  """
+  def valid_case_names?(string) do
+    parts = String.split(string, "/")
+    Enum.all?(parts, &valid_case_name?/1)
+  end
+
+  @doc """
+  Extracts all case IDs from a message returning a list of CaseName structs
+
+  ## Parameters
+    - message: The string to search for case IDs
+    - loose: If true, uses looser matching rules (default: false)
+
+  ## Returns
+    - List of CaseName structs for matches found
+    - Empty list if no matches found
+    - nil if input is nil
+
+  ## Examples
+
+      iex> parse_case_names("EB1234-2023")
+      [%CaseName{classification: "EB", counter: "1234", suffix: nil, year: "2023"}]
+
+      iex> parse_case_names("Case 3SC567.1-2024")
+      [%CaseName{classification: "3SC", counter: "567", suffix: "1", year: "2024"}]
+
+      iex> parse_case_names("No case here")
+      []
+
+      iex> parse_case_names("EB1234-2023 / AP5678-2024")
+      [
+        %CaseName{classification: "EB", counter: "1234", suffix: nil, year: "2023"},
+        %CaseName{classification: "AP", counter: "5678", suffix: nil, year: "2024"}
+      ]
+
+      iex> parse_case_names("AP234-2023", true)
+      [%CaseName{classification: "AP", counter: "234", suffix: nil, year: "2023"}]
+
+      iex> parse_case_names("EB568", true)
+      [%CaseName{classification: "EB", counter: "568", suffix: nil, year: nil}]
+
+      iex> parse_case_names("Invalid text with no case")
+      []
+  """
+  def parse_case_names(message, loose \\ false)
+
+  def parse_case_names(nil, _loose), do: nil
+
+  def parse_case_names(message, loose) when is_binary(message) do
+    Regex.scan(case_name_regex(loose), message)
+    |> Enum.map(fn match -> handle_match(match, loose) end)
+    |> Enum.reject(&is_nil/1)
+  end
+
+  def counter_group?(string) do
+    case string do
+      "DC" -> :dc
+      "EB" -> :dc
+      "AP" -> :ap
+      "3SC" -> :tsc
+    end
+  end
+
+  defp handle_match([_all, classification, counter, "", year], _loose) do
+    %CaseName{
+      classification: classification,
+      counter: String.to_integer(counter),
+      suffix: nil,
+      year: String.to_integer(year)
+    }
+  end
+
+  defp handle_match([_all, classification, counter, suffix, year], _loose) do
+    %CaseName{
+      classification: classification,
+      counter: String.to_integer(counter),
+      suffix: suffix,
+      year: String.to_integer(year)
+    }
+  end
+
+  defp handle_match([_all, classification, counter], true) do
+    %CaseName{
+      classification: classification,
+      counter: String.to_integer(counter),
+      suffix: nil,
+      year: nil
+    }
+  end
+
+  defp handle_match(_other, _loose), do: nil
+
+  @doc """
+  Normalizes a single case name by ensuring it has a year suffix.
+
+  If the name already contains a year suffix, it is returned unchanged.
+  If the name is missing a year suffix, the year from fallback_time is added.
+  If the name contains extra parts after the year, it is returned unchanged.
+
+  ## Examples
+
+      iex> normalize_name("AP123", ~U[2023-01-01 00:00:00Z])
+      "AP123-2023"
+
+      iex> normalize_name("AP 123", ~U[2023-01-01 00:00:00Z])
+      "AP 123-2023"
+
+      iex> normalize_name("123-2024", ~U[2023-01-01 00:00:00Z])
+      "123-2024"
+
+      iex> normalize_name("123-2024-extra", ~U[2023-01-01 00:00:00Z])
+      "123-2024-extra"
+  """
+  def normalize_name(id, fallback_time) when is_binary(id) do
+    case String.split(id, "-") do
+      [_num, _year] ->
+        id
+
+      [num] ->
+        year = DateTime.to_date(fallback_time).year
+        "#{num}-#{year}"
+
+      [_num, _year | _tail] ->
+        id
+    end
+  end
+
+  @doc """
+  Formats a CaseName or list of CaseNames into standardized case name strings.
+
+  ## Parameters
+    - case_id: A single CaseName struct or list of CaseName structs
+    - fallback_time: DateTime used for year if case ID has no year
+
+  ## Returns
+    - String or list of strings in format "PREFIX0000-YYYY"
+
+  ## Examples
+      iex> format_case_names(%CaseName{classification: "EB", counter: "1234", year: "2023"})
+      "EB1234-2023"
+
+      iex> format_case_names([%CaseName{classification: "AP", counter: "56", year: nil}], ~U[2023-01-01 00:00:00Z])
+      ["AP0056-2023"]
+  """
+  def format_case_names(case_id, fallback_time \\ nil)
+
+  def format_case_names(
+        %CaseName{classification: prefix, counter: num, year: year},
+        fallback_time
+      ) do
+    year = year || get_year(fallback_time)
+    "#{String.upcase(prefix)}#{num |> Integer.to_string() |> String.pad_leading(4, "0")}-#{year}"
+  end
+
+  def format_case_names(case_ids, fallback_time) when is_list(case_ids) do
+    case_ids
+    |> Enum.map_join(" / ", &format_case_names(&1, fallback_time))
+  end
+
+  # Extracts year from a Date or DateTime struct
+  def get_year(%Date{year: year}), do: year
+  def get_year(%DateTime{year: year}), do: year
+
+  @doc "TODO: Helper, move away from"
+  def parse_and_format_case_names(text, fallback_date) do
+    parse_case_names(text, true)
+    |> Enum.map(fn name_struct -> format_case_names(name_struct, fallback_date) end)
+  end
+
+  @doc "TODO: Helper, move away from"
+  def parse_and_format_case_names_as_string(text, fallback_date) do
+    parse_case_names(text, true)
+    |> format_case_names(fallback_date)
+  end
+end

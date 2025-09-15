@@ -1,5 +1,5 @@
 <.header>
-  Position <%= @position.id %>
+  Position {@position.id}
   <:subtitle>This is a position record from your database.</:subtitle>
   <:actions>
     <.link
@@ -13,16 +13,16 @@
 </.header>
 
 <.list>
-  <:item title="Internal ID"><%= @position.id %></:item>
-  <:item title="Altitude"><%= @position.altitude %></:item>
-  <:item title="Course"><%= @position.course %></:item>
-  <:item title="Heading"><%= @position.heading %></:item>
-  <:item title="Lat"><%= @position.pos_geo.coordinates |> elem(1) %></:item>
-  <:item title="Lon"><%= @position.pos_geo.coordinates |> elem(0) %></:item>
-  <:item title="Source"><%= @position.source %></:item>
-  <:item title="Speed"><%= @position.speed %></:item>
-  <:item title="Timestamp"><%= @position.timestamp %></:item>
-  <:item title="Imported from"><%= @position.imported_from %></:item>
+  <:item title="Internal ID">{@position.id}</:item>
+  <:item title="Altitude">{@position.altitude}</:item>
+  <:item title="Course">{@position.course}</:item>
+  <:item title="Heading">{@position.heading}</:item>
+  <:item title="Lat">{@position.pos_geo.coordinates |> elem(1)}</:item>
+  <:item title="Lon">{@position.pos_geo.coordinates |> elem(0)}</:item>
+  <:item title="Source">{@position.source}</:item>
+  <:item title="Speed">{@position.speed}</:item>
+  <:item title="Timestamp">{@position.timestamp}</:item>
+  <:item title="Imported from">{@position.imported_from}</:item>
 </.list>
 
 <.back navigate={~p"/positions"}>Back to positions</.back>

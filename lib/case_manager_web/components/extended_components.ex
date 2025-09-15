@@ -13,6 +13,18 @@ defmodule CaseManagerWeb.ExtendedComponents do
   attr :class, :string, default: nil
 
   def filter_form(%{meta: meta} = assigns) do
+    # Convert datetime filters back to date format
+    filters =
+      meta.flop.filters
+      |> Enum.map(fn
+        %{field: :occurred_at, value: value} = filter when not is_nil(value) ->
+          %{filter | value: value |> DateTime.to_date() |> Date.to_string()}
+
+        filter ->
+          filter
+      end)
+
+    meta = %{meta | flop: %{meta.flop | filters: filters}}
     assigns = assign(assigns, form: Phoenix.Component.to_form(meta), meta: nil)
 
     ~H"""
@@ -51,9 +63,9 @@ defmodule CaseManagerWeb.ExtendedComponents do
           ,
         <% end %>
         <span class={@use_bold && "font-bold"}>
-          <%= CaseManager.CountryCodes.get_full_name(nat.country) %>:
+          {CaseManager.CountryCodes.get_full_name(nat.country)}:
         </span>
-        <%= nat.count || "?" %>
+        {nat.count || "?"}
       <% end %>
     <% else %>
       None
@@ -61,19 +73,51 @@ defmodule CaseManagerWeb.ExtendedComponents do
     """
   end
 
-  attr :positions, :list
+  attr :case_positions, :list, default: []
+  attr :width, :string, default: "w-full"
+  attr :height, :string, default: "h-[300px]"
+  attr :padding, :string, default: "p-20"
 
   def map(assigns) do
     ~H"""
-    <div :if={length(@positions) > 0} class="container w-[100%] isolate">
-      <div
-        id="case-map"
-        class="map w-full h-[400px] p-20"
-        phx-hook="Leaflet"
-        data-positions={Jason.encode!(@positions)}
-      >
-      </div>
+    <div
+      :if={!Enum.empty?(@case_positions)}
+      id="case-map"
+      class={"map #{@width} #{@height} #{@padding}"}
+      phx-hook="Mapbox"
+      phx-update="ignore"
+      data-token={Application.get_env(:case_manager, :map_box_token, "")}
+      data-case-positions={JSON.encode!(@case_positions)}
+      data-zoom-to-cases="true"
+    >
     </div>
+    """
+  end
+
+  attr :meta, Flop.Meta, required: true
+  attr :path, :any, required: true
+  attr :page_links, :any, default: 8
+
+  def pagination(assigns) do
+    ~H"""
+    <Flop.Phoenix.pagination
+      meta={@meta}
+      path={@path}
+      class="flex justify-center gap-2 mt-4"
+      page_list_attrs={[class: "flex order-2 gap-2 py-2 px-3 "]}
+      page_link_attrs={[
+        class:
+          "shadow rounded-lg space-x-4 bg-indigo-600 text-white hover:bg-indigo-500 dark:hover:bg-gray-950 py-2 px-3 "
+      ]}
+      current_page_link_attrs={[
+        class:
+          "shadow rounded-lg space-x-4 bg-indigo-600 text-white hover:bg-indigo-500 dark:hover:bg-gray-950 py-2 px-3 bg-indigo-400"
+      ]}
+      page_links={@page_links}
+    >
+      <:previous attrs={[class: "order-1 py-2 px-3 "]}>Previous</:previous>
+      <:next attrs={[class: "order-3 py-2 px-3 "]}>Next</:next>
+    </Flop.Phoenix.pagination>
     """
   end
 

@@ -1,5 +1,5 @@
 defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
   import CaseManagerWeb.LoginUtils
@@ -34,7 +34,7 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
 
       view
       |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "n", value: "Adan"})
+      |> render_keyup(%{key: "n", value: "Adan"})
 
       assert has_element?(view, ".suggestion", "Adana")
     end
@@ -44,7 +44,7 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
 
       view
       |> element("#case_new_actors_outcome")
-      |> render_keydown(%{key: "o", value: "Fro"})
+      |> render_keyup(%{key: "o", value: "Fro"})
 
       assert has_element?(view, ".suggestion", "Frontex")
     end
@@ -54,14 +54,14 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
 
       view
       |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "a", value: "Ad"})
+      |> render_keyup(%{key: "a", value: "Ad"})
 
       assert view |> has_element?(".suggestion", "Adam")
       assert view |> has_element?(".suggestion", "Adana")
 
       view
       |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "ArrowDown"})
+      |> render_keyup(%{key: "ArrowDown"})
 
       refute view |> has_element?(".suggestion.bg-indigo-200", "Adam")
       assert view |> has_element?(".suggestion.bg-indigo-200", "Adana")
@@ -72,33 +72,69 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
 
       view
       |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "m", value: "Adam"})
+      |> render_keyup(%{key: "m", value: "Adam"})
 
       view
       |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "Enter", value: "Adam"})
+      |> render_keyup(%{key: "Enter", value: "Adam"})
 
       assert has_element?(view, ".tag-badge", "Adam")
     end
 
-    ## TODO this is borken in the implementation
     test "removes actor when clicking remove button", %{conn: conn} do
-      case = case_fixture()
+      # Create a case with an initial actor
+      actor = actor_fixture(%{name: "Adam33"})
+      case = case_fixture(%{actors_other: [actor]})
+
       {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
 
-      view
-      |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "m", value: "Adam"})
+      # Verify initial actor is displayed
+      assert has_element?(view, ".tag-badge", "Adam33")
 
+      # Remove the actor
       view
-      |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "Enter", value: "Adam"})
-
-      view
-      |> element("button[phx-click='remove_actor']")
+      |> element("button[phx-click='autocomplete_remove']")
       |> render_click()
 
-      refute has_element?(view, ".tag-badge", "Adam")
+      # Verify actor is removed from view
+      refute has_element?(view, ".tag-badge", "Adam33")
+
+      # Submit the form
+      view
+      |> form("#case-form", case: %{})
+      |> render_submit()
+
+      # Verify actor is removed from database
+      updated_case = Cases.get_case!(case.id) |> Cases.preload_assoc()
+      assert Enum.empty?(updated_case.actors_other)
+    end
+
+    test "actors remain unchanged when modifying other attributes", %{conn: conn} do
+      # Create a case with initial actors
+      actor1 = actor_fixture(%{name: "Adam22"})
+      actor2 = actor_fixture(%{name: "Bob22"})
+
+      case =
+        case_fixture(%{
+          actors_other: [actor1, actor2],
+          notes: "Original notes"
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      # Verify initial actors are displayed
+      assert has_element?(view, ".tag-badge", "Adam22")
+      assert has_element?(view, ".tag-badge", "Bob22")
+
+      # Modify only the notes field
+      view
+      |> form("#case-form", case: %{notes: "Updated notes"})
+      |> render_submit()
+
+      # Verify the database was updated with new notes but actors remain unchanged
+      updated_case = Cases.get_case!(case.id) |> Cases.preload_assoc()
+      assert updated_case.notes == "Updated notes"
+      assert Enum.map(updated_case.actors_other, & &1.name) |> Enum.sort() == ["Adam22", "Bob22"]
     end
 
     test "keeps separate state for different actor fields", %{conn: conn} do
@@ -107,20 +143,20 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
       # Add actor to actors_other
       view
       |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "m", value: "Adam"})
+      |> render_keyup(%{key: "m", value: "Adam"})
 
       view
       |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "Enter", value: "Adam"})
+      |> render_keyup(%{key: "Enter", value: "Adam"})
 
       # Add different actor to actors_outcome
       view
       |> element("#case_new_actors_outcome")
-      |> render_keydown(%{key: "a", value: "Adana"})
+      |> render_keyup(%{key: "a", value: "Adana"})
 
       view
       |> element("#case_new_actors_outcome")
-      |> render_keydown(%{key: "Enter", value: "Adana"})
+      |> render_keyup(%{key: "Enter", value: "Adana"})
 
       assert has_element?(view, ".tag-badge", "Adam")
       assert has_element?(view, ".tag-badge", "Adana")
@@ -132,19 +168,19 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
       # Add actors to both fields
       view
       |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "a", value: "NGO"})
+      |> render_keyup(%{key: "a", value: "NGO"})
 
       view
       |> element("#case_new_actors_other")
-      |> render_keydown(%{key: "Enter", value: "NGO"})
+      |> render_keyup(%{key: "Enter", value: "NGO"})
 
       view
       |> element("#case_new_actors_outcome")
-      |> render_keydown(%{key: "a", value: "Frontex"})
+      |> render_keyup(%{key: "a", value: "Frontex"})
 
       view
       |> element("#case_new_actors_outcome")
-      |> render_keydown(%{key: "Enter", value: "Frontex"})
+      |> render_keyup(%{key: "Enter", value: "Frontex"})
 
       attrs = %{name: "DC0011-2023", occurred_at: ~U[2023-01-01 10:00:00Z]}
 
@@ -152,9 +188,66 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
       |> form("#case-form", case: attrs)
       |> render_submit() =~ "Case created successfully"
 
-      case = Cases.get_case_by_identifier(attrs.name) |> Cases.preload_assoc()
+      case = Cases.get_cases_by_name(attrs.name) |> Cases.preload_assoc() |> hd()
       assert length(case.actors_other) == 1
       assert length(case.actors_outcome) == 1
+    end
+
+    test "saves case correctly when all actors are removed", %{conn: conn} do
+      # Create a case with initial actors
+      actor1 = actor_fixture(%{name: "Actor1"})
+      actor2 = actor_fixture(%{name: "Actor2"})
+      case = case_fixture(%{actors_other: [actor1, actor2]})
+
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      # Verify initial actors are displayed
+      assert has_element?(view, ".tag-badge", "Actor1")
+      assert has_element?(view, ".tag-badge", "Actor2")
+
+      # Remove actors one by one using their specific indices
+      view
+      |> element("button[phx-click='autocomplete_remove'][phx-value-index='1']")
+      |> render_click()
+
+      view
+      |> element("button[phx-click='autocomplete_remove'][phx-value-index='0']")
+      |> render_click()
+
+      # Submit the form
+      view
+      |> form("#case-form", case: %{})
+      |> render_submit()
+
+      # Verify actors are removed in database
+      updated_case = Cases.get_case!(case.id) |> Cases.preload_assoc()
+      assert Enum.empty?(updated_case.actors_other)
+    end
+
+    test "correctly reflects when all actors are removed from form", %{conn: conn} do
+      # Create a case with initial actors
+      actor1 = actor_fixture(%{name: "Actor1"})
+      actor2 = actor_fixture(%{name: "Actor2"})
+      case = case_fixture(%{actors_other: [actor1, actor2]})
+
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      # Verify initial actors are displayed
+      assert has_element?(view, ".tag-badge", "Actor1")
+      assert has_element?(view, ".tag-badge", "Actor2")
+
+      # Remove actors one by one using their specific indices
+      view
+      |> element("button[phx-click='autocomplete_remove'][phx-value-index='1']")
+      |> render_click()
+
+      view
+      |> element("button[phx-click='autocomplete_remove'][phx-value-index='0']")
+      |> render_click()
+
+      # Verify no actors are displayed in the form
+      refute has_element?(view, ".tag-badge", "Actor1")
+      refute has_element?(view, ".tag-badge", "Actor2")
     end
   end
 end

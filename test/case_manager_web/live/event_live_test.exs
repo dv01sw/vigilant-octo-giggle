@@ -1,5 +1,5 @@
 defmodule CaseManagerWeb.EventLiveTest do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
   import CaseManager.EventsFixtures

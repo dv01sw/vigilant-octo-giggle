@@ -13,7 +13,7 @@ defmodule CaseManagerWeb.Endpoint do
   ]
 
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options]],
+    websocket: [connect_info: [session: @session_options], compress: true],
     longpoll: [connect_info: [session: @session_options]]
 
   # Serve at "/" the static files from "priv/static" directory.
@@ -23,7 +23,7 @@ defmodule CaseManagerWeb.Endpoint do
   plug Plug.Static,
     at: "/",
     from: :case_manager,
-    gzip: false,
+    gzip: true,
     only: CaseManagerWeb.static_paths()
 
   # Code reloading can be explicitly enabled under the

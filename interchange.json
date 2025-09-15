@@ -1,0 +1,337 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://civilmrcc.eu/schemas/case-1.0.json",
+  "title": "Case",
+  "description": "A case is a single distress incident with metadata and an optional list of positions.",
+  "type": "object",
+  "properties": {
+    "identifiers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Case IDs, Handles or Names",
+      "description": "A list of identifiers referring to the case. Each identifier must be unique. Examples: AP123-2023 or DC123-2024",
+      "minItems": 1
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "The current status of the boat",
+      "enum": ["open", "disembarked", "closed", "ready_for_documentation"],
+      "default": "open"
+    },
+    "status_details": {
+      "type": "string",
+      "title": "Status Details",
+      "description": "Additional details about the current status of the case.",
+      "enum": ["position_known", "have_visual", "lost_contact", "approaching"]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Occurred at",
+      "description": "The time when this case occurred. This field can be used together with \"SAR Zone\" to enter general information about a case before any precise positions are known. As soon as precise GPS positions are known, the position's timestamp should state when the case was at that position."
+    },
+    "summary": {
+      "type": "string",
+      "title": "Summary of the Case",
+      "description": "A general summary of the case in full sentences."
+    },
+    "outcome": {
+      "type": ["string", "null"],
+      "title": "Outcome",
+      "description": "The outcome of the case",
+      "enum": [
+        "interception_libya",
+        "interception_tn",
+        "ngo_rescue",
+        "afm_rescue",
+        "italy_rescue",
+        "hgc_rescue",
+        "merv_interception",
+        "merv_rescue",
+        "returned",
+        "autonomous",
+        "empty_boat",
+        "shipwreck",
+        "unclear"
+      ]
+    },
+    "sar_zone": {
+      "type": ["string", "null"],
+      "title": "SAR Zone",
+      "description": "The SAR Zone of the case",
+      "enum": ["sar1", "sar2", "sar3"]
+    },
+    "boat_type": {
+      "type": ["string", "null"],
+      "title": "Boat Type",
+      "description": "The type of boat",
+      "enum": [
+        "wood",
+        "rubber",
+        "fiberglass",
+        "iron",
+        "sailing",
+        "fishing_vessel",
+        "other"
+      ]
+    },
+    "boat_number_of_engines": {
+      "type": ["number", "null"],
+      "title": "Number of Engines",
+      "description": "The number of engines the boat in distress had. If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "boat_number_of_engines_running": {
+      "type": ["number", "null"],
+      "title": "Number of Engines Running",
+      "description": "The number of engines currently running. If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "boat_colors": {
+      "type": ["array", "null"],
+      "title": "Boat Colors",
+      "description": "A list of the boat's primary colors. If unknown, this field should be null.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "red",
+          "green",
+          "blue",
+          "yellow",
+          "white",
+          "black",
+          "gray",
+          "brown",
+          "other"
+        ]
+      }
+    },
+    "boat_notes": {
+      "type": "string",
+      "title": "Notes on the Boat",
+      "description": "Further information about the boat, e.g. 'blue boat with red stripes and Arabic name on it.'"
+    },
+    "boat_attributes": {
+      "type": "array",
+      "title": "Boat Attributes",
+      "description": "Additional attributes describing the boat",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pob_total": {
+      "type": ["number", "null"],
+      "title": "Total POB",
+      "description": "The total number of people on board. If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "pob_women": {
+      "type": ["number", "null"],
+      "title": "Women On Board",
+      "description": "The total number of women on board. If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "pob_men": {
+      "type": ["number", "null"],
+      "title": "Men On Board",
+      "description": "The total number of men on board. If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "pob_gender_ambiguous": {
+      "type": ["number", "null"],
+      "title": "Gender-ambiguous People On Board",
+      "description": "The total number of gender-ambiguous people on board (Persons that do not fit into the binary assumption of gender expression). If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "pob_minors": {
+      "type": ["number", "null"],
+      "title": "Minors On Board",
+      "description": "The total number of minors on board. If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "pob_medical_cases": {
+      "type": ["number", "null"],
+      "title": "Medical Cases On Board",
+      "description": "The total number of medical cases on board. If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "pob_per_nationality": {
+      "type": "object",
+      "title": "Number of POB per nationality",
+      "description": "A map of ISO 3166-1 alpha-2 codes and count. XX refers to Stateless persons.",
+      "patternProperties": {
+        "^[A-Z]{2}$": {
+          "type": ["number", "null"],
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "people_dead": {
+      "type": ["number", "null"],
+      "title": "Deceased People",
+      "description": "The total number of deceased persons. If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "people_missing": {
+      "type": ["number", "null"],
+      "title": "People Missing",
+      "description": "The total number of missing people. If unknown, this field should be null.",
+      "minimum": 0
+    },
+    "actors_involved": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Actors Involved",
+      "description": "NGOs, Coast Guards, merchant vessels, or other actors who were involved in the case (from its departure until it is closed)."
+    },
+    "outcome_actor": {
+      "type": "string",
+      "title": "Actor conducting outcome",
+      "description": "The NGO, Coast Guard, merchant vessel, or other actor who conducted the outcome of the case."
+    },
+    "phone_number": {
+      "type": "string",
+      "title": "Phone Number",
+      "description": "The phone number used by the boat to call for help, or the phone number of relatives, friends, or any other person who called and had information about the boat."
+    },
+    "authorities_alerted": {
+      "type": "object",
+      "title": "Alerted by",
+      "description": "A map where the key is the authority and the value is an object containing information about the alert.",
+      "patternProperties": {
+        "^.*$": {
+          "type": "object",
+          "properties": {
+            "first_alert": {
+              "type": "string",
+              "format": "date-time",
+              "description": "The time of the first alert in Zulu time."
+            },
+            "alerted_by": {
+              "type": ["array", "null"],
+              "items": {
+                "type": "string"
+              },
+              "description": "List of actors that alerted the authority, or null if unknown."
+            },
+            "status": {
+              "type": "string",
+              "description": "The status of the alert.",
+              "enum": ["raised", "ignored", "unclear"]
+            },
+            "notes": {
+              "type": "string",
+              "title": "Alert Update",
+              "description": "Full sentences describing what has happened in the context of the alert."
+            }
+          },
+          "required": ["alerted_by"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "authorities_details": {
+      "type": "string",
+      "title": "Details about communication",
+      "description": "Further information and details regarding the authorities alerted."
+    },
+    "departure_place": {
+      "type": "string",
+      "title": "Place of Departure",
+      "description": "The departure locality without the country."
+    },
+    "departure_time": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Time of Departure (UTC)",
+      "description": "The approximate departure time."
+    },
+    "disembarkation_place": {
+      "type": "string",
+      "title": "Place of Disembarkation",
+      "description": "The locality where the boat was disembarked without the country."
+    },
+    "disembarkation_time": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Time of Disembarkation (UTC)",
+      "description": "The time when the boat was disembarked."
+    },
+    "disembarked_by": {
+      "type": "string",
+      "title": "Disembarked from DistressVessel (DV) by",
+      "description": "The NGO, Merchant Vessel, Coast Guard, or other organization that disembarked the people, e.g., the vessel performing the rescue."
+    },
+    "narrative": {
+      "type": "string",
+      "title": "Narrative",
+      "description": "An additional narrative of the case."
+    },
+    "urls": {
+      "type": "array",
+      "title": "URLs",
+      "description": "Links connected to the case (e.g., a link to a Social Media post).",
+      "items": {
+        "type": "string"
+      }
+    },
+    "followup_needed": {
+      "type": "boolean",
+      "title": "Follow Up needed",
+      "description": "Indicates whether a follow-up for the case is needed."
+    },
+    "positions": {
+      "type": "array",
+      "title": "Positions",
+      "description": "List of positions with latitude, longitude, timestamp, and optional heading and speed.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "title": "Latitude",
+            "description": "Latitude in decimal degrees"
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "title": "Longitude",
+            "description": "Longitude in decimal degrees"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "description": "UTC timestamp of the position"
+          },
+          "heading": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 360,
+            "title": "Heading",
+            "description": "Optional heading in degrees"
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0,
+            "title": "Speed",
+            "description": "Optional speed in knots"
+          }
+        },
+        "required": ["latitude", "longitude", "timestamp"]
+      }
+    }
+  },
+  "required": ["identifiers", "status", "occurred_at"],
+  "additionalProperties": true
+}

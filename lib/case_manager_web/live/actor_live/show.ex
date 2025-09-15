@@ -10,12 +10,32 @@ defmodule CaseManagerWeb.ActorLive.Show do
 
   @impl true
   def handle_params(%{"id" => id}, _, socket) do
+    actor = Actors.get_actor!(id) |> Actors.preload_cases()
+
+    all_cases =
+      Enum.concat([
+        actor.cases_where_alerted,
+        actor.cases_where_outcome,
+        actor.cases_where_other,
+        actor.cases_where_authorities,
+        actor.cases_where_disembarked,
+        actor.cases_where_assisted
+      ])
+      |> Enum.uniq_by(& &1.id)
+
     {:noreply,
      socket
      |> assign(:page_title, page_title(socket.assigns.live_action))
-     |> assign(:actor, Actors.get_actor!(id))}
+     |> assign(:actor, actor)
+     |> assign(:all_cases, all_cases)
+     |> assign(:merge_component_id, "merge-#{actor.id}")}
   end
 
   defp page_title(:show), do: "Show Actor"
   defp page_title(:edit), do: "Edit Actor"
+  defp page_title(:merge), do: "Merge Actors"
+
+  defp escape_id(id) do
+    String.replace(id, "/", "")
+  end
 end

@@ -45,8 +45,8 @@ defmodule CaseManager.Positions do
       [%Position{}, ...]
 
   """
-  def list_positions_for_case(case_identifier) do
-    from(p in Position, where: p.item_id == ^case_identifier)
+  def list_positions_for_case(case_id) do
+    from(p in Position, where: p.case_id == ^case_id)
     |> Repo.all()
     |> Enum.map(&add_shortcode/1)
   end
@@ -92,7 +92,7 @@ defmodule CaseManager.Positions do
   end
 
   @doc """
-  Creates a position.
+  Creates a position and updates the timestamp of the case.
 
   ## Examples
 
@@ -104,9 +104,24 @@ defmodule CaseManager.Positions do
 
   """
   def create_position(attrs \\ %{}) do
-    %Position{}
-    |> Position.changeset(attrs)
-    |> Repo.insert()
+    position_changeset = Position.changeset(%Position{}, attrs)
+
+    Ecto.Multi.new()
+    |> Ecto.Multi.insert(:position, position_changeset)
+    |> Ecto.Multi.update(
+      :case,
+      fn %{position: position} ->
+        case = Repo.get!(CaseManager.Cases.Case, position.case_id)
+        CaseManager.Cases.Case.changeset(case, %{})
+      end,
+      force: true
+    )
+    |> Repo.transaction()
+    |> case do
+      {:ok, %{position: position}} -> {:ok, position}
+      {:error, :position, changeset, _changes} -> {:error, changeset}
+      {:error, _failed_operation, failed_value, _changes} -> {:error, failed_value}
+    end
   end
 
   @doc """

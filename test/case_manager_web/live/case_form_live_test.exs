@@ -1,13 +1,11 @@
 defmodule CaseManagerWeb.CaseFormLiveTest do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
   alias CaseManager.Cases
-  alias CaseManager.ImportedCases
   import CaseManagerWeb.LoginUtils
 
   import CaseManager.CasesFixtures
-  import CaseManager.ImportedCasesFixtures
 
   @endpoint CaseManagerWeb.Endpoint
 
@@ -52,7 +50,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
 
       assert_patch(view, ~p"/cases")
 
-      assert Cases.get_case_by_identifier(attrs.name)
+      assert length(Cases.get_cases_by_name(attrs.name)) == 1
     end
 
     test "updates existing case", %{conn: conn} do
@@ -72,91 +70,10 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       assert updated_case.notes == attrs.notes
     end
 
-    test "deletes imported case", %{conn: conn} do
-      imported_case = imported_case_fixture()
-      {:ok, view, _html} = live(conn, ~p"/imported_cases/#{imported_case}/validate")
-
-      view
-      |> element("a", "Delete row")
-      |> render_click()
-
-      assert_redirected(view, ~p"/imported_cases")
-
-      assert_raise Ecto.NoResultsError, fn ->
-        ImportedCases.get_imported_case!(imported_case.id)
-      end
-    end
-
-    test "renders imported case with occurred_at_string", %{conn: conn} do
-      imported_case =
-        imported_case_fixture(%{
-          occurred_at_string: "occurred_at_string_content",
-          departed_at_string: "departed_at_string_content",
-          last_position: "last_position_content",
-          arrived_at_string: "arrived_at_string_content",
-          people_missing_string: "people_missing_string_content",
-          first_position: "first_position_content",
-          people_dead_string: "people_dead_string_content",
-          pob_total_string: "pob_total_string_content",
-          pob_minors_string: "pob_minors_string_content",
-          boat_number_of_engines_string: "boat_number_of_engines_string_content",
-          pob_men_string: "pob_men_string_content",
-          pob_women_string: "pob_women_string_content",
-          pob_gender_ambiguous_string: "pob_gender_ambiguous_string_content",
-          followup_needed_string: "followup_needed_string_content"
-        })
-
-      {:ok, view, _html} = live(conn, ~p"/imported_cases/#{imported_case}/validate")
-
-      assert view |> render() =~ "occurred_at_string_content"
-      assert view |> render() =~ "departed_at_string_content"
-      assert view |> render() =~ "last_position_content"
-      assert view |> render() =~ "arrived_at_string_content"
-      assert view |> render() =~ "people_missing_string_content"
-      assert view |> render() =~ "first_position_content"
-      assert view |> render() =~ "people_dead_string_content"
-      assert view |> render() =~ "pob_total_string_content"
-      assert view |> render() =~ "pob_minors_string_content"
-      assert view |> render() =~ "boat_number_of_engines_string_content"
-      assert view |> render() =~ "pob_men_string_content"
-      assert view |> render() =~ "pob_women_string_content"
-      assert view |> render() =~ "pob_gender_ambiguous_string_content"
-      assert view |> render() =~ "followup_needed_string_content"
-    end
-
-    test "cannot save form with invalid data", %{conn: conn} do
-      imported_case = imported_case_fixture()
-      {:ok, view, _html} = live(conn, ~p"/imported_cases/#{imported_case}/validate")
-
-      invalid_params = %{
-        "case" => %{
-          # Required field left empty
-          "name" => "",
-          # Invalid number format
-          "pob_total" => "not a number"
-        }
-      }
-
-      result =
-        view
-        |> form("#case-form", invalid_params)
-        |> render_submit()
-
-      assert result =~ "can&#39;t be blank"
-      assert result =~ "is invalid"
-
-      # Ensure the form wasn't saved
-      assert view
-             |> form("#case-form")
-             |> render_change() =~ "can&#39;t be blank"
-    end
-
     test "can set nullable enum and integer fields back to null", %{conn: conn} do
       case =
         case_fixture(%{
           boat_type: :rubber,
-          boat_color: :blue,
-          boat_engine_failure: :yes,
           sar_zone: :sar1,
           outcome: :ngo_rescue,
           boat_number_of_engines: 2,
@@ -168,8 +85,6 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       params = %{
         "case" => %{
           "boat_type" => "unknown",
-          "boat_color" => "unknown",
-          "boat_engine_failure" => "unknown",
           "sar_zone" => "unknown",
           "outcome" => "unknown",
           "boat_number_of_engines" => "",
@@ -184,12 +99,168 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       updated_case = CaseManager.Cases.get_case!(case.id)
 
       assert updated_case.boat_type == :unknown
-      assert updated_case.boat_color == :unknown
-      assert updated_case.boat_engine_failure == :unknown
       assert updated_case.sar_zone == :unknown
       assert updated_case.outcome == :unknown
       assert updated_case.boat_number_of_engines == nil
       assert updated_case.pob_total == nil
+    end
+  end
+
+  describe "boat colors" do
+    setup [:login]
+
+    test "adds single color to case with no colors", %{conn: conn} do
+      # Create a case with no colors
+      case = case_fixture(%{boat_colors: []})
+
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      # Verify no colors are initially displayed
+      refute has_element?(view, "#boat_colors .tag-badge")
+
+      # Add first color
+      view
+      |> element("#boat_colors input[type='text']")
+      |> render_keyup(%{key: "Enter", value: "blue"})
+
+      # Verify exactly one color tag is displayed
+      assert view |> element("#boat_colors .tag-badge") |> render() =~ "blue"
+      assert Enum.count(view |> render() |> Floki.find("#boat_colors .tag-badge")) == 1
+    end
+
+    test "can add and remove boat colors", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/cases/new")
+
+      # Add first color
+      view
+      |> element("#boat_colors input[type='text']")
+      |> render_keyup(%{key: "Enter", value: "red"})
+
+      # Add second color
+      view
+      |> element("#boat_colors input[type='text']")
+      |> render_keyup(%{key: "Enter", value: "blue"})
+
+      # Verify both colors are displayed
+      assert has_element?(view, "#boat_colors", "red")
+      assert has_element?(view, "#boat_colors", "blue")
+
+      # Remove first color
+      view
+      |> element("#boat_colors button[phx-value-to-remove='red']")
+      |> render_click()
+
+      # Verify first color is removed but second remains
+      refute has_element?(view, "#boat_colors", "red")
+      assert has_element?(view, "#boat_colors", "blue")
+
+      # Submit the form with remaining color
+      attrs = %{
+        name: "AP0303-2001",
+        notes: "Some notes",
+        occurred_at: ~U[2023-01-01 10:00:00Z]
+      }
+
+      view
+      |> form("#case-form", case: attrs)
+      |> render_submit()
+
+      # Verify the color was saved to the database
+      case = Cases.get_cases_by_name(attrs.name) |> hd()
+      assert case.boat_colors == [:blue]
+    end
+
+    test "colors are loaded correctly when editing", %{conn: conn} do
+      case = case_fixture(%{boat_colors: [:red, :blue]})
+
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      # Verify both initial colors are displayed
+      assert has_element?(view, "#boat_colors", "red")
+      assert has_element?(view, "#boat_colors", "blue")
+
+      # Remove one color
+      view
+      |> element("#boat_colors button[phx-value-to-remove='red']")
+      |> render_click()
+
+      # Add a new color
+      view
+      |> element("#boat_colors input[type='text']")
+      |> render_keyup(%{key: "n", value: "green"})
+
+      # Select the new color with a click
+      view
+      |> element(
+        "#boat_colors .suggestion.bg-indigo-200[phx-click='select_value'][phx-value-value='green']"
+      )
+      |> render_click()
+
+      # Submit the form
+      view
+      |> form("#case-form", case: %{})
+      |> render_submit()
+
+      # Verify the database was updated with the new colors
+      updated_case = Cases.get_case!(case.id)
+      assert Enum.sort(updated_case.boat_colors) == [:blue, :green]
+    end
+
+    test "can remove all colors", %{conn: conn} do
+      case = case_fixture(%{boat_colors: [:red, :blue, :green]})
+
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      # Verify initial colors are displayed
+      assert has_element?(view, "#boat_colors", "red")
+      assert has_element?(view, "#boat_colors", "blue")
+      assert has_element?(view, "#boat_colors", "green")
+
+      # Remove all colors one by one
+      for color <- ["red", "blue", "green"] do
+        view
+        |> element("#boat_colors button[phx-value-to-remove='#{color}']")
+        |> render_click()
+      end
+
+      # Verify no colors remain in the view
+      refute has_element?(view, "#boat_colors", "red")
+      refute has_element?(view, "#boat_colors", "blue")
+      refute has_element?(view, "#boat_colors", "green")
+
+      # Submit the form
+      view
+      |> form("#case-form", case: %{})
+      |> render_submit()
+
+      # Verify the database was updated with no colors
+      updated_case = Cases.get_case!(case.id)
+
+      assert updated_case.boat_colors == []
+    end
+
+    test "colors remain unchanged when modifying other attributes", %{conn: conn} do
+      case =
+        case_fixture(%{
+          boat_colors: [:red, :blue],
+          notes: "Original notes"
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      # Verify initial colors are displayed
+      assert has_element?(view, "#boat_colors", "red")
+      assert has_element?(view, "#boat_colors", "blue")
+
+      # Modify only the notes field
+      view
+      |> form("#case-form", case: %{notes: "Updated notes"})
+      |> render_submit()
+
+      # Verify the database was updated with new notes but colors remain unchanged
+      updated_case = Cases.get_case!(case.id)
+      assert updated_case.notes == "Updated notes"
+      assert Enum.sort(updated_case.boat_colors) == [:blue, :red]
     end
   end
 end

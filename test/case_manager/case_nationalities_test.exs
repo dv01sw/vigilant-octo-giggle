@@ -1,5 +1,5 @@
 defmodule CaseManager.CaseNationalitiesTest do
-  use CaseManager.DataCase
+  use CaseManager.DataCase, async: true
 
   alias CaseManager.CaseNationalities
   alias CaseManager.CaseNationalities.CaseNationality
@@ -84,6 +84,18 @@ defmodule CaseManager.CaseNationalitiesTest do
     test "change_case_nationality/1 returns a case_nationality changeset" do
       case_nationality = case_nationality_fixture()
       assert %Ecto.Changeset{} = CaseNationalities.change_case_nationality(case_nationality)
+    end
+
+    test "create_case_nationality/1 with duplicate country and case_id returns error" do
+      case_nationality = case_nationality_fixture()
+
+      {:error, changeset} =
+        CaseNationalities.create_case_nationality(%{
+          country: case_nationality.country,
+          case_id: case_nationality.case_id
+        })
+
+      assert "has already been taken" in errors_on(changeset).country
     end
   end
 end

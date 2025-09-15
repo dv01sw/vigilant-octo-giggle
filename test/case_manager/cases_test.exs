@@ -1,15 +1,13 @@
 defmodule CaseManager.CasesTest do
-  use CaseManager.DataCase
+  use CaseManager.DataCase, async: true
 
   alias CaseManager.Cases
   alias CaseManager.Positions
-  alias CaseManager.ImportedCases
   alias CaseManager.CaseNationalities
   alias CaseManager.Cases.Case
   alias CaseManager.DeletedCases.DeletedCase
   import CaseManager.CasesFixtures
   import CaseManager.PositionsFixtures
-  import CaseManager.ImportedCasesFixtures
   import CaseManager.CaseNationalitiesFixtures
 
   describe "cases" do
@@ -33,18 +31,14 @@ defmodule CaseManager.CasesTest do
       notes: "some notes",
       status: :open,
       occurred_at: ~U[2024-03-08 08:58:00Z],
-      departure_region: "some departure_region",
-      place_of_departure: "some place_of_departure",
+      departure_country: "some departure_country",
       departed_at: ~U[2024-03-08 08:58:00Z],
       sar_zone: :sar1,
       phone_number: "some phone_number",
-      authorities_alerted: "MC ROME",
       authorities_details: "some authorities_details",
       boat_type: :rubber,
       boat_notes: "some boat_notes",
       boat_color: :red,
-      boat_engine_status: "some boat_engine_status",
-      boat_engine_failure: "yes",
       boat_number_of_engines: 42,
       pob_total: 42,
       pob_men: 42,
@@ -54,11 +48,9 @@ defmodule CaseManager.CasesTest do
       pob_medical_cases: 42,
       people_dead: 42,
       people_missing: 42,
-      pob_per_nationality: "some pob_per_nationality",
       outcome: :interception_libya,
       arrived_at: ~U[2024-03-08 08:58:00Z],
       place_of_arrival: "Salerno",
-      disembarked_by: "some disembarked_by",
       followup_needed: true,
       urls: "some urls"
     }
@@ -79,18 +71,13 @@ defmodule CaseManager.CasesTest do
       assert case.notes == "some notes"
       assert case.status == :open
       assert case.occurred_at == ~U[2024-03-08 08:58:00Z]
-      assert case.departure_region == "some departure_region"
-      assert case.place_of_departure == "some place_of_departure"
+      assert case.departure_country == "some departure_country"
       assert case.departed_at == ~U[2024-03-08 08:58:00Z]
       assert case.sar_zone == :sar1
       assert case.phone_number == "some phone_number"
-      assert case.authorities_alerted == "MC ROME"
       assert case.authorities_details == "some authorities_details"
       assert case.boat_type == :rubber
       assert case.boat_notes == "some boat_notes"
-      assert case.boat_color == :red
-      assert case.boat_engine_status == "some boat_engine_status"
-      assert case.boat_engine_failure == :yes
       assert case.boat_number_of_engines == 42
       assert case.pob_total == 42
       assert case.pob_men == 42
@@ -100,11 +87,9 @@ defmodule CaseManager.CasesTest do
       assert case.pob_medical_cases == 42
       assert case.people_dead == 42
       assert case.people_missing == 42
-      assert case.pob_per_nationality == "some pob_per_nationality"
       assert case.outcome == :interception_libya
       assert case.arrived_at == ~U[2024-03-08 08:58:00Z]
       assert case.place_of_arrival == "Salerno"
-      assert case.disembarked_by == "some disembarked_by"
       assert case.followup_needed == true
       assert case.urls == "some urls"
     end
@@ -125,18 +110,14 @@ defmodule CaseManager.CasesTest do
         notes: "some updated notes",
         status: :closed,
         occurred_at: ~U[2024-03-08 08:58:00Z],
-        departure_region: "Libya",
-        place_of_departure: "some updated place_of_departure",
+        departure_country: "Libya",
         departed_at: ~U[2024-03-08 08:58:00Z],
         sar_zone: :sar1,
         phone_number: "some updated phone_number",
-        authorities_alerted: "MC MALTA",
         authorities_details: "some updated authorities_details",
         boat_type: :rubber,
         boat_notes: "some updated boat_notes",
-        boat_color: :red,
-        boat_engine_status: "some updated boat_engine_status",
-        boat_engine_failure: "no",
+        boat_colors: [:red],
         boat_number_of_engines: 42,
         pob_total: 42,
         pob_men: 42,
@@ -146,11 +127,9 @@ defmodule CaseManager.CasesTest do
         pob_medical_cases: 42,
         people_dead: 42,
         people_missing: 42,
-        pob_per_nationality: "some updated pob_per_nationality",
         outcome: :interception_libya,
         arrived_at: ~U[2024-03-08 08:58:00Z],
         place_of_arrival: "Salento",
-        disembarked_by: "some updated disembarked_by",
         followup_needed: true,
         urls: "some updated urls"
       }
@@ -161,17 +140,14 @@ defmodule CaseManager.CasesTest do
       assert case.notes == "some updated notes"
       assert case.status == :closed
       assert case.occurred_at == ~U[2024-03-08 08:58:00Z]
-      assert case.departure_region == "Libya"
-      assert case.place_of_departure == "some updated place_of_departure"
+      assert case.departure_country == "Libya"
       assert case.departed_at == ~U[2024-03-08 08:58:00Z]
       assert case.sar_zone == :sar1
       assert case.phone_number == "some updated phone_number"
       assert case.authorities_details == "some updated authorities_details"
       assert case.boat_type == :rubber
       assert case.boat_notes == "some updated boat_notes"
-      assert case.boat_color == :red
-      assert case.boat_engine_status == "some updated boat_engine_status"
-      assert case.boat_engine_failure == :no
+      assert case.boat_colors == [:red]
       assert case.boat_number_of_engines == 42
       assert case.pob_total == 42
       assert case.pob_men == 42
@@ -181,11 +157,9 @@ defmodule CaseManager.CasesTest do
       assert case.pob_medical_cases == 42
       assert case.people_dead == 42
       assert case.people_missing == 42
-      assert case.pob_per_nationality == "some updated pob_per_nationality"
       assert case.outcome == :interception_libya
       assert case.arrived_at == ~U[2024-03-08 08:58:00Z]
       assert case.place_of_arrival == "Salento"
-      assert case.disembarked_by == "some updated disembarked_by"
       assert case.followup_needed == true
       assert case.urls == "some updated urls"
     end
@@ -216,29 +190,7 @@ defmodule CaseManager.CasesTest do
       assert %Ecto.Changeset{} = Cases.change_case(case)
     end
 
-    test "create_case_and_delete_imported/2 creates a case and deletes the imported case" do
-      imported = imported_case_fixture()
-
-      assert {:ok, %{delete_imported_case: _, insert_case: _}} =
-               Cases.create_case_and_delete_imported(@valid_attrs, imported)
-
-      assert_raise Ecto.NoResultsError, fn -> ImportedCases.get_imported_case!(imported.id) end
-    end
-
-    test "create_case_and_delete_imported/2 fails if imported case is not in db" do
-      imported = imported_case_fixture()
-
-      assert {:ok, %{delete_imported_case: _, insert_case: _}} =
-               Cases.create_case_and_delete_imported(@valid_attrs, imported)
-
-      assert_raise Ecto.NoResultsError, fn -> ImportedCases.get_imported_case!(imported.id) end
-
-      assert_raise Ecto.StaleEntryError, fn ->
-        Cases.create_case_and_delete_imported(@valid_attrs, imported)
-      end
-    end
-
-    test "get_year_from_id/1 extracts year from case identifier" do
+    test "get_year_from_id/1 extracts year from case name" do
       case_with_year = %Case{name: "EB123-2024"}
       case_without_year = %Case{name: "EB123"}
 
@@ -264,7 +216,7 @@ defmodule CaseManager.CasesTest do
       assert Cases.get_year(case_without_year) == nil
     end
 
-    test "get_year_from_id/1 returns nil for multiple identifiers or slash" do
+    test "get_year_from_id/1 returns nil for multiple names or slash" do
       case_with_multiple_ids = %Case{name: "EB123-2024/AB456-2025"}
       case_with_slash_ids = %Case{name: "EB123 - AB456 / 2025"}
       case_with_slash = %Case{name: "EB123/2024"}
@@ -276,7 +228,7 @@ defmodule CaseManager.CasesTest do
 
     test "delete_case/1 deletes a case with positions" do
       case_with_positions = case_fixture()
-      position_fixture(%{item_id: case_with_positions.id})
+      position_fixture(%{case_id: case_with_positions.id})
 
       case = Cases.get_case!(case_with_positions.id)
       assert Repo.preload(case, :positions).positions != []
@@ -285,7 +237,7 @@ defmodule CaseManager.CasesTest do
       assert_raise Ecto.NoResultsError, fn -> Cases.get_case!(case_with_positions.id) end
 
       assert_raise Ecto.NoResultsError, fn ->
-        Repo.get_by!(Positions.Position, item_id: case_with_positions.id)
+        Repo.get_by!(Positions.Position, case_id: case_with_positions.id)
       end
     end
 
@@ -296,7 +248,7 @@ defmodule CaseManager.CasesTest do
 
       cases = Cases.get_cases([case1.id, case2.id])
       assert length(cases) == 2
-      assert Enum.map(cases, & &1.id) == [case1.id, case2.id]
+      assert Enum.map(cases, & &1.id) |> Enum.sort() == [case1.id, case2.id] |> Enum.sort()
 
       cases = Cases.get_cases([case1.id, case2.id, case3.id])
       assert length(cases) == 3
@@ -305,12 +257,12 @@ defmodule CaseManager.CasesTest do
                [case1.id, case2.id, case3.id] |> Enum.sort()
     end
 
-    test "list_positions_for_case/1 returns positions for a given case identifier" do
+    test "list_positions_for_case/1 returns positions for a given case name" do
       case = case_fixture()
 
       position1 =
         position_fixture(%{
-          item_id: case.id,
+          case_id: case.id,
           lat: 10.0,
           lon: 20.0,
           timestamp: ~N[2023-01-01 10:00:00]
@@ -318,7 +270,7 @@ defmodule CaseManager.CasesTest do
 
       position2 =
         position_fixture(%{
-          item_id: case.id,
+          case_id: case.id,
           lat: 30.0,
           lon: 40.0,
           timestamp: ~N[2023-01-02 14:30:00]
@@ -367,7 +319,7 @@ defmodule CaseManager.CasesTest do
 
       position =
         position_fixture(%{
-          item_id: case.id,
+          case_id: case.id,
           lat: 10.0,
           lon: 20.0,
           timestamp: ~N[2023-01-01 10:00:00]
@@ -398,6 +350,38 @@ defmodule CaseManager.CasesTest do
       assert "has already been taken" in errors_on(changeset).name
     end
 
+    test "cannot set duplicate names with multiple names" do
+      case_fixture(%{name: "DC0001-2022"})
+      case_fixture(%{name: "AP0002-2022 / DC0003-2022"})
+
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "DC0001-2022 / AP0005-2022",
+          status: :closed,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      assert "There is already a case with one of these identifiers" in errors_on(changeset).name
+
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "DC0003-2022",
+          status: :closed,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      assert "There is already a case with one of these identifiers" in errors_on(changeset).name
+
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "DC0003-2022 / AP0007-2022",
+          status: :closed,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      assert "There is already a case with one of these identifiers" in errors_on(changeset).name
+    end
+
     test "cannot set invalid names" do
       {:error, changeset} = Cases.create_case(%{name: "Invalid Name"})
       assert errors_on(changeset).name != []
@@ -409,6 +393,83 @@ defmodule CaseManager.CasesTest do
         })
 
       assert "can't be blank" in errors_on(changeset).name
+    end
+
+    test "case name format validation" do
+      # Valid formats
+      {:ok, _} =
+        Cases.create_case(%{
+          name: "AP0001-2024",
+          status: :open,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      {:ok, _} =
+        Cases.create_case(%{
+          name: "EB1234-2024",
+          status: :open,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      {:ok, _} =
+        Cases.create_case(%{
+          name: "DC0001.12-2024",
+          status: :open,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      {:ok, _} =
+        Cases.create_case(%{
+          name: "3SC0001-2024",
+          status: :open,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      # Invalid formats
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "XX0001-2024",
+          status: :open,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      assert errors_on(changeset).name |> List.first() =~ "Identifiers must be a prefix"
+
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "AP123-2024",
+          status: :open,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      assert errors_on(changeset).name |> List.first() =~ "Identifiers must be a prefix"
+
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "AP0001.123-2024",
+          status: :open,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      assert errors_on(changeset).name |> List.first() =~ "Identifiers must be a prefix"
+
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "AP0001-24",
+          status: :open,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      assert errors_on(changeset).name |> List.first() =~ "Identifiers must be a prefix"
+
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "AP0001-2024-extra",
+          status: :open,
+          occurred_at: ~U[2023-01-01 10:00:00Z]
+        })
+
+      assert errors_on(changeset).name |> List.first() =~ "Identifiers must be a prefix"
     end
 
     test "multiple valid ids separated by / are permitted" do
@@ -425,11 +486,11 @@ defmodule CaseManager.CasesTest do
       assert errors_on(changeset).name != []
     end
 
-    test "date validation checks for dates before 2020" do
+    test "date validation checks for dates before 2019" do
       {:error, changeset} =
-        Cases.create_case(%{name: "DC0001-2022", occurred_at: ~U[2019-12-31 23:59:59Z]})
+        Cases.create_case(%{name: "DC0001-2022", occurred_at: ~U[2018-12-31 23:59:59Z]})
 
-      assert "Date must be after 2020" in errors_on(changeset).occurred_at
+      assert "Date must be 2019 or later" in errors_on(changeset).occurred_at
     end
 
     test "date validation checks for dates too far in the future" do
@@ -487,6 +548,138 @@ defmodule CaseManager.CasesTest do
         })
 
       assert "Date cannot be more than 30 days apart from occurred_at" in errors_on(changeset).arrived_at
+    end
+
+    test "get_case_by_url/1 finds case by URL" do
+      case1 = case_fixture(%{name: "DC0301-2024", urls: "https://example.com/thread123"})
+
+      assert Cases.get_case_by_url("https://example.com/thread123") == case1
+      assert Cases.get_case_by_url("https://example.com/notfound") == nil
+
+      case2 = case_fixture(%{name: "DC0302-2024", internal_url: "https://example.com/thread456"})
+
+      assert Cases.get_case_by_url("https://example.com/thread456") == case2
+      assert Cases.get_case_by_url("https://example.com/notfound") == nil
+    end
+
+    test "update_or_create_case_by_url/2 creates new case when URL not found" do
+      params = %{
+        name: "DC1001-2024",
+        status: :open,
+        timestamp: ~U[2023-01-01 10:00:00Z],
+        positions: [%{lat: 10.0, lon: 20.0, timestamp: ~N[2023-01-01 10:00:00]}]
+      }
+
+      thread_url = "https://example.com/new_thread"
+
+      assert {:ok, %{case_id: case_id}} = Cases.update_or_create_case_by_url(params, thread_url)
+      case = Cases.get_case!(case_id)
+      assert case.name == "DC1001-2024"
+      assert case.internal_url == thread_url
+      assert length(case.positions) == 1
+    end
+
+    test "update_or_create_case_by_url/2 updates existing case when URL found" do
+      # Create initial case
+      case1 =
+        case_fixture(%{
+          name: "DC0001-2024",
+          urls: "https://example.com/thread123",
+          positions: [%{lat: 10.0, lon: 20.0, timestamp: ~N[2023-01-01 10:00:00]}]
+        })
+
+      # Update params with new position
+      params = %{
+        name: "DC0001-2024",
+        status: :open,
+        occurred_at: ~U[2023-01-01 10:00:00Z],
+        positions: [%{lat: 30.0, lon: 40.0, timestamp: ~N[2023-01-01 12:00:00]}]
+      }
+
+      assert {:ok, %{case_id: case_id}} =
+               Cases.update_or_create_case_by_url(params, "https://example.com/thread123")
+
+      assert case_id == case1.id
+
+      updated_case = Cases.get_case!(case_id)
+      assert length(updated_case.positions) == 2
+
+      assert Enum.any?(updated_case.positions, fn pos ->
+               case pos.pos_geo do
+                 %Geo.Point{coordinates: {lon, lat}} -> lat == 30.0 and lon == 40.0
+                 _ -> false
+               end
+             end)
+    end
+
+    test "update_or_create_case_by_url/2 returns error when case creation fails" do
+      invalid_params = %{
+        name: "Invalid Name",
+        status: :open,
+        occurred_at: ~U[2023-01-01 10:00:00Z]
+      }
+
+      thread_url = "https://example.com/new_thread"
+
+      assert {:error, changeset} = Cases.update_or_create_case_by_url(invalid_params, thread_url)
+
+      assert errors_on(changeset).name |> List.first() =~ "Identifiers must be a prefix"
+    end
+
+    test "get_cases_by_name/1 returns cases with matching name" do
+      # Create multiple cases with different names
+      case1 = case_fixture(%{name: "DC0001-2024"})
+      _case2 = case_fixture(%{name: "AP0002-2024"})
+      case3 = case_fixture(%{name: "DC0003-2024"})
+
+      # Test exact match
+      assert Cases.get_cases_by_name("DC0001-2024") == [case1]
+
+      # Test partial match (prefix)
+      cases = Cases.get_cases_by_name("DC")
+      assert length(cases) == 2
+      assert Enum.map(cases, & &1.id) |> Enum.sort() == [case1.id, case3.id] |> Enum.sort()
+
+      # Test non-existent case
+      assert Cases.get_cases_by_name("XX0001-2024") == []
+
+      # Test case with multiple names
+      case4 = case_fixture(%{name: "DC0004-2024 / AP0005-2024"})
+      assert Cases.get_cases_by_name("DC0004") == [case4]
+      assert Cases.get_cases_by_name("AP0005") == [case4]
+    end
+
+    test "Can add a position to a case" do
+      case = case_fixture() |> Repo.preload(:positions)
+      assert case.positions == []
+
+      {:ok, _updated_case} =
+        Cases.update_case(case, %{
+          positions: [%{lat: 10.0, lon: 20.0, timestamp: ~N[2023-01-01 10:00:00]}]
+        })
+
+      updated_case = Cases.get_case!(case.id)
+      assert length(updated_case.positions) == 1
+    end
+
+    test "Adding a position to a case always updates the cases updated_at" do
+      # First add a position through a Case changeset
+      case = case_fixture() |> Repo.preload(:positions)
+      Process.sleep(2000)
+
+      Cases.update_case(case, %{
+        positions: [%{lat: 10.0, lon: 20.0, timestamp: ~N[2023-01-01 10:00:00]}]
+      })
+
+      updated_case = Cases.get_case!(case.id)
+      assert case.updated_at != updated_case.updated_at
+
+      # Now add a position through the Position changeset
+      Process.sleep(1000)
+      position = position_fixture(%{case_id: case.id})
+
+      updated_case = Cases.get_case!(case.id)
+      assert position.updated_at == updated_case.updated_at
     end
   end
 end

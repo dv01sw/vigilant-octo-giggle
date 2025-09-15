@@ -1,5 +1,5 @@
 defmodule CaseManager.PositionsTest do
-  use CaseManager.DataCase
+  use CaseManager.DataCase, async: true
 
   alias CaseManager.Positions
 
@@ -37,6 +37,8 @@ defmodule CaseManager.PositionsTest do
     end
 
     test "create_position/1 with valid data creates a position" do
+      case = case_fixture()
+
       valid_attrs = %{
         timestamp: ~U[2024-07-04 16:34:00Z],
         speed: "12.5",
@@ -45,7 +47,8 @@ defmodule CaseManager.PositionsTest do
         course: "120.5",
         heading: "120.5",
         short_code: "13 / 17",
-        imported_from: "some imported_from"
+        imported_from: "some imported_from",
+        case_id: case.id
       }
 
       assert {:ok, %Position{} = position} = Positions.create_position(valid_attrs)
@@ -59,6 +62,8 @@ defmodule CaseManager.PositionsTest do
     end
 
     test "create_position/1 with short_code creates a position" do
+      case = case_fixture()
+
       valid_attrs = %{
         timestamp: ~U[2024-07-04 16:34:00Z],
         speed: "12.5",
@@ -66,7 +71,8 @@ defmodule CaseManager.PositionsTest do
         altitude: "120.5",
         course: "120.5",
         heading: "120.5",
-        short_code: "12 00 / 23 20"
+        short_code: "12 00 / 23 20",
+        case_id: case.id
       }
 
       assert {:ok, %Position{} = position} = Positions.create_position(valid_attrs)
@@ -82,15 +88,25 @@ defmodule CaseManager.PositionsTest do
       assert {:error, %Ecto.Changeset{}} = Positions.create_position()
     end
 
-    test "list_positions_for_case/1 returns all positions for a given case identifier" do
+    test "list_positions_for_case/1 returns all positions for a given case id" do
       case = case_fixture()
-      position_fixture(%{item_id: case.id, timestamp: ~U[2024-07-04 16:34:00Z]})
-      position_fixture(%{item_id: case.id, timestamp: ~U[2023-07-04 16:34:00Z]})
+      position_fixture(%{case_id: case.id, timestamp: ~U[2024-07-04 16:34:00Z]})
+      position_fixture(%{case_id: case.id, timestamp: ~U[2023-07-04 16:34:00Z]})
 
       positions = Positions.list_positions_for_case(case.id)
       assert length(positions) == 2
-      assert Enum.all?(positions, fn p -> p.item_id == case.id end)
+      assert Enum.all?(positions, fn p -> p.case_id == case.id end)
       assert Enum.all?(positions, fn p -> Map.has_key?(p, :short_code) end)
+    end
+
+    test "Cannot submit a position without a case" do
+      assert {:error, %Ecto.Changeset{} = changeset} =
+               Positions.create_position(%{
+                 timestamp: ~U[2024-07-04 16:34:00Z],
+                 pos_geo: %Geo.Point{coordinates: {12.3456, 45.6789}, srid: 4326}
+               })
+
+      assert "can't be blank" in errors_on(changeset).case_id
     end
 
     test "update_position/2 with valid data updates the position" do
@@ -136,10 +152,13 @@ defmodule CaseManager.PositionsTest do
     end
 
     test "create_position/1 with short_code sets consistent pos_geo" do
+      case = case_fixture()
+
       attrs = %{
         timestamp: ~U[2024-07-05 16:34:00Z],
         short_code: "45.6789 / -12.3456",
-        source: "some source"
+        source: "some source",
+        case_id: case.id
       }
 
       assert {:ok, %Position{} = position} = Positions.create_position(attrs)
@@ -148,9 +167,12 @@ defmodule CaseManager.PositionsTest do
     end
 
     test "get_position!/2 populates short_code with correct lat/lon order using pos_geo" do
+      case = case_fixture()
+
       attrs = %{
         timestamp: ~U[2024-07-05 16:34:00Z],
-        pos_geo: %Geo.Point{coordinates: {12.3456, 45.6789}, srid: 4326}
+        pos_geo: %Geo.Point{coordinates: {12.3456, 45.6789}, srid: 4326},
+        case_id: case.id
       }
 
       assert {:ok, %Position{} = position} = Positions.create_position(attrs)

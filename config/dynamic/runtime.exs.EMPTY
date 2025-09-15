@@ -1,0 +1,5 @@
+import Config
+
+
+IO.puts("You have no workers defined. Mount an runtime.exs to define some.")
+config :case_manager, :worker_configs, []

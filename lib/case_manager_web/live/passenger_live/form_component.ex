@@ -8,7 +8,7 @@ defmodule CaseManagerWeb.PassengerLive.FormComponent do
     ~H"""
     <div>
       <.header>
-        <%= @title %>
+        {@title}
         <:subtitle>Use this form to manage passenger records in your database.</:subtitle>
       </.header>
 

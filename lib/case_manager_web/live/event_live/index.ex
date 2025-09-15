@@ -3,7 +3,6 @@ defmodule CaseManagerWeb.EventLive.Index do
 
   alias CaseManager.Events
   alias CaseManager.Events.Event
-  import CaseManagerWeb.LiveUtils
 
   @impl true
   def mount(_params, _session, socket) do

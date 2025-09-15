@@ -10,7 +10,8 @@ defmodule CaseManager.Accounts.User do
     field :hashed_password, :string, redact: true
     field :current_password, :string, virtual: true, redact: true
     field :confirmed_at, :naive_datetime
-    field :role, Ecto.Enum, values: [:readonly, :user, :admin]
+    field :role, Ecto.Enum, values: [:readonly, :user, :admin, :map_only]
+    field :permissions, {:array, Ecto.Enum}, values: [:api_access]
 
     timestamps(type: :utc_datetime)
   end
@@ -48,11 +49,11 @@ defmodule CaseManager.Accounts.User do
   end
 
   @doc """
-  A user changeset for creating users
+  A user changeset for creating users, used only in tests
   """
   def creation_changeset(user, attrs, opts \\ []) do
     user
-    |> cast(attrs, [:email, :password, :name, :role])
+    |> cast(attrs, [:email, :password, :name, :role, :permissions])
     |> validate_required([:email, :role])
     |> validate_email(opts)
     |> validate_password(opts)
@@ -118,7 +119,7 @@ defmodule CaseManager.Accounts.User do
   """
   def admin_changeset(user, attrs, opts \\ []) do
     user
-    |> cast(attrs, [:name, :role, :email, :password, :role])
+    |> cast(attrs, [:name, :role, :email, :password, :role, :permissions])
     |> validate_required([:name, :role, :email])
     |> maybe_validate_password(opts)
   end

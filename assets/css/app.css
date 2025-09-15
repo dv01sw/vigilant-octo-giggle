@@ -1,6 +1,8 @@
 @import "tailwindcss/base";
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
+@import "mapbox-gl/dist/mapbox-gl.css";
+
 
 /* This file is for your main application CSS */
 
@@ -8,10 +10,32 @@
     animation: fadein 0.5s;
 } */
 
+
 body.initial-mount-complete .fade-in {
     animation: fadeIn ease 1s;
     animation-iteration-count: 1;
     animation-fill-mode: forwards;
+}
+
+/* Some Mapbox customizations */
+
+.mapboxgl-ctrl-top-right {
+  right: 5px;
+  top: 80px;
+}
+.mapboxgl-ctrl-bottom-right {
+    display: none;
+}
+
+.mapboxgl-ctrl-bottom-left {
+    display: none!important;
+}
+
+.mapboxgl-popup-close-button {
+  font-size: 1.8em;
+  padding: 0.25em;
+  padding-top: 0.1em;
+
 }
 
 
@@ -50,3 +74,4 @@ body.initial-mount-complete .fade-in {
     overflow-wrap: break-word;
     word-break: break-word;
 }
+

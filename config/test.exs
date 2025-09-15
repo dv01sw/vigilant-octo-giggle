@@ -18,6 +18,17 @@ config :case_manager, CaseManager.Repo,
   pool_size: System.schedulers_online() * 2,
   types: CaseManager.PostgresTypes
 
+# We use the dev db for testing the position schemes
+config :case_manager, CaseManager.LivePositionsRepo,
+  username: System.get_env("POSTGRES_USER") || "casemanager",
+  password: System.get_env("POSTGRES_PASSWORD") || "casemanager",
+  database:
+    System.get_env("POSTGRES_DB") || "sarchive_pos_test#{System.get_env("MIX_TEST_PARTITION")}",
+  hostname: System.get_env("POSTGRES_HOST") || "localhost",
+  pool: Ecto.Adapters.SQL.Sandbox,
+  pool_size: System.schedulers_online() * 2,
+  types: CaseManager.PostgresTypes
+
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
 config :case_manager, CaseManagerWeb.Endpoint,
@@ -32,6 +43,7 @@ config :case_manager, CaseManager.Mailer, adapter: Swoosh.Adapters.Test
 config :swoosh, :api_client, false
 
 # Print only warnings and errors during test
+# config :logger, level: :debug
 config :logger, level: :warning
 
 # Initialize plugs at runtime for faster test compilation

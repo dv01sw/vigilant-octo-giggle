@@ -1,147 +1,206 @@
-<div class=" gap-4 items-start">
-  <div class="grow shrink-1 basis-1/1 sm:basis-3/12">
-    <div class="flex flex-col">
-      <.header class="mb-4">
-        <%= @case.name %>
-        <:actions>
-          <.link
-            :if={@current_user.role != :readonly}
-            patch={~p"/cases/#{@case}/show/edit"}
-            phx-click={JS.push_focus()}
-          >
-            <.button>Edit case</.button>
-          </.link>
-          <!--<a class="mx-1" href={get_mailto_link(@case)}>
-            <.button>Send email</.button>
-          </a>-->
-        </:actions>
-      </.header>
-      <div class="pb-8 pr-4">
-        <.list>
-          <:item title="Notes">
-            <.print_with_linebreaks text={@case.notes} />
-          </:item>
-          <:item title="Created at"><%= @case.created_at %></:item>
-          <:item title="Status"><%= @case.status %></:item>
-          <:item title="Occured at"><%= @case.occurred_at %></:item>
-        </.list>
-        <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Departure</.h1>
-        <.list>
-          <:item :if={!@case.departure_id} title="Departure region">
-            <%= @case.departure_region %>
-          </:item>
+<div class="flex gap-4 h-full overflow-hidden">
+  <div class="w-1/2 overflow-y-auto pr-4" id="left-column">
+    <div class="left-column-content">
+      <div class="flex flex-col">
+        <.header class="mb-4">
+          {@case.name}
+          <:actions>
+            <.link
+              :if={@current_user.role != :readonly}
+              patch={~p"/cases/#{@case}/show/edit"}
+              phx-click={JS.push_focus()}
+            >
+              <.button>Edit case</.button>
+            </.link>
+            <a class="mx-1" href={get_mailto_link(@case)}>
+              <.button>Create email</.button>
+            </a>
+          </:actions>
+        </.header>
+        <div class="pb-8 pr-4 [&_a]:text-indigo-600">
+          <.list>
+            <:item title="Notes">
+              <.markdown text={@case.notes} />
+            </:item>
+            <:item title="Created at">{@case.created_at}</:item>
+            <:item title="Status">{@case.status}</:item>
+            <:item title="Occured at">{@case.occurred_at}</:item>
+          </.list>
+          <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Departure</.h1>
+          <.list>
+            <:item :if={!@case.departure_id} title="Departure country">
+              {@case.departure_country}
+            </:item>
 
-          <:item title="Place of departure">
-            <%= (@case.departure_place && @case.departure_place.name) || @case.place_of_departure %>
-          </:item>
-          <:item title="Time of departure"><%= @case.departed_at %></:item>
-          <:item title="SAR Zone"><%= @case.sar_zone %></:item>
-        </.list>
-        <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Involved parties</.h1>
-        <.list>
-          <:item title="Phone number"><%= @case.phone_number %></:item>
-          <:item title="Alarmphone contact"><%= @case.alarmphone_contact %></:item>
-          <:item title="Confirmation by"><%= @case.confirmation_by %></:item>
-          <:item title="Actors involved">
-            <%= Enum.map_join(@case.actors_other, ", ", & &1.name) %>
-          </:item>
-          <:item title="Authorities alerted">
-            <%= Enum.map_join(@case.actors_authorities, ", ", & &1.name) %>
-          </:item>
-          <:item title="Details of contact w/ authorities">
-            <%= @case.authorities_details %>
-          </:item>
-          <:item title="Alerted by">
-            <%= Enum.map_join(@case.actors_alerted, ", ", & &1.name) %>
-          </:item>
-          <:item title="Alerted at"><%= @case.alerted_at %></:item>
-        </.list>
-        <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">The boat</.h1>
-        <.list>
-          <:item title="Boat type"><%= @case.boat_type %></:item>
-          <:item title="Boat notes"><%= @case.boat_notes %></:item>
-          <:item title="Boat color"><%= @case.boat_color %></:item>
-          <:item title="Boat engine failed"><%= @case.boat_engine_failure %></:item>
-          <:item title="Boat number of engines"><%= @case.boat_number_of_engines %></:item>
-        </.list>
-        <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">People on Board</.h1>
-        <.list>
-          <:item title="Total"><%= @case.pob_total %></:item>
-          <:item title="Men"><%= @case.pob_men %></:item>
-          <:item title="Women"><%= @case.pob_women %></:item>
-          <:item title="Minors"><%= @case.pob_minors %></:item>
-          <:item title="Gender ambiguous"><%= @case.pob_gender_ambiguous %></:item>
-          <:item title="Medical cases"><%= @case.pob_medical_cases %></:item>
-          <:item title="People dead"><%= @case.people_dead %></:item>
-          <:item title="People missing"><%= @case.people_missing %></:item>
-          <:item title="Per nationality">
-            <%= if !Enum.empty?(@case.nationalities) do %>
-              <.nationalities_summary nationalities={@case.nationalities} />
-            <% else %>
-              <%= @case.pob_per_nationality %>
+            <:item title="Place of departure">
+              {@case.departure_place &&
+                "#{@case.departure_place.name}, #{@case.departure_place.country}"}
+            </:item>
+            <:item title="Time of departure">{@case.departed_at}</:item>
+            <:item title="SAR Zone">
+              {(@case.departure_place && @case.departure_place.sar_zone) || @case.sar_zone}
+            </:item>
+          </.list>
+          <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Involved parties</.h1>
+          <.list>
+            <:item title="Phone number">{@case.phone_number}</:item>
+            <:item title="Actors involved">
+              {Enum.map_join(@case.actors_other, ", ", & &1.name)}
+            </:item>
+            <:item title="Authorities alerted">
+              {Enum.map_join(@case.actors_authorities, ", ", & &1.name)}
+            </:item>
+            <:item title="Details of contact w/ authorities">
+              {@case.authorities_details}
+            </:item>
+            <:item title="Alerted by">
+              {Enum.map_join(@case.actors_alerted, ", ", & &1.name)}
+            </:item>
+            <:item title="Alerted at">{@case.alerted_at}</:item>
+          </.list>
+          <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">The boat</.h1>
+          <.list>
+            <:item title="Boat type">{@case.boat_type}</:item>
+            <:item title="Boat notes">{@case.boat_notes}</:item>
+            <:item title="Boat colors">
+              {if @case.boat_colors, do: Enum.join(@case.boat_colors, ", ")}
+            </:item>
+            <:item title="Boat condition">{@case.boat_condition}</:item>
+            <:item title="Total number of engines">{@case.boat_number_of_engines}</:item>
+            <:item title="Running engines">
+              {@case.boat_number_of_engines_running}
+            </:item>
+          </.list>
+          <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">People on Board</.h1>
+          <.list>
+            <:item title="Total">{@case.pob_total}</:item>
+            <:item title="Men">{@case.pob_men}</:item>
+            <:item title="Women">{@case.pob_women}</:item>
+            <:item title="Minors">{@case.pob_minors}</:item>
+            <:item title="Gender ambiguous">{@case.pob_gender_ambiguous}</:item>
+            <:item title="Medical cases">{@case.pob_medical_cases}</:item>
+            <:item title="People dead">{@case.people_dead}</:item>
+            <:item title="People missing">{@case.people_missing}</:item>
+            <:item title="Per nationality">
+              <%= if !Enum.empty?(@case.nationalities) do %>
+                <.nationalities_summary nationalities={@case.nationalities} />
+              <% end %>
+            </:item>
+          </.list>
+
+          <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Individual Passengers</.h1>
+          <%= if !Enum.empty?(@case.passengers) do %>
+            <%= for passenger <- @case.passengers do %>
+              <details>
+                <summary>{passenger.name}</summary>
+                <p>{passenger.description}</p>
+              </details>
             <% end %>
-          </:item>
-        </.list>
-
-        <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Individual Passengers</.h1>
-        <%= if !Enum.empty?(@case.passengers) do %>
-          <%= for passenger <- @case.passengers do %>
-            <details>
-              <summary><%= passenger.name %></summary>
-              <p><%= passenger.description %></p>
-            </details>
           <% end %>
-        <% end %>
 
-        <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Outcome</.h1>
-        <.list>
-          <:item title="Outcome"><%= @case.outcome %></:item>
+          <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Outcome</.h1>
+          <.list>
+            <:item title="Outcome">{@case.outcome}</:item>
 
-          <:item title="Time of arrival"><%= @case.arrived_at %></:item>
+            <:item title="Time of arrival">{@case.arrived_at}</:item>
 
-          <:item title="Place of arrival">
-            <%= (@case.arrival_place && @case.arrival_place.name) ||
-              @case.place_of_arrival %>
-          </:item>
-          <:item title="Disembarked by">
-            <%= Enum.map_join(@case.actors_disembarked, ", ", & &1.name) %>
-          </:item>
-
-          <:item title="Outcome actors">
-            <%= Enum.map_join(@case.actors_outcome, ", ", & &1.name) %>
-          </:item>
-          <:item title="Frontext involvement"><%= @case.frontext_involvement %></:item>
-          <:item title="Followup needed"><%= @case.followup_needed %></:item>
-        </.list>
-        <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Meta</.h1>
-        <.list>
-          <:item title="Imported from"><%= @case.imported_from %></:item>
-          <:item title="URLs">
-            <.print_with_linebreaks text={@case.urls} />
-          </:item>
-        </.list>
+            <:item title="Place of arrival">
+              {(@case.arrival_place && @case.arrival_place.name) ||
+                "#{@case.place_of_arrival} #{@case.arrival_country}"}
+            </:item>
+            <:item title="Disembarked by">
+              {Enum.map_join(@case.actors_disembarked, ", ", & &1.name)}
+            </:item>
+            <:item title="Outcome actors">
+              {Enum.map_join(@case.actors_outcome, ", ", & &1.name)}
+            </:item>
+            <:item title="Assisted by">
+              {Enum.map_join(@case.actors_assisted, ", ", & &1.name)}
+            </:item>
+            <:item title="Followup needed">{@case.followup_needed}</:item>
+          </.list>
+          <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">Meta</.h1>
+          <.list>
+            <:item title="Imported from">{@case.imported_from}</:item>
+            <:item title="URLs">
+              <.markdown text={@case.urls} />
+            </:item>
+            <:item title="Internal Chat URL">
+              <.markdown text={@case.internal_url} />
+            </:item>
+            <:item title="Chat Date">
+              {@case.chat_date}
+            </:item>
+          </.list>
+        </div>
       </div>
+      <.h1 class="mt-8">Associated Positions</.h1>
+      <.map case_positions={
+        [@case |> CaseManager.GeoTools.prepare_case_for_livemap()]
+        |> Enum.filter(&(&1.positions != []))
+      } />
+      <.compact_table id="assoc_positions" rows={@streams.assoc_positions}>
+        <:col :let={{_id, position}} label="Shortcode">
+          {position.short_code}
+        </:col>
+        <:col :let={{_id, position}} label="Timestamp">
+          {position.timestamp}
+        </:col>
+        <:action :let={{_id, position}}>
+          <.link navigate={~p"/positions/#{position}"}>
+            Show
+          </.link>
+        </:action>
+      </.compact_table>
     </div>
   </div>
 
-  <div class="grow shrink-1 basis-1/1 sm:basis-3/12">
-    <.h1 class="mt-8">Associated Positions</.h1>
-    <.map positions={@case.positions |> CaseManager.GeoTools.positions_for_leaflet()} />
-    <.compact_table id="assoc_positions" rows={@streams.assoc_positions}>
-      <:col :let={{_id, position}} label="Shortcode">
-        <%= position.short_code %>
-      </:col>
-      <:col :let={{_id, position}} label="Timestamp">
-        <%= position.timestamp %>
-      </:col>
-      <:action :let={{_id, position}}>
-        <.link navigate={~p"/positions/#{position}"}>
-          Show
-        </.link>
-      </:action>
-    </.compact_table>
+  <button
+    phx-hook="ColumnToggle"
+    id="column-toggle"
+    class="fixed top-20 right-4 z-20 p-2 rounded-full bg-web-orange-500 dark:bg-web-orange-600 text-white hover:bg-web-orange-600 dark:hover:bg-web-orange-700 transition-all duration-300 min-w-[2.5rem] flex items-center justify-center px-4 gap-2"
+  >
+    <span class="close-text text-md font-semibold whitespace-nowrap">Close messages</span>
+    <.icon
+      name="hero-chevron-right"
+      class="h-5 w-5 toggle-icon transition-transform duration-300 block"
+    />
+    <span class="event-count hidden text-md font-semibold whitespace-nowrap"></span>
+  </button>
 
-    <.h1 class="mt-8">Associated Events</.h1>
+  <div class="w-1/2 overflow-y-auto pr-4" id="right-column">
+    <div class="flex justify-between items-center">
+      <.h1 class="">Associated Messages</.h1>
+    </div>
+
+    <div phx-update="stream" id="assoc_events">
+      <%= for {id, event} <- @streams.assoc_events do %>
+        <div id={id} phx-hook="FadeIn" class="py-3">
+          <.card id={"#{id}-card"}>
+            <:icon>
+              <.icon name={CaseManager.FetchSupervisor.get_icon_for(event.type)} class="h-4 w-4" />
+            </:icon>
+            <:title>
+              {event.title}
+            </:title>
+            <:tag>
+              <a href={~p"/events/#{event}"} class="">
+                <.tag_badge
+                  small={true}
+                  color={CaseManager.FetchSupervisor.get_color_for(event.type)}
+                >
+                  {event.type}
+                </.tag_badge>
+              </a>
+            </:tag>
+            <:timestamp>
+              <.timestamp display_time={true} timestamp={event.received_at} />
+            </:timestamp>
+            <.markdown text={event.body} />
+          </.card>
+        </div>
+      <% end %>
+    </div>
     <.live_component
       :if={@current_user.role != :readonly}
       module={CaseManagerWeb.EventLive.FormSmall}
@@ -153,35 +212,6 @@
       current_user={@current_user}
       patch={~p"/events"}
     />
-
-    <div phx-update="stream" id="assoc_events">
-      <%= for {id, event} <- @streams.assoc_events do %>
-        <div id={id} phx-click={JS.navigate(~p"/events/#{event}")} phx-hook="FadeIn" class="py-3">
-          <.card id={"#{id}-card"}>
-            <:icon>
-              <.icon name={CaseManager.FetchSupervisor.get_icon_for(event.type)} class="h-4 w-4" />
-            </:icon>
-            <:title>
-              <a href={~p"/events/#{event}"} class="">
-                <%= event.title %>
-              </a>
-            </:title>
-            <:tag>
-              <.tag_badge
-                small={true}
-                color={CaseManager.FetchSupervisor.get_color_for(event.type)}
-              >
-                <%= event.type %>
-              </.tag_badge>
-            </:tag>
-            <:timestamp>
-              <.timestamp timestamp={event.received_at} />
-            </:timestamp>
-            <%= sanitize(Earmark.as_html!(event.body), :basic_html) %>
-          </.card>
-        </div>
-      <% end %>
-    </div>
   </div>
 </div>
 <div class="shadow-lg z-10 fixed bottom-0 right-0 left-0 bg-indigo-100">

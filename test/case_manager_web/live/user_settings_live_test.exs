@@ -1,5 +1,5 @@
 defmodule CaseManagerWeb.UserLive.SettingsTest do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   alias CaseManager.Accounts
   import Phoenix.LiveViewTest

@@ -1,4 +1,5 @@
 import Config
+require Logger
 
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
@@ -20,12 +21,42 @@ if System.get_env("PHX_SERVER") do
   config :case_manager, CaseManagerWeb.Endpoint, server: true
 end
 
+if mapbox_token = System.get_env("MAP_BOX_TOKEN") do
+  config :case_manager, :map_box_token, mapbox_token
+else
+  Logger.warning("No MAP_BOX_TOKEN defined. Maps will not load")
+end
+
+# If env is prod, API needs to be explicitely enabled
+if config_env() == :prod && System.get_env("ENABLE_API") != "true" do
+  config :case_manager, :enable_api, false
+else
+  config :case_manager, :enable_api, true
+end
+
+if System.get_env("ENABLE_API_DANGEROUS_DELETE") == "true" do
+  config :case_manager, :enable_dangerous_delete, true
+end
+
 config :sentry,
   dsn: System.get_env("GITLAB_ERROR_DSN"),
   environment_name: config_env(),
   enable_source_code_context: true,
   root_source_code_paths: [File.cwd!()],
   client: CaseManager.SentryFinchHTTPClient
+
+maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
+
+if pos_database_url = System.get_env("POS_DATABASE_URL") do
+  config :case_manager, CaseManager.LivePositionsRepo,
+    url: pos_database_url,
+    pool_size: 3,
+    socket_options: maybe_ipv6,
+    ssl: [verify: :verify_none],
+    types: CaseManager.PostgresTypes
+else
+  Logger.warning("POS_DATABASE_URL not set. You will not see asset positions on the map")
+end
 
 if config_env() == :prod do
   database_url =
@@ -35,13 +66,11 @@ if config_env() == :prod do
       For example: ecto://USER:PASS@HOST/DATABASE
       """
 
-  maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
-
   config :case_manager, CaseManager.Repo,
-    # ssl: true,
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     socket_options: maybe_ipv6,
+    ssl: [verify: :verify_none],
     types: CaseManager.PostgresTypes
 
   # The secret key base is used to sign/encrypt cookies and other secrets.
@@ -72,6 +101,13 @@ if config_env() == :prod do
       port: port
     ],
     secret_key_base: secret_key_base
+
+  config :instructor,
+    adapter: Instructor.Adapters.Ollama,
+    ollama: [
+      # (Optional) defaults to localhost:11434
+      api_url: "http://localhost:11434"
+    ]
 
   # ## SSL Support
   #

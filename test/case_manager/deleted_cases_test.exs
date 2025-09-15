@@ -1,5 +1,5 @@
 defmodule CaseManager.DeletedCasesTest do
-  use CaseManager.DataCase
+  use CaseManager.DataCase, async: true
 
   alias CaseManager.DeletedCases
 

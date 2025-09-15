@@ -32,6 +32,9 @@ events-*.tar
 /priv/static/*.svg
 /priv/static/*.ico
 !/priv/static/favicon.svg
+/priv/cache/**
+/priv/static/uploads/**
+
 
 # Ignore digested assets cache.
 /priv/static/cache_manifest.json
@@ -40,9 +43,16 @@ events-*.tar
 npm-debug.log
 /assets/node_modules/
 
-config/workers.exs
+config/dynamic/runtime.exs
 .elixir_ls
+.elixir-tools
 
 # Environment variables
 .env
+.env-script
 127.0.0.1:9050
+
+.DS_Store
+.aider*
+.vscode/settings.json
+.lexical/*

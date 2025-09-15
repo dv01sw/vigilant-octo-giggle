@@ -11,14 +11,14 @@ defmodule CaseManagerWeb.CaseLive.Show do
       CaseManager.Cases.subscribe()
     end
 
-    {:ok, socket, layout: {CaseManagerWeb.Layouts, :autocolumn}}
+    {:ok, socket, layout: {CaseManagerWeb.Layouts, :column}}
   end
 
   @impl true
   def handle_params(%{"id" => id}, _, socket) do
     case = Cases.get_case!(id)
-    events = case.events |> Enum.sort_by(& &1.received_at) |> Enum.reverse()
-    positions = case.positions |> Enum.sort_by(& &1.timestamp)
+    events = case.events |> Enum.sort_by(& &1.received_at, DateTime)
+    positions = case.positions |> Enum.sort_by(& &1.timestamp, DateTime)
 
     {:noreply,
      socket
@@ -87,8 +87,20 @@ defmodule CaseManagerWeb.CaseLive.Show do
   defp page_title(:show), do: "Show Case"
 
   # Get a mailto link with the body using fill_template_with_case()
-  # defp get_mailto_link(case) do
-  #   "mailto: ?subject=#{URI.encode("Distress Case #{case.name} in SRR")}
-  #   &body=#{URI.encode(Cases.fill_template_with_case(case))}"
-  # end
+  defp get_mailto_link(case) do
+    "mailto: ?subject=#{URI.encode("Distress Case #{case.name} in SRR")}
+    &body=#{URI.encode(Cases.fill_template_with_case(case))}"
+  end
+
+  # Add handler for keyboard shortcuts
+  @impl true
+  def handle_event("key", %{"key" => "e"}, socket) do
+    if socket.assigns.current_user.role != :readonly do
+      {:noreply, push_navigate(socket, to: ~p"/cases/#{socket.assigns.case}/show/edit")}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("key", _key, socket), do: {:noreply, socket}
 end

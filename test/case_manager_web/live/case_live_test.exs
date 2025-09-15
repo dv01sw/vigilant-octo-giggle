@@ -1,5 +1,6 @@
 defmodule CaseManagerWeb.CaseLiveTest do
-  use CaseManagerWeb.ConnCase
+  # Async false because the PubSub test fails otherwise
+  use CaseManagerWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
   import CaseManager.CasesFixtures
@@ -10,15 +11,13 @@ defmodule CaseManagerWeb.CaseLiveTest do
     notes: "some notes",
     status: :open,
     occurred_at: ~U[2024-03-07 08:58:00Z],
-    departure_region: "Libya",
+    departure_country: "Libya",
     departed_at: ~U[2024-03-07 08:58:00Z],
     sar_zone: :sar1,
     phone_number: "some phone_number",
     authorities_details: "some authorities_details",
     boat_type: :rubber,
     boat_notes: "some boat_notes",
-    boat_color: :red,
-    boat_engine_failure: "yes",
     boat_number_of_engines: 42,
     pob_total: 42,
     pob_men: 42,
@@ -38,15 +37,13 @@ defmodule CaseManagerWeb.CaseLiveTest do
     notes: "some updated notes",
     status: :ready_for_documentation,
     occurred_at: ~U[2024-03-08 08:58:00Z],
-    departure_region: "Syria",
+    departure_country: "Syria",
     departed_at: ~U[2024-03-08 08:58:00Z],
     sar_zone: :sar2,
     phone_number: "some updated phone_number",
     authorities_details: "some updated authorities_details",
     boat_type: :wood,
     boat_notes: "some updated boat_notes",
-    boat_color: :green,
-    boat_engine_failure: "no",
     boat_number_of_engines: 43,
     pob_total: 43,
     pob_men: 43,

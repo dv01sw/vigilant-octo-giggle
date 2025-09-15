@@ -10,17 +10,19 @@ defmodule CaseManagerWeb.CaseLive.Edit do
       CaseManager.Cases.subscribe()
     end
 
-    {:ok, socket, layout: {CaseManagerWeb.Layouts, :autocolumn}}
+    {:ok, socket, layout: {CaseManagerWeb.Layouts, :column}}
   end
 
   @impl true
   def handle_params(%{"id" => id}, _, socket) do
     case = Cases.get_case!(id)
+    events = case.events |> Enum.sort_by(& &1.received_at, DateTime)
 
     {:noreply,
      socket
      |> assign(:page_title, page_title(socket.assigns.live_action))
-     |> assign(:case, case)}
+     |> assign(:case, case)
+     |> stream(:assoc_events, events)}
   end
 
   @impl true

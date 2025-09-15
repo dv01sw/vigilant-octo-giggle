@@ -1,5 +1,5 @@
 <.header>
-  Listing Actors
+  Actors
   <:actions>
     <.link patch={~p"/actors/new"}>
       <.button>New Actor</.button>
@@ -24,9 +24,27 @@
         prompt: "Type",
         options: Ecto.Enum.values(CaseManager.Actors.Actor, :type)
       ],
-      favorite: [
-        label: "Show in Suggestions",
-        type: "checkbox"
+      mmsi: [
+        label: "MMSI",
+        op: :ilike_and,
+        type: "text",
+        rest: [
+          placeholder: gettext("MMSI")
+        ]
+      ],
+      icao: [
+        label: "ICAO",
+        op: :ilike_and,
+        type: "text",
+        rest: [
+          placeholder: gettext("ICAO")
+        ]
+      ],
+      asset_of_interest: [
+        label: "Asset of Interest",
+        type: "select",
+        prompt: "Asset of Interest",
+        options: [{"Yes", true}, {"No", false}]
       ]
     ]}
     meta={@meta}
@@ -34,7 +52,7 @@
     class="w-full mb-10"
   />
   <h2 class="text-xl font-semibold leading-8 text-zinc-800 dark:text-zinc-200 mb-8">
-    Listing <%= @meta.total_count %> Actors
+    Listing {@meta.total_count} Actors
   </h2>
 <% end %>
 
@@ -43,9 +61,14 @@
   rows={@streams.actors}
   row_click={fn {_id, actor} -> JS.navigate(~p"/actors/#{actor}") end}
 >
-  <:col :let={{_id, actor}} label="Name"><%= actor.name %></:col>
-  <:col :let={{_id, actor}} label="Description"><%= actor.description %></:col>
-  <:col :let={{_id, actor}} label="Type"><%= actor.type %></:col>
+  <:col :let={{_id, actor}} label="Name">
+    <.link patch={~p"/actors/#{actor}"}>{actor.name}</.link>
+  </:col>
+  <:col :let={{_id, actor}} label="Description">{actor.description}</:col>
+  <:col :let={{_id, actor}} label="Type">{actor.type}</:col>
+  <:col :let={{_id, actor}} label="MMSI">{actor.mmsi}</:col>
+  <:col :let={{_id, actor}} label="ICAO">{actor.icao}</:col>
+  <:col :let={{_id, actor}} label="Asset of interest">{actor.asset_of_interest}</:col>
   <:action :let={{_id, actor}}>
     <div class="sr-only">
       <.link navigate={~p"/actors/#{actor}"}>Show</.link>
@@ -62,11 +85,17 @@
   </:action>
 </.table>
 
+<.pagination :if={@live_action in [:index]} meta={@meta} path={~p"/actors"} />
+
 <.modal
   :if={@live_action in [:new, :edit]}
   id="actor-modal"
   show
-  on_cancel={JS.patch(~p"/actors")}
+  on_cancel={
+    if assigns[:meta],
+      do: JS.patch(~p"/actors?page=#{@meta.current_page}"),
+      else: JS.patch(~p"/actors")
+  }
 >
   <.live_component
     module={CaseManagerWeb.ActorLive.FormComponent}

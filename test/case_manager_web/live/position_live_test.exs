@@ -1,10 +1,10 @@
 defmodule CaseManagerWeb.PositionLiveTest do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
   import CaseManager.PositionsFixtures
-
   import CaseManagerWeb.LoginUtils
+  import CaseManager.CasesFixtures
 
   @create_attrs %{
     timestamp: "2024-07-04T16:34:00Z",
@@ -37,7 +37,7 @@ defmodule CaseManagerWeb.PositionLiveTest do
   }
 
   defp create_position(_) do
-    position = position_fixture()
+    position = position_fixture(%{case_id: case_fixture().id})
     %{position: position}
   end
 
@@ -92,8 +92,10 @@ defmodule CaseManagerWeb.PositionLiveTest do
              |> form("#position-form", position: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
 
+      attrs = @create_attrs |> Map.put(:case_id, case_fixture().id)
+
       assert index_live
-             |> form("#position-form", position: @create_attrs)
+             |> form("#position-form", position: attrs)
              |> render_submit()
 
       assert_patch(index_live, ~p"/positions")

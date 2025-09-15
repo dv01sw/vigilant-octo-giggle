@@ -5,7 +5,6 @@ defmodule CaseManagerWeb.CaseLive.Index do
 
   alias CaseManager.Cases
   alias CaseManager.Cases.Case
-  import CaseManagerWeb.LiveUtils
 
   @impl true
   def mount(_params, _session, socket) do
@@ -31,6 +30,8 @@ defmodule CaseManagerWeb.CaseLive.Index do
   end
 
   defp apply_action(socket, :index, params) do
+    params = convert_date_filters(params)
+
     case Cases.list_cases(params) do
       {:ok, {cases, meta}} ->
         grouped_cases =
@@ -75,6 +76,34 @@ defmodule CaseManagerWeb.CaseLive.Index do
 
   defp key_to_string(date) do
     Date.to_string(date)
+  end
+
+  defp convert_date_filters(params) do
+    case get_in(params, ["filters"]) do
+      nil -> params
+      filters -> Map.put(params, "filters", process_filters(filters))
+    end
+  end
+
+  defp process_filters(filters) do
+    Enum.map(filters, &process_filter/1)
+    |> Enum.into(%{})
+  end
+
+  defp process_filter({key, filter}) do
+    if filter["field"] == "occurred_at" && filter["value"] != "" do
+      {key, Map.put(filter, "value", filter["value"] <> get_time_for_op(filter["op"]))}
+    else
+      {key, filter}
+    end
+  end
+
+  defp get_time_for_op(op) do
+    case op do
+      ">=" -> "T00:00:00"
+      "<=" -> "T23:59:59"
+      _ -> ""
+    end
   end
 
   @impl true
@@ -124,46 +153,7 @@ defmodule CaseManagerWeb.CaseLive.Index do
     end
   end
 
-  defp get_color_for_year_tag(case) do
-    year = Cases.get_year(case)
-
-    if year do
-      if year == Date.utc_today().year do
-        :emerald
-      else
-        :gray
-      end
-    end
-  end
-
-  defp get_color_for_status(status) do
-    case status do
-      :open -> :emerald
-      :closed -> :gray
-      :ready_for_documentation -> :blue
-      _ -> :blue
-    end
-  end
-
   defp escape_id(id) do
     String.replace(id, "/", "")
-  end
-
-  attr :status, :atom, required: true
-  attr :class, :string, default: ""
-
-  def status_icon(%{status: status} = assigns) do
-    classes =
-      case status do
-        :open -> "hero-inbox-solid text-"
-        :closed -> "hero-lock-closed text-"
-        :ready_for_documentation -> "hero-clipboard-document-list text-0"
-        _ -> "hero-question-mark-circle text-"
-      end
-
-    classes = classes <> Atom.to_string(get_color_for_status(status)) <> "-500"
-
-    assigns = assign(assigns, :icon_name, classes)
-    ~H"<span class={[@icon_name, @class]} />"
   end
 end

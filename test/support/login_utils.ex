@@ -1,8 +1,9 @@
 defmodule(CaseManagerWeb.LoginUtils) do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   alias CaseManagerWeb.UserLive.Auth
   import CaseManager.AccountsFixtures
+  alias CaseManager.Accounts
 
   @remember_me_cookie "_events_web_user_remember_me"
 
@@ -32,6 +33,13 @@ defmodule(CaseManagerWeb.LoginUtils) do
     %{value: signed_token} = logged_in_conn.resp_cookies[@remember_me_cookie]
     conn = conn |> put_req_cookie(@remember_me_cookie, signed_token)
 
+    %{user: user, conn: conn}
+  end
+
+  def api_login(%{conn: conn}) do
+    user = user_fixture(%{role: :user})
+    token = Accounts.create_user_api_token(user)
+    conn = conn |> put_req_header("authorization", "Bearer #{token}")
     %{user: user, conn: conn}
   end
 end

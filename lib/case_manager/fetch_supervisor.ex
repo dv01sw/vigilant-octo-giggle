@@ -22,11 +22,11 @@ defmodule CaseManager.FetchSupervisor do
 
           Supervisor.child_spec({worker_module, worker_opts},
             id: worker_opts[:name],
-            restart: :transient
+            restart: :permanent
           )
         end)
 
-      # Create a map of types and icons. Example %{imap: "imap_icon.png", slack: "slack.png"}
+      # Create a map of types and icons. Example %{imap: "imap_icon.png", other: "other.png"}
       type_registry =
         Enum.reduce(opts, %{}, fn {worker_module, _}, acc ->
           Map.put(acc, worker_module.event_type(), {
@@ -54,7 +54,7 @@ defmodule CaseManager.FetchSupervisor do
     type_registry = Application.get_env(:case_manager, :type_registry, %{})
 
     case Map.get(type_registry, event_type) do
-      nil -> :gray
+      nil -> :red
       {_, color} -> color
     end
   end

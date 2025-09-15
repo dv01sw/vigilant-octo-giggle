@@ -1,5 +1,5 @@
 defmodule CaseManager.GeoToolsTest do
-  use ExUnit.Case
+  use ExUnit.Case, async: true
   alias CaseManager.GeoTools
 
   describe "dms_to_point/1" do
@@ -96,6 +96,11 @@ defmodule CaseManager.GeoToolsTest do
                {Decimal.new("34.233333333333334"), Decimal.new("12.966666666666667")}
              ) == "34 14 00 / 12 58 00"
     end
+
+    test "converts to compact format when compact: true" do
+      assert GeoTools.number_to_short_string({34.233333333333334, 12.966666666666667}, true) ==
+               "3414/01258"
+    end
   end
 
   describe "point_to_short_string/1" do
@@ -108,6 +113,11 @@ defmodule CaseManager.GeoToolsTest do
   describe "short_string_to_float/1" do
     test "converts short string to decimal" do
       assert GeoTools.short_string_to_float("34 14") == 34.233333333333334
+    end
+
+    test "converts 4-digit/5-digit format" do
+      assert GeoTools.short_string_to_float("01234") == 12.566666666666666
+      assert GeoTools.short_string_to_float("3512") == 35.2
     end
 
     test "handles leading zeros" do
@@ -172,6 +182,11 @@ defmodule CaseManager.GeoToolsTest do
     test "converts combined short string to decimal tuple" do
       assert GeoTools.combined_short_string_to_float("34 14 / 12 58") ==
                {34.233333333333334, 12.966666666666667}
+    end
+
+    test "converts 4-digit/5-digit format in combined string" do
+      assert GeoTools.combined_short_string_to_float("1234/01234") ==
+               {12.566666666666666, 12.566666666666666}
     end
 
     test "handles unexpected whitespaces" do
@@ -243,6 +258,52 @@ defmodule CaseManager.GeoToolsTest do
     test "handles strings with degree symbols and N/E direction indicators" do
       assert GeoTools.combined_short_string_to_float("34° 14.5' N / 12° 58.25' E") ==
                {34.24166666666667, 12.970833333333333}
+    end
+  end
+
+  describe "distance_in_km/4" do
+    test "calculates distance between two points" do
+      # Coordinates for New York and London
+      ny_lat = 40.7128
+      ny_lon = -74.0060
+      london_lat = 51.5074
+      london_lon = -0.1278
+
+      # Expected distance is approximately 5570 km
+      distance = GeoTools.distance_in_km(ny_lat, ny_lon, london_lat, london_lon)
+      assert_in_delta distance, 5570, 10
+    end
+
+    test "returns 0 for same coordinates" do
+      lat = 34.0522
+      lon = -118.2437
+      assert GeoTools.distance_in_km(lat, lon, lat, lon) == 0
+    end
+
+    test "handles negative coordinates correctly" do
+      # Sydney to Buenos Aires
+      sydney_lat = -33.8688
+      sydney_lon = 151.2093
+      buenos_aires_lat = -34.6037
+      buenos_aires_lon = -58.3816
+
+      # Expected distance is approximately 11802 km
+      distance =
+        GeoTools.distance_in_km(sydney_lat, sydney_lon, buenos_aires_lat, buenos_aires_lon)
+
+      assert_in_delta distance, 11_802, 100
+    end
+
+    test "calculates short distances accurately" do
+      # Two points in Los Angeles
+      point1_lat = 34.0522
+      point1_lon = -118.2437
+      point2_lat = 34.0532
+      point2_lon = -118.2447
+
+      # Expected distance is approximately 0.14 km
+      distance = GeoTools.distance_in_km(point1_lat, point1_lon, point2_lat, point2_lon)
+      assert_in_delta distance, 0.14, 0.01
     end
   end
 

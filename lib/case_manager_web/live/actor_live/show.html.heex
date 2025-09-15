@@ -1,18 +1,55 @@
 <.header>
-  Actor <%= @actor.name %>
+  Actor {@actor.name}
   <:actions>
     <.link patch={~p"/actors/#{@actor}/show/edit"} phx-click={JS.push_focus()}>
       <.button>Edit actor</.button>
     </.link>
+    <.link patch={~p"/actors/#{@actor}/show/merge"} phx-click={JS.push_focus()}>
+      <.button>Enter Merge tool</.button>
+    </.link>
   </:actions>
 </.header>
 
-<.list>
-  <:item title="Name"><%= @actor.name %></:item>
-  <:item title="Description"><%= @actor.description %></:item>
-  <:item title="Type"><%= @actor.type %></:item>
-  <:item title="Show in Suggestions"><%= @actor.favorite %></:item>
+<.list :if={@live_action != :merge}>
+  <:item title="Name">{@actor.name}</:item>
+  <:item title="Description">{@actor.description}</:item>
+  <:item title="Type">{@actor.type}</:item>
+  <:item title="Show in Suggestions">{@actor.favorite}</:item>
+  <:item title="Asset of interest">{@actor.asset_of_interest}</:item>
+  <:item title="MMSI">{@actor.mmsi}</:item>
+  <:item title="ICAO">{@actor.icao}</:item>
+  <:item title="Call signs">{@actor.call_signs}</:item>
+  <:item title="Alternative names">{@actor.alternative_names}</:item>
 </.list>
+<div :if={@live_action != :merge}>
+  <.h1 class="dark:text-indigo-300 text-indigo-600 pt-8">
+    Cases where {@actor.name} is involved
+  </.h1>
+  <div
+    :if={!Enum.empty?(@all_cases)}
+    class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4"
+  >
+    <%= for case <- @all_cases do %>
+      <.live_component
+        module={CaseManagerWeb.CaseLive.CaseCardComponent}
+        id={escape_id("cases-#{case.id}")}
+        case={case}
+        current_user={@current_user}
+      />
+    <% end %>
+  </div>
+</div>
+
+<div :if={Enum.empty?(@all_cases)} class="text-gray-500 italic">
+  No cases associated with this actor
+</div>
+
+<.live_component
+  :if={@live_action == :merge}
+  module={CaseManagerWeb.ActorLive.MergeComponent}
+  id={@merge_component_id}
+  actor={@actor}
+/>
 
 <.back navigate={~p"/actors"}>Back to actors</.back>
 

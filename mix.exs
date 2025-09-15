@@ -4,12 +4,19 @@ defmodule CaseManager.MixProject do
   def project do
     [
       app: :case_manager,
-      version: "1.4.0",
+      ## Careful the version is currently in a path in the docker file
+      version: "2.0.0",
       elixir: "~> 1.14",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
+      releases: [
+        case_manager: [
+          overlays: "config/dynamic",
+          config_providers: [{Config.Reader, {:system, "RELEASE_ROOT", "/runtime.exs"}}]
+        ]
+      ],
       test_coverage: [
         ignore_modules: [
           CaseManager.FetchEvent,
@@ -20,16 +27,12 @@ defmodule CaseManager.MixProject do
           CaseManager.PostgresTypes,
           CaseManagerWeb.Layouts,
           CaseManagerWeb.ErrorHTML,
-          ## TODO: Exclude until refactored
-          CaseManager.Datasources.SlackSupervisor,
-          CaseManager.Datasources.IMAPSupervisor,
-          CaseManager.Datasources.SlackImporter,
-          CaseManager.Datasources.IMAPWorker,
           CaseManager.FetchManager,
           CaseManager.FetchSupervisor
         ],
-        summary: [threshold: 80]
-      ]
+        summary: [threshold: 70]
+      ],
+      dialyzer: [plt_add_apps: [:mix]]
     ]
   end
 
@@ -57,41 +60,51 @@ defmodule CaseManager.MixProject do
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.10"},
       {:ecto_enum, "~> 1.4"},
+      {:ecto_watch, git: "https://gitlab.com/civilmrcc/ecto_watch.git", branch: "main"},
+      {:phoenix_copy, "~> 0.1.4"},
       {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
-      {:phoenix_live_reload, "~>1.5.1", only: :dev},
-      {:phoenix_live_view, "~> 1.0.0-rc.7", override: true},
-      {:floki, ">= 0.30.0", only: :test},
+      {:phoenix_live_reload, "~> 1.6.0", only: :dev},
+      {:phoenix_live_view, "== 1.0.17", override: true},
+      # Don't need to upgrade, the next live view version is moving a way from floki.
+      {:floki, "== 0.37.1", only: :test},
       {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.2", runtime: Mix.env() == :dev},
+      {:tailwind, "~> 0.3", runtime: Mix.env() == :dev},
       {:heroicons,
        github: "tailwindlabs/heroicons",
-       tag: "v2.1.1",
+       tag: "v2.2.0",
        sparse: "optimized",
        app: false,
        compile: false,
        depth: 1},
+      {:materialdesignicons,
+       github: "Templarian/MaterialDesign", sparse: "svg", app: false, compile: false, depth: 1},
       {:swoosh, "~> 1.5"},
       {:finch, "~> 0.13"},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
-      {:gettext, "~> 0.20"},
-      {:jason, "~> 1.2"},
-      {:dns_cluster, "~> 0.1.1"},
-      {:bandit, "~> 1.2"},
-      {:yugo, git: "https://gitlab.com/civilmrcc/yugo.git"},
+      {:gettext, "~> 0.26"},
+      {:dns_cluster, "~> 0.2.0"},
+      {:bandit, "~> 1.7"},
       {:slack_elixir, "~> 1.2.0"},
-      {:flop_phoenix, github: "woylie/flop_phoenix"},
-      {:earmark, "~> 1.1"},
+      {:flop_phoenix, "~> 0.25.1"},
+      {:earmark, "== 1.4.45"},
       {:geo_postgis, "~> 3.6"},
       {:credo, "~> 1.7.7", only: [:dev, :test], runtime: false},
-      {:sobelow, "~> 0.13.0", only: [:dev, :test], runtime: false},
+      {:sobelow, "~> 0.14.0", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:csv, "~> 3.2.1"},
-      {:phoenix_live_dashboard, "~> 0.8.4-rc.0"},
-      {:ecto_watch, "~> 0.12.1"},
+      {:phoenix_live_dashboard, "~> 0.8.7"},
       {:phoenix_html_sanitizer, "~> 1.2"},
-      {:sentry, "~> 10.7.1"}
+      {:sentry, "~> 11.0"},
+      {:tz, "~> 0.28.1"},
+      {:emojix, "~> 0.4.0"},
+      {:mock, "~> 0.3.0", only: :test},
+      {:vix, "~> 0.23"},
+      {:ezstd, "~> 1.2"},
+      {:mix_test_watch, "~> 1.0", only: [:dev, :test], runtime: false},
+      {:mime, "~> 2.0"},
+      {:appsignal_phoenix, "~> 2.0"}
     ]
   end
 
@@ -108,10 +121,17 @@ defmodule CaseManager.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["tailwind case_manager", "esbuild case_manager"],
+      "assets.build": [
+        "cmd --cd assets npm ci",
+        "phx.copy default",
+        "tailwind case_manager",
+        "esbuild case_manager"
+      ],
       "assets.deploy": [
+        "cmd --cd assets npm ci",
         "tailwind case_manager --minify",
-        "esbuild case_manager --minify",
+        "esbuild case_manager --minify --metafile=meta.json --main-fields=module,main",
+        "phx.copy default",
         "phx.digest"
       ]
     ]

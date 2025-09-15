@@ -35,6 +35,23 @@ defmodule CaseManager.Events do
   end
 
   @doc """
+  Returns the list of events for a case.
+
+  ## Examples
+  iex> list_events_for_case(1)
+  [%Event{}, ...]
+  """
+  def list_events_for_case(case_id) do
+    Repo.all(
+      from e in Event,
+        join: c in assoc(e, :cases),
+        where: c.id == ^case_id,
+        order_by: [desc: e.received_at],
+        preload: [:cases]
+    )
+  end
+
+  @doc """
   Gets a single event.
 
   Raises `Ecto.NoResultsError` if the Event does not exist.

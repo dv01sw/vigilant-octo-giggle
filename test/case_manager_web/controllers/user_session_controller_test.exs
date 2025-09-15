@@ -1,5 +1,5 @@
 defmodule CaseManagerWeb.UserLive.SessionControllerTest do
-  use CaseManagerWeb.ConnCase
+  use CaseManagerWeb.ConnCase, async: true
 
   import CaseManager.AccountsFixtures
 
@@ -15,10 +15,20 @@ defmodule CaseManagerWeb.UserLive.SessionControllerTest do
         })
 
       assert get_session(conn, :user_token)
+      # First redirect is to "/"
       assert redirected_to(conn) == ~p"/"
 
-      # Now do a logged in request and assert on the menu
+      # Follow the redirect to the final destination
+      conn = recycle(conn)
       conn = get(conn, ~p"/")
+
+      # Check final redirect based on role
+      expected_path = if user.role == :map_only, do: ~p"/live-map", else: ~p"/cases"
+      assert redirected_to(conn) == expected_path
+
+      # Now do a logged in request and assert on the menu
+      conn = recycle(conn)
+      conn = get(conn, expected_path)
       response = html_response(conn, 200)
       assert response =~ user.name
       assert response =~ ~p"/users/settings"

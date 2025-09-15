@@ -19,5 +19,6 @@ defmodule CaseManager.CaseNationalities.CaseNationality do
     |> cast(attrs, [:country, :count, :case_id])
     |> validate_required([:country])
     |> validate_exclusion(:country, ["unknown", :unknown], message: "Country cannot be 'unknown'")
+    |> unique_constraint([:country, :case_id], name: "case_nationalities_pkey")
   end
 end

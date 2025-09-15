@@ -1,5 +1,5 @@
 defmodule CaseManager.PlacesTest do
-  use CaseManager.DataCase
+  use CaseManager.DataCase, async: true
 
   alias CaseManager.Places
 

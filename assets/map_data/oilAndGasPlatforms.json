@@ -1,0 +1,362 @@
+{
+  "type": "FeatureCollection",
+  "name": "Oil and Gas Rigs",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Al Jurf",
+        "description": "- Oil field platform\\n- Located in Libyan waters \\n- Operated by TotalEnergies, Wintershall Dea, and the National Oil Corporation"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.058333, 33.8616]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "ALNG GBS Platform",
+        "description": "- Liquefied Natural Gas Offshore Depot\\n- Owned and operated by Edison, ExxonMobil and Qatar Gas\\n- In Sovereign Italian Waters"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.58514673254869, 45.0898394578396]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Annamarie Gas Field",
+        "description": "- Italian Waters\\n- Garibaldi K Platform\\n- Operated by ENI Group"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.60059656183383, 44.40892358657608]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Aquila Oil Field",
+        "description": "- Owned by:ENI Group\\n- Italian Waters\\n- served by 1 FPSO named 'Frenze'"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [18.46419353533132, 40.57353258629144]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Ashtart Terminal",
+        "description": "- Located in Tunisian Sovereign waters\\n- Consists of 2 unmanned platforms and one FPSO\\n- Crude oil only\\n- Operated by Serinus Energy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [11.40166, 34.2883]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Bouri - DP3",
+        "description": "- Offshore drilling platform\\n- Located in the El Bouri field\\n- Libyan waters"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.605, 33.8916]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Bouri - DP4",
+        "description": "- Offshore complex located in the El Bouri field\\n- Located in Sovereign Libyan waters\\n- Consists of 2 stationary platforms and one FPSO (Floating Production Storage and Offloading)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.68, 33.9216]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Castor UGS",
+        "description": "- Owned and operated by EuroGas, Enagas and Castor Ltd Partnership\\n- Underground gas storage field\\n- Spanish Flag, Spanish Sovereign waters"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [0.721610840020013, 40.35949382266832]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Ceyhan Terminal",
+        "description": "- Turkish Port for Iraqi Oil Exports"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [35.93588888888888, 36.85900833333334]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Didon Field",
+        "description": "- Operated by PA Resources\\n- Consists of 1 platform and 1 FSO\\n- Tunisian Sovereign waters"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [11.89, 33.801666]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "ENSCO 5006",
+        "description": "- Operated by Noble Energy\\n- In Israeli waters\\n- Flying Vanuatu flag"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [33.74038923824227, 32.12139972890197]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "El Qaher II",
+        "description": "- Egyptian waters\\n- Operated by Petrobel\\n- Flying Panamanian flag"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [32.48275966162467, 31.78464261794336]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "El Qaher I",
+        "description": "- Egyptian waters\\n- Operated by Petrobel\\n- Flying Panamanian flag"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [32.09798402781205, 31.84789762179862]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Farwah FPSO",
+        "description": "- Floating Production Storage and Offloading vessel\\n- Located in Libyan waters\\n- Oil production facility"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.03, 33.84666]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Gaza Marine FSO",
+        "description": "- Floating Storage and Offloading vessel\\n- Located in Libyan waters\\n- Gas field facility"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.67333, 33.9]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "GFS Constellation II",
+        "description": "- Egyptian Waters\\n- Operated by Pharaonic Petroleum\\n- Flying Vanuatu Flag"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [31.90050473772091, 31.89979118229264]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Guendalina Gas Field",
+        "description": "- Rig located in the Guendalina Gas Field\\n- 16 kilometers offshore of Ravenna, Italian Waters\\n- Operated by Eni (Italian owned)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.39944665759201, 44.38407609962761]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Hasdrubal Gas Field",
+        "description": "- Gas Field\\n- Operated by BG Resouces (Tunisian Company)\\n- Unmanned Platform\\n- Tunisian Waters"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [11.6116, 34.15]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Ivana/Ika Gas Field",
+        "description": "- Ivana A Platform Gas platform\\n- Croatian Territory\\n- Operated by: INA Croatia"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [13.40625398625417, 44.59132334389883]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Miskar Gas Field",
+        "description": "- Operated by BG Group\\n- Tunisian waters\\n- Gas field"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [11.865, 34.3666]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Marcia Gas Field",
+        "description": "- Operated by: ENI Group\\n- Italian Waters\\n- Barbara T2 Platform"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [14.10428726835498, 43.88822092599202]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Prezioso Field",
+        "description": "- Oil Field\\n- Italian territory\\n- Operated by ENI Group"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [14.021175, 36.98738888888889]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Oudina Field",
+        "description": "- Operated by Lundin Resources\\n- Tunisian waters\\n- Crude oil\\n- FPSO"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [11.74916500800593, 36.13992303324957]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Tazerka Field",
+        "description": "- Tunisian waters\\n- FPS (Floating Production System)\\n- Crude Oil production\\n- Operated by BG Resources"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [11.727475, 36.41218888888889]
+      }
+    },
+
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Perro Negro 8 Platform",
+        "description": "- Operated by Eni-Saipem\\n- Located in Italian Waters\\n- Flying Bahamas Registration Flag"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [13.04239166666667, 44.10454444444444]
+      }
+    },
+
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Sabratah",
+        "description": "- Oil and gas platform\\n- Located in Libyan waters\\n- Offshore production facility"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.681666, 33.7516]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Sedco Express Platform",
+        "description": "- Operated by Noble Energy\\n- Located in Israeli waters\\n- Leviathan Gas Field\\n- Flying Liberian Flag"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [34.01493814565481, 32.95363087957656]
+      }
+    },
+
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Scarabeo 4",
+        "description": "- In Egyptian waters\\n- Flying Portuguese flag\\n- Operated by IEOC"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [31.99348727323708, 31.80814693889618]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Vali",
+        "description": "- Oil and gas platform\\n- Located in Libyan waters\\n- Offshore production facility"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.385, 33.50666]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Vega Terminal",
+        "description": "- Italian Waters\\n- Operated by Edison Group (Italian)\\n- Oil and Gas Offloading and loading"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [14.62543055555556, 36.54773]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "KS MEDSTAR 1",
+        "description": "- Flying Liberian Flag\\n- Operated by Petrobel\\n- Egyptian Waters"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [31.97511429109259, 31.84721459479948]
+      }
+    },
+
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Maersk Discoverer",
+        "description": "- In Egyptian Waters\\n- Flying Singapore flag\\n- Operated by BP Resources"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [30.28589557206409, 31.63300471334165]
+      }
+    }
+  ]
+}

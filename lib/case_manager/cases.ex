@@ -4,7 +4,6 @@ defmodule CaseManager.Cases do
   """
 
   import Ecto.Query, warn: false
-  alias CaseManager.ImportedCases.ImportedCase
   alias CaseManager.Repo
 
   alias CaseManager.Cases.Case
@@ -26,7 +25,7 @@ defmodule CaseManager.Cases do
   end
 
   @doc """
-  Returns the list of cases using Flop
+  Returns the list of cases using Flop or list cases of recent X days, depending on argument
 
   ## Examples
 
@@ -34,8 +33,38 @@ defmodule CaseManager.Cases do
       [%Case{}, ...]
 
   """
+  def list_cases(max_age_days) when is_integer(max_age_days) do
+    cutoff = DateTime.add(DateTime.utc_now(), -max_age_days, :day)
+    Repo.all(from c in Case, order_by: [desc: c.created_at], where: c.created_at > ^cutoff)
+  end
+
   def list_cases(params) do
     Flop.validate_and_run(Case, params, for: Case)
+  end
+
+  @doc """
+  Returns the list of cases where either:
+  - The occurred_at timestamp is within the last 48 hours
+  - Or there is a position recorded within the last 48 hours
+
+  ## Examples
+
+      iex> list_cases_last_48h()
+      [%Case{}, ...]
+
+  """
+  def list_cases_last_48h do
+    cut_off_time = DateTime.utc_now() |> DateTime.add(-48 * 60 * 60)
+
+    Repo.all(
+      from c in Case,
+        left_join: p in assoc(c, :positions),
+        where: c.occurred_at >= ^cut_off_time and c.status == :open,
+        or_where: c.updated_at >= ^cut_off_time and c.status == :open,
+        or_where: p.timestamp >= ^cut_off_time and c.status == :open,
+        order_by: [desc: c.occurred_at]
+    )
+    |> Enum.uniq()
   end
 
   @doc """
@@ -81,12 +110,12 @@ defmodule CaseManager.Cases do
     if preload, do: populate_shortcodes(case), else: case
   end
 
-  def preload_assoc(case) do
-    Repo.preload(case, Case.get_preload_keys())
+  def preload_assoc(case_or_cases) do
+    Repo.preload(case_or_cases, Case.get_preload_keys())
   end
 
-  def list_positions_for_case(case_identifier) do
-    from(p in Position, where: p.item_id == ^case_identifier)
+  def list_positions_for_case(case_id) do
+    from(p in Position, where: p.case_id == ^case_id)
     |> Repo.all()
     |> Enum.map(&add_shortcode/1)
   end
@@ -110,16 +139,50 @@ defmodule CaseManager.Cases do
   end
 
   @doc """
-  Get a case by the specified identifier.
+  Get all cases by the specified name.
 
   ## Examples
 
-      iex> get_case_by_identifier("EB123")
-      %Case{}
+      iex> get_cases_by_name("EB123")
+      [%Case{}, ...]
 
   """
-  def get_case_by_identifier(identifier) do
-    Repo.get_by(Case, name: identifier)
+  def get_cases_by_name(name) do
+    Repo.all(from c in Case, where: ilike(c.name, ^"%#{name}%"))
+  end
+
+  @doc """
+  Get a case by the specified name.
+
+  ## Examples
+
+      iex> get_case_by_name!("EB123")
+      %Case{}
+
+      iex> get_case_by_name!("EB123")
+      ** (Ecto.NoResultsError)
+  end
+  """
+  def get_case_by_name!(name) do
+    Repo.one!(from c in Case, where: c.name == ^name)
+  end
+
+  @doc """
+  Gets a case by on of its URLs or by its internal URL.
+
+  ## Examples
+
+      iex> get_case_by_url("https://example.com/thread123")
+      %Case{}
+
+      iex> get_case_by_url("nonexistent")
+      nil
+  """
+  def get_case_by_url(url) do
+    Repo.one(
+      from c in Case,
+        where: ilike(c.urls, ^"%#{url}%") or ilike(c.internal_url, ^"%#{url}%")
+    )
   end
 
   @doc """
@@ -141,14 +204,11 @@ defmodule CaseManager.Cases do
     |> broadcast(:case_created)
   end
 
-  @doc """
-  Creates a case and delete the imported case record inside a transaction.
-  """
-  def create_case_and_delete_imported(attrs, %ImportedCase{} = imported) do
-    Ecto.Multi.new()
-    |> Ecto.Multi.delete(:delete_imported_case, imported)
-    |> Ecto.Multi.insert(:insert_case, %Case{} |> Case.changeset(attrs))
-    |> Repo.transaction()
+  def api_create_case(attrs \\ %{}) do
+    %Case{}
+    |> Case.api_changeset(attrs)
+    |> Repo.insert()
+    |> broadcast(:case_created)
   end
 
   @doc """
@@ -168,6 +228,55 @@ defmodule CaseManager.Cases do
     |> Case.changeset(attrs)
     |> Repo.update()
     |> broadcast(:case_updated)
+  end
+
+  @doc """
+  API: Updates a case, but ensures that the base_updated_at field is present in the attrs and that we don't have a newer case in the db.
+  """
+  def api_update_case(%Case{} = case, attrs) do
+    case
+    |> Case.api_update_changeset(attrs)
+    |> Repo.update()
+    |> broadcast(:case_updated)
+  end
+
+  @doc """
+  Finds or creates a case based on the params and thread URL.
+
+  ## Examples
+      iex> update_or_create_case_by_url(params, "https://example.com/thread123")
+      {:ok, %{...params, case_id: "123"}}
+  """
+  def update_or_create_case_by_url(params, thread_url) do
+    # Check if we already have a case with this thread URL
+    case get_case_by_url(thread_url) do
+      nil ->
+        # Set some initial params
+        params =
+          params
+          |> Map.put(:internal_url, thread_url)
+          |> Map.put(:status, :open)
+          |> Map.put(:occurred_at, params[:occurred_at] || params[:timestamp])
+
+        case create_case(params) do
+          {:ok, case} -> {:ok, Map.put(params, :case_id, case.id)}
+          error -> error
+        end
+
+      existing_case ->
+        # Update existing case with new position
+        existing_case = preload_assoc(existing_case)
+
+        new_positions =
+          params[:positions] ++ Enum.map(existing_case.positions, &Map.from_struct/1)
+
+        insert_params = Map.put(params, :positions, new_positions)
+
+        case update_case(existing_case, insert_params) do
+          {:ok, case} -> {:ok, Map.put(params, :case_id, case.id)}
+          error -> error
+        end
+    end
   end
 
   @doc """
@@ -197,6 +306,25 @@ defmodule CaseManager.Cases do
   end
 
   @doc """
+  Deletes all cases from the database.
+  Returns {:ok, count} where count is the number of cases deleted.
+
+  ## Examples
+
+      iex> delete_all_cases()
+      {:ok, 42}
+
+  """
+  def delete_all_cases do
+    if Application.get_env(:case_manager, :enable_dangerous_delete) do
+      {count, _} = Repo.delete_all(Case)
+      {:ok, count}
+    else
+      {:error, :not_allowed}
+    end
+  end
+
+  @doc """
   Returns an `%Ecto.Changeset{}` for tracking case changes.
 
   ## Examples
@@ -209,8 +337,8 @@ defmodule CaseManager.Cases do
     Case.changeset(case, attrs)
   end
 
-  def get_pretty_identifier(case) do
-    # Remove years from identifiers
+  def get_pretty_names(case) do
+    # Remove years from names
     case.name
     |> String.replace(~r/-\d{4}/, "")
   end
@@ -229,8 +357,8 @@ defmodule CaseManager.Cases do
   end
 
   @doc """
-  Extracts the year from the case identifier.
-  Returns nil if the identifier doesn't contain a year.
+  Extracts the year from the case name.
+  Returns nil if the name doesn't contain a year.
 
   ## Example
 
@@ -268,6 +396,23 @@ defmodule CaseManager.Cases do
   end
 
   @doc """
+  Find cases containing the provided name and return the most recent one.
+
+  ## Examples
+
+      iex> find_most_recent_by_name("EB123")
+      %Case{}
+
+      iex> find_most_recent_by_name("nonexistent")
+      nil
+  """
+  def find_most_recent_by_name(name) when is_binary(name) do
+    get_cases_by_name(name)
+    |> Enum.sort_by(& &1.created_at, {:desc, DateTime})
+    |> List.first()
+  end
+
+  @doc """
   Get a formatted status string for the case.
 
   TODO: Replace with gettext
@@ -281,24 +426,9 @@ defmodule CaseManager.Cases do
     end
   end
 
-  def fill_template_with_case(case) do
-    """
-    Dear officer on duty,
-
-    Our hotline was alarmed at by a distress call from a boat at sea,
-    which we assigned the number #{case.name} at #{DateTime.to_string(case.created_at)} .
-    This is the information we have received so far:
-
-    Number of People: #{case.pob_men} Men, #{case.pob_women} Women, #{case.pob_minors} Minors.
-
-    Type of Boat: #{case.boat_type}
-    COG: !!FILL_ME!! °
-    SOG: !!FILL_ME!! kt
-    Last position: !!FILL_ME!!
-
-    Regards,
-    Air Liaison Officer Seabird 2
-    """
+  # credo:disable-for-lines:90 Credo.Check.Refactor.CyclomaticComplexity
+  def fill_template_with_case(_case) do
+    ""
   end
 
   @doc """

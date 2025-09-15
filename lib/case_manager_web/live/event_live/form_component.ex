@@ -8,7 +8,7 @@ defmodule CaseManagerWeb.EventLive.FormComponent do
     ~H"""
     <div>
       <.header>
-        <%= @title %>
+        {@title}
         <:subtitle>Use this form to manage event records in your database.</:subtitle>
       </.header>
 
@@ -23,7 +23,6 @@ defmodule CaseManagerWeb.EventLive.FormComponent do
         <.input field={@form[:received_at]} type="datetime-local" label="Zulu time received" />
         <.input field={@form[:title]} type="text" label="Title" />
         <.input field={@form[:body]} type="textarea" label="Body" />
-        <.input field={@form[:metadata]} type="textarea" label="Metadata" />
         <.input field={@form[:from]} type="text" label="From" />
 
         <.input

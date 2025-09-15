@@ -1,4 +1,6 @@
 defmodule CaseManager.Actors do
+  require Logger
+
   @moduledoc """
   The Actors context.
   """
@@ -32,6 +34,24 @@ defmodule CaseManager.Actors do
   """
   def list_actors(params) do
     Flop.validate_and_run(Actor, params, for: Actor)
+  end
+
+  @doc """
+  Gets a single actor.
+
+  Return :error if the actor does not exist
+
+  ## Examples
+
+      iex> get_actor(123)
+      {:ok, %Actor{}}
+
+      iex> get_actor(456)
+      {:error, "Actor not found"}
+
+  """
+  def get_actor(id) do
+    Repo.get(Actor, id)
   end
 
   @doc """
@@ -135,6 +155,20 @@ defmodule CaseManager.Actors do
   end
 
   @doc """
+  Return the available actor union tables
+  """
+  def available_actor_union_tables do
+    [
+      :cases_actors_alerted,
+      :cases_actors_outcome,
+      :cases_actors_other,
+      :cases_actors_authorities,
+      :cases_actors_disembarked,
+      :cases_actors_assisted
+    ]
+  end
+
+  @doc """
   Merges two actors by updating all CasesActors references to point to the new one
   and deletes the old one using Ecto.Multi.
 
@@ -148,13 +182,182 @@ defmodule CaseManager.Actors do
 
   """
   def merge_actors(%Actor{} = from, %Actor{} = into) do
-    Ecto.Multi.new()
-    |> Ecto.Multi.update_all(
-      :update_cases_actors,
-      from(ca in "cases_actors", where: ca.actor_id == ^from.id),
-      set: [actor_id: into.id]
-    )
-    |> Ecto.Multi.delete(:delete_actor, from)
+    multi = Ecto.Multi.new()
+
+    multi =
+      available_actor_union_tables()
+      |> Enum.reduce(multi, fn table, acc ->
+        Ecto.Multi.run(acc, :"update_#{table}", fn repo, _ ->
+          {:ok,
+           repo.query!("""
+             INSERT INTO #{table} (case_id, actor_id)
+             SELECT case_id, #{into.id}
+             FROM #{table}
+             WHERE actor_id = #{from.id}
+             ON CONFLICT DO NOTHING
+           """)}
+        end)
+      end)
+
+    multi
+    |> Ecto.Multi.delete(:delete_actor, from, stale_error_field: :invalid_delete)
     |> Repo.transaction()
+  end
+
+  def preload_cases(actor) do
+    actor
+    |> Repo.preload([
+      :cases_where_alerted,
+      :cases_where_outcome,
+      :cases_where_other,
+      :cases_where_authorities,
+      :cases_where_disembarked,
+      :cases_where_assisted
+    ])
+  end
+
+  def find_similar_actors do
+    # Get all actors and their names
+    actors = Repo.all(Actor)
+
+    # Compare each actor with every other actor
+    actors
+    |> Enum.flat_map(fn actor1 ->
+      actors
+      |> Enum.filter(fn actor2 ->
+        # Avoid duplicate pairs and self-comparison
+        # Jaro distance threshold
+        actor1.id < actor2.id &&
+          String.jaro_distance(actor1.name, actor2.name) > 0.9
+      end)
+      |> Enum.map(fn actor2 ->
+        %{
+          left: actor1,
+          right: actor2,
+          similarity: String.jaro_distance(actor1.name, actor2.name)
+        }
+      end)
+    end)
+    |> Enum.sort_by(& &1.similarity, :desc)
+  end
+
+  @doc """
+  Matches a single actor name with existing actors in the database using partial case-insensitive matching.
+  Returns nil if no match is found.
+
+  ## Examples
+
+      iex> match_actor_name("Actor Name")
+      %Actor{}
+
+      iex> match_actor_name("Non Existent")
+      nil
+  """
+  def match_actor_name(input_name) when is_binary(input_name) do
+    # Get all actors
+    actors =
+      from(a in Actor)
+      |> Repo.all()
+
+    if Enum.empty?(actors) do
+      nil
+    else
+      # Create map of actor names and alternative names to actor IDs
+      name_map =
+        actors
+        |> Enum.flat_map(fn actor ->
+          # Start with main name
+          main_name = [{String.downcase(actor.name), actor}]
+
+          # Add alternative names if they exist
+          alt_names = list_of_alternative_names(actor.alternative_names, actor)
+
+          main_name ++ alt_names
+        end)
+        |> Map.new()
+
+      closest_match =
+        Map.keys(name_map)
+        |> Enum.max_by(fn actor_name ->
+          String.jaro_distance(actor_name, String.downcase(input_name))
+        end)
+
+      if String.jaro_distance(closest_match, String.downcase(input_name)) > 0.85 do
+        Map.get(name_map, closest_match)
+      else
+        nil
+      end
+    end
+  end
+
+  defp list_of_alternative_names(nil, _actor), do: []
+
+  defp list_of_alternative_names(alternative_names, actor) do
+    alternative_names
+    |> String.split("\n")
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.map(fn alt_name -> {String.downcase(alt_name), actor} end)
+  end
+
+  @doc """
+  Converts comma seperated lists into Actor references
+
+  ## Examples
+
+      iex> match_actor_name("Actor Name")
+      %Actor{}
+
+      iex> match_actor_name("Non Existent")
+      nil
+  """
+  def actor_migration_changeset(changeset) do
+    changeset
+    |> migrate_actors_field(:alerted_by, :actors_alerted)
+    |> migrate_actors_field(:actors_involved, :actors_other)
+    |> migrate_actors_field(:outcome_actors, :actors_outcome)
+    |> migrate_actors_field(:authorities_alerted, :actors_authorities)
+    |> migrate_actors_field(:disembarked_by, :actors_disembarked)
+  end
+
+  def migrate_actors_field(changeset, source_field, target_field) do
+    value = Ecto.Changeset.get_field(changeset, source_field)
+
+    if value do
+      actor_names =
+        String.split(value, ~r/[,;]/)
+        |> Enum.map(&String.trim(&1))
+        |> Enum.map(&String.trim(&1, "*"))
+        |> Enum.reject(&(&1 == ""))
+
+      if length(actor_names) > 0 do
+        actors = Enum.map(actor_names, &find_or_create_actor/1)
+
+        existing_actors = Ecto.Changeset.get_field(changeset, target_field)
+
+        merged_actors =
+          (existing_actors ++ actors)
+          |> Enum.uniq_by(& &1.id)
+
+        Ecto.Changeset.put_assoc(changeset, target_field, merged_actors)
+      else
+        changeset
+      end
+    else
+      changeset
+    end
+  end
+
+  defp find_or_create_actor(name) do
+    query = from a in CaseManager.Actors.Actor, where: ilike(a.name, ^name)
+
+    case CaseManager.Repo.one(query) do
+      nil ->
+        {:ok, actor} = CaseManager.Actors.create_actor(%{name: name})
+        actor
+
+      actor ->
+        actor
+    end
   end
 end
