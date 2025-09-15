@@ -11,27 +11,29 @@ stages:
   - docker
 
 variables:
-  SECURE_LOG_LEVEL: "debug"
   IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+  IMAGE_NAME_CACHE: $CI_REGISTRY/civilmrcc/civilcasemanager/cache
+  CACHE_KEY: $CI_COMMIT_REF_SLUG-v1
 
 sast:
   stage: test
+  tags:
+    - saas-linux-large-amd64
 include:
   - template: Security/SAST.gitlab-ci.yml
-before_script:
-  - cp config/workers.exs.EMPTY config/workers.exs
 
 compile:
   stage: build
-  image: elixir:1.17
+  image: elixir:1.18-otp-27
+  tags:
+    - saas-linux-large-amd64
   # use cache to speed up subsequent builds
   cache:
-    key: ${CI_COMMIT_REF_SLUG}
+    key: ${CACHE_KEY}
     paths:
       - _build
       - deps
   script:
-    - cp config/workers.exs.EMPTY config/workers.exs
     - mix local.hex --force
     - mix local.rebar --force
     - mix deps.get
@@ -39,9 +41,11 @@ compile:
 
 unittest:
   stage: test
-  image: elixir:1.17
+  image: elixir:1.18-otp-27
+  tags:
+    - saas-linux-large-amd64
   services:
-    - name: postgis/postgis:16-3.4-alpine
+    - name: postgis/postgis:17-3.4-alpine
       alias: postgres
   variables:
     POSTGRES_DB: phx_gitlab_ci_cd_test
@@ -51,12 +55,11 @@ unittest:
     MIX_ENV: "test"
   # use cache
   cache:
-    key: ${CI_COMMIT_REF_SLUG}
+    key: ${CACHE_KEY}
     paths:
       - _build
       - deps
   script:
-    - cp config/workers.exs.EMPTY config/workers.exs
     - mix deps.get
     - mix local.hex --force
     - mix local.rebar --force
@@ -66,15 +69,16 @@ unittest:
 
 lint:
   stage: test
-  image: elixir:1.17
+  image: elixir:1.18-otp-27
+  tags:
+    - saas-linux-large-amd64
   # use cache
   cache:
-    key: ${CI_COMMIT_REF_SLUG}
+    key: ${CACHE_KEY}
     paths:
       - _build
       - deps
   script:
-    - cp config/workers.exs.EMPTY config/workers.exs
     - mix deps.get
     - mix local.hex --force
     - mix local.rebar --force
@@ -82,15 +86,16 @@ lint:
 
 static-analysis:
   stage: test
-  image: elixir:1.17
+  image: elixir:1.18-otp-27
+  tags:
+    - saas-linux-large-amd64
   # use cache
   cache:
-    key: ${CI_COMMIT_REF_SLUG}
+    key: ${CACHE_KEY}
     paths:
       - _build
       - deps
   script:
-    - cp config/workers.exs.EMPTY config/workers.exs
     - mix deps.get
     - mix local.hex --force
     - mix local.rebar --force
@@ -98,33 +103,69 @@ static-analysis:
 
 dialyzer:
   stage: test
-  image: elixir:1.17
+  image: elixir:1.18-otp-27
+  tags:
+    - saas-linux-large-amd64
   # use cache
   cache:
-    key: ${CI_COMMIT_REF_SLUG}
+    key: ${CACHE_KEY}
     paths:
       - _build
       - deps
   script:
-    - cp config/workers.exs.EMPTY config/workers.exs
     - mix deps.get
     - mix local.hex --force
     - mix local.rebar --force
     - mix dialyzer
 
- 
+js-test:
+  stage: test
+  image: node:20
+  tags:
+    - saas-linux-large-amd64
+  cache:
+    key:
+      files:
+        - assets/package.json
+    paths:
+      - assets/node_modules/
+  script:
+    - cd assets
+    - npm install
+    - npm test
+
+js-lint:
+  stage: test
+  image: node:20
+  tags:
+    - saas-linux-large-amd64
+  cache:
+    key:
+      files:
+        - assets/package.json
+    paths:
+      - assets/node_modules/
+  script:
+    - cd assets
+    - npm install
+    - npm run lint
+
 build_images:
   stage: docker
-  image: docker:20.10
-  services:
-    - name: docker:20.10-dind
-      alias: docker
+  tags:
+    - saas-linux-large-amd64
+  image:
+    name: gcr.io/kaniko-project/executor:v1.24.0-debug
+    entrypoint: [""]
   rules:
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH == "main"
   script:
-    - docker info
-    - docker build -t $IMAGE_TAG -f Dockerfile .
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker push $IMAGE_TAG
-    - docker logout $CI_REGISTRY
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination "${IMAGE_TAG}"
+      --build-arg COMMIT="${CI_COMMIT_SHORT_SHA}"
+      --cache=true
+      --cache-repo="${IMAGE_NAME_CACHE}"
+      --cache-copy-layers=true

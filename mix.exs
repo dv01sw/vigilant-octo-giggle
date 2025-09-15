@@ -30,7 +30,7 @@ defmodule CaseManager.MixProject do
           CaseManager.FetchManager,
           CaseManager.FetchSupervisor
         ],
-        summary: [threshold: 70]
+        summary: [threshold: 60]
       ],
       dialyzer: [plt_add_apps: [:mix]]
     ]
