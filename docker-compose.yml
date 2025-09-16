@@ -15,7 +15,7 @@ services:
       -c ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
 
   core:
-    image: civilcasemanager:latest
+    image: registry.gitlab.com/civilmrcc/civilcasemanager-public:main
     restart: always
     depends_on:
       - postgres-db
