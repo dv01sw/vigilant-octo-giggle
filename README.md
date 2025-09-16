@@ -95,7 +95,7 @@ To build the Docker container, make sure you have Docker installed on your syste
 
 4. Once the build is complete, you can run the container using Docker Compose:
 
-   `docker-compose up`
+   `docker compose up`
 
    This command will start both the Civil Case Manager and a PostgreSQL database.
 
