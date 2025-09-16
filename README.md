@@ -47,6 +47,41 @@ Have a look at `.env.example` for the supported config parameters. If you would 
 ### Podman/Docker
 
 The easiest way to run the Civil Case Manager is to use Podman or Docker. This will ensure that all the necessary dependencies are installed and configured correctly.
+
+#### Running Docker image from CI
+
+To easiest way to get up and running is to use the prebuild images from Gitlab:
+
+1. Clone this repo into a server
+2. Copy the environment file and modify it as needed:
+
+   `cp .env.example .env`
+
+
+3. Create a runtime.exs in the root level of the repo:
+
+```elixir
+import Config
+
+config :case_manager, :worker_configs, [
+
+  {
+    Datasources.LivePositionsSupervisor,
+    [
+      name: :LivePositionSupervisor
+    ]
+  }
+]
+```
+
+4. Optionally enable the traefik reverse proxy in the compose file. Alternative: Handle SSL termination with Nginx, Caddy etc.
+
+5. Start all services using Docker Compose:
+
+   `docker compose up`
+
+
+#### Building Docker image manually
 To build the Docker container, make sure you have Docker installed on your system:
 
 1. `cd` into the project root directory containing the Dockerfile.
