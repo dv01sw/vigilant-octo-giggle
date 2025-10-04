@@ -32,7 +32,7 @@ defmodule CaseManager.Cases.Case do
   @derive {
     Flop.Schema,
     filterable: [:status, :name, :occurred_at, :outcome, :actors_involved_generated],
-    sortable: [:name, :occurred_at],
+    sortable: [:name, :occurred_at, :chat_date],
     default_order: %{
       order_by: [:occurred_at],
       order_directions: [:desc, :asc]

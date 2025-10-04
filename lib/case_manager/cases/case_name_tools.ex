@@ -1,8 +1,7 @@
 defmodule CaseManager.Cases.CaseNameTools do
-  # TODO Make counter and year Integers instead of strings.
   defmodule CaseName do
     @moduledoc """
-    Struct representing a parsed case ID
+    Struct representing a parsed case ID. counter and year are Integers
     """
     defstruct [:classification, :counter, :suffix, :year]
   end
@@ -136,11 +135,16 @@ defmodule CaseManager.Cases.CaseNameTools do
       iex> parse_case_names("Invalid text with no case")
       []
   """
-  def parse_case_names(message, loose \\ false)
+  def parse_case_names(message, options \\ [])
 
-  def parse_case_names(nil, _loose), do: nil
+  def parse_case_names(nil, _options), do: nil
 
-  def parse_case_names(message, loose) when is_binary(message) do
+  def parse_case_names(message, options) when is_binary(message) do
+    loose = Keyword.get(options, :loose, false)
+    remove_struck_text = Keyword.get(options, :remove_struck_text, false)
+
+    message = if remove_struck_text, do: remove_struck_text(message), else: message
+
     Regex.scan(case_name_regex(loose), message)
     |> Enum.map(fn match -> handle_match(match, loose) end)
     |> Enum.reject(&is_nil/1)
@@ -185,41 +189,6 @@ defmodule CaseManager.Cases.CaseNameTools do
   defp handle_match(_other, _loose), do: nil
 
   @doc """
-  Normalizes a single case name by ensuring it has a year suffix.
-
-  If the name already contains a year suffix, it is returned unchanged.
-  If the name is missing a year suffix, the year from fallback_time is added.
-  If the name contains extra parts after the year, it is returned unchanged.
-
-  ## Examples
-
-      iex> normalize_name("AP123", ~U[2023-01-01 00:00:00Z])
-      "AP123-2023"
-
-      iex> normalize_name("AP 123", ~U[2023-01-01 00:00:00Z])
-      "AP 123-2023"
-
-      iex> normalize_name("123-2024", ~U[2023-01-01 00:00:00Z])
-      "123-2024"
-
-      iex> normalize_name("123-2024-extra", ~U[2023-01-01 00:00:00Z])
-      "123-2024-extra"
-  """
-  def normalize_name(id, fallback_time) when is_binary(id) do
-    case String.split(id, "-") do
-      [_num, _year] ->
-        id
-
-      [num] ->
-        year = DateTime.to_date(fallback_time).year
-        "#{num}-#{year}"
-
-      [_num, _year | _tail] ->
-        id
-    end
-  end
-
-  @doc """
   Formats a CaseName or list of CaseNames into standardized case name strings.
 
   ## Parameters
@@ -251,19 +220,46 @@ defmodule CaseManager.Cases.CaseNameTools do
     |> Enum.map_join(" / ", &format_case_names(&1, fallback_time))
   end
 
+  def format_case_names_individually(name_list, fallback_date) do
+    Enum.map(name_list, fn name_struct -> format_case_names(name_struct, fallback_date) end)
+  end
+
   # Extracts year from a Date or DateTime struct
   def get_year(%Date{year: year}), do: year
   def get_year(%DateTime{year: year}), do: year
+  def get_year(%NaiveDateTime{year: year}), do: year
+
+  # def remove_struck_text(text), do: text
+
+  def remove_struck_text(text) do
+    parts = String.split(text, "~~")
+    len = length(parts)
+
+    # If length is odd is closed match, if not its open and we need to append the last element in the end
+    odd = rem(len, 2) != 0
+
+    remove_struck_text(parts, odd)
+  end
+
+  def remove_struck_text(parts, false = _odd) do
+    len = length(parts)
+    {list, tail} = Enum.split(parts, len - 1)
+    remove_struck_text(list, true) <> hd(tail)
+  end
+
+  def remove_struck_text(parts, true = _odd) do
+    Enum.take_every(parts, 2) |> Enum.join()
+  end
 
   @doc "TODO: Helper, move away from"
   def parse_and_format_case_names(text, fallback_date) do
-    parse_case_names(text, true)
-    |> Enum.map(fn name_struct -> format_case_names(name_struct, fallback_date) end)
+    parse_case_names(text, loose: true)
+    |> format_case_names_individually(fallback_date)
   end
 
   @doc "TODO: Helper, move away from"
   def parse_and_format_case_names_as_string(text, fallback_date) do
-    parse_case_names(text, true)
+    parse_case_names(text, loose: true)
     |> format_case_names(fallback_date)
   end
 end

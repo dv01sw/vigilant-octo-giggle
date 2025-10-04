@@ -1,5 +1,7 @@
 const latLonDecimalRegex =
   /^\s*(-?\d{1,2}(?:\.\d+)?)[,/\s]+(-?\d{1,3}(?:\.\d+)?)\s*$/i;
+const directionalDecimalRegex =
+  /^\s*([NS])\s*(\d{1,2}(?:\.\d+)?)(?:\s*,\s*|\s+)([EW])\s*(\d{1,3}(?:\.\d+)?)\s*$/i;
 const dmsRegex =
   /([0-8]?\d)\s*°\s*([0-5]?\d)\s*['‘]?\s*(?:([0-5]?\d(?:\.\d+)?))?\s*["“]?\s*([NS])\s*,?\s*(1[0-7]\d|[0-9]?\d)\s*°\s*([0-5]?\d)\s*['‘]?\s*(?:([0-5]?\d(?:\.\d+)?))?\s*["“]?\s*([EW])/i;
 const dmWithUnitsRegex =
@@ -15,6 +17,7 @@ const compactDirectionalRegex = /^([NS])\s*(\d{6,8})(?:\s*,\s*|\s+)([EW])\s*(\d{
 const directionalDmsWithSymbolsRegex = /^\s*([NS])\s*(\d{1,2})\s*°\s*(\d{1,2})\s*['‘]\s*(\d{1,2}(?:\.\d+)?)\s*["“']{1,2}\s*,\s*([EW])\s*(\d{1,3})\s*°\s*(\d{1,2})\s*['‘]\s*(\d{1,2}(?:\.\d+)?)\s*["“']{1,2}\s*$/i;
 const latLonDmsWithSymbolsRegex = /^\s*Lat\s*(\d{1,2})\s*°\s*(\d{1,2})\s*['‘]\s*(\d{1,2}(?:\.\d+)?)\s*["“']{1,2}\s*,\s*Lon\s*(\d{1,3})\s*°\s*(\d{1,2})\s*['‘]\s*(\d{1,2}(?:\.\d+)?)\s*["“']{1,2}\s*$/i;
 const directionalDmsWithImpliedDecimalSecondsRegex = /^\s*([NS])\s*(\d{1,2})\s+(\d{1,2})\s+(\d{3})\s*,?\s*([EW])\s*(\d{1,3})\s+(\d{1,2})\s+(\d{3})\s*$/i;
+const directionalDmWithImpliedDecimalMinutesRegex = /^\s*([NS])\s*(\d{1,2})\s+(\d{1,2})\s+(\d+)\s*,?\s*([EW])\s*(\d{1,3})\s+(\d{1,2})\s+(\d+)\s*$/i;
 
 function dmsStandardParse(str, regex) {
   const match = str.match(regex);
@@ -74,6 +77,24 @@ export class CoordinateParser {
           const match = str.match(latLonDecimalRegex);
           if (!match) return null;
           return { lat: parseFloat(match[1]), lng: parseFloat(match[2]) };
+        },
+      },
+      {
+        name: "Directional Decimal",
+        // e.g. N 30.01, E12.4201
+        regex: directionalDecimalRegex,
+        parse: (str) => {
+          const match = str.match(directionalDecimalRegex);
+          if (!match) return null;
+          let lat = parseFloat(match[2]);
+          if (match[1].toUpperCase() === "S") {
+            lat = -lat;
+          }
+          let lng = parseFloat(match[4]);
+          if (match[3].toUpperCase() === "W") {
+            lng = -lng;
+          }
+          return { lat, lng };
         },
       },
       {
@@ -257,6 +278,32 @@ export class CoordinateParser {
             match[6],
             match[7],
             lonSec,
+            match[5].toUpperCase(),
+          );
+          return { lat, lng };
+        },
+      },
+      {
+        name: "Directional DM with implied decimal minutes",
+        // e.g. N31 31 211, E011 10 4525
+        regex: directionalDmWithImpliedDecimalMinutesRegex,
+        parse: (str) => {
+          const match = str.match(
+            directionalDmWithImpliedDecimalMinutesRegex,
+          );
+          if (!match) return null;
+          const latMin = `${match[3]}.${match[4]}`;
+          const lonMin = `${match[7]}.${match[8]}`;
+          const lat = CoordinateParser.dmsToDecimal(
+            match[2],
+            latMin,
+            0,
+            match[1].toUpperCase(),
+          );
+          const lng = CoordinateParser.dmsToDecimal(
+            match[6],
+            lonMin,
+            0,
             match[5].toUpperCase(),
           );
           return { lat, lng };

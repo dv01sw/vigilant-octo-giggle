@@ -2,13 +2,12 @@ defmodule CaseManager.EventsTest do
   use CaseManager.DataCase, async: true
 
   alias CaseManager.Events
+  alias CaseManager.Events.Event
+
+  import CaseManager.EventsFixtures
+  import CaseManager.CasesFixtures
 
   describe "events" do
-    alias CaseManager.Events.Event
-
-    import CaseManager.EventsFixtures
-    import CaseManager.CasesFixtures
-
     @invalid_attrs %{
       body: nil,
       case_id: nil,
@@ -122,6 +121,94 @@ defmodule CaseManager.EventsTest do
     test "change_event/1 returns a event changeset" do
       event = event_fixture()
       assert %Ecto.Changeset{} = Events.change_event(event)
+    end
+  end
+
+  describe "create_or_update_event_from_source_id/1" do
+    test "creates new event when no matching source_id or id exists" do
+      attrs = %{
+        source_id: "new-source",
+        title: "New Event",
+        body: "New Body",
+        type: "manual"
+      }
+
+      assert {:ok, event} = Events.create_or_update_event_from_source_id(attrs)
+      assert event.source_id == "new-source"
+      assert event.title == "New Event"
+    end
+
+    test "updates existing event when matching source_id exists" do
+      existing =
+        event_fixture(%{source_id: "existing-source", title: "Old Title", type: "manual"})
+
+      attrs = %{
+        source_id: "existing-source",
+        title: "Updated Title",
+        body: "Updated Body",
+        type: "manual"
+      }
+
+      assert {:ok, event} = Events.create_or_update_event_from_source_id(attrs)
+      assert event.id == existing.id
+      assert event.title == "Updated Title"
+      assert event.body == "Updated Body"
+    end
+
+    test "creates a new event with a case" do
+      case_one = case_fixture()
+
+      attrs = %{
+        source_id: "new-source-with-case",
+        title: "New Event",
+        body: "New Body",
+        type: "manual",
+        cases: [case_one]
+      }
+
+      assert {:ok, event} = Events.create_or_update_event_from_source_id(attrs)
+      assert event.source_id == "new-source-with-case"
+      assert event.title == "New Event"
+
+      event_with_cases = Events.get_event!(event.id)
+      assert Enum.map(event_with_cases.cases, & &1.id) == [case_one.id]
+    end
+
+    test "updates an existing event and its case association" do
+      case_one = case_fixture()
+
+      existing =
+        event_fixture(%{
+          source_id: "existing-source-with-case",
+          title: "Old Title",
+          type: "manual",
+          body: "Blah",
+          cases: [case_one]
+        })
+
+      case_two = case_fixture()
+
+      attrs = %{
+        source_id: "existing-source-with-case",
+        title: "Updated Title",
+        body: "Updated Body",
+        type: "manual",
+        cases: [case_two]
+      }
+
+      assert {:ok, event} = Events.create_or_update_event_from_source_id(attrs)
+      assert event.id == existing.id
+      assert event.title == "Updated Title"
+      assert event.body == "Updated Body"
+
+      event_with_cases = Events.get_event!(event.id)
+      assert Enum.map(event_with_cases.cases, & &1.id) == [case_two.id]
+    end
+
+    test "returns error changeset when required fields are missing" do
+      assert_raise Ecto.InvalidChangesetError, fn ->
+        Events.create_or_update_event_from_source_id(%{})
+      end
     end
   end
 end

@@ -23,7 +23,7 @@
         label: "Status",
         type: "select",
         prompt: "Status",
-        options: Ecto.Enum.values(CaseManager.Cases.Case, :status)
+        options: Cases.get_assignable_case_statuses()
       ],
       occurred_at: [
         label: "Occurred After",

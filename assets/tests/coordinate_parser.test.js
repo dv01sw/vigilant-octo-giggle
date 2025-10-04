@@ -167,6 +167,43 @@ describe("CoordinateParser", () => {
     });
   });
 
+  describe("Directional Decimal parser", () => {
+    it("should parse N DD.ddd, E DDD.ddd format", () => {
+      const input = "N 30.01, E12.4201";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(30.01);
+      expect(result.lng).toBeCloseTo(12.4201);
+    });
+
+    it("should handle S and W directions", () => {
+      const input = "S 30.01, W12.4201";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(-30.01);
+      expect(result.lng).toBeCloseTo(-12.4201);
+    });
+
+    it("should handle space separator", () => {
+      const input = "N 30.01 E12.4201";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(30.01);
+      expect(result.lng).toBeCloseTo(12.4201);
+    });
+
+    it("should handle no space around comma", () => {
+      const input = "N30.01,E12.4201";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(30.01);
+      expect(result.lng).toBeCloseTo(12.4201);
+    });
+
+    it("should be lenient with whitespace", () => {
+      const input = "N   30.01  ,  E   12.4201";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(30.01);
+      expect(result.lng).toBeCloseTo(12.4201);
+    });
+  });
+
   describe("Directional DDMMSS.s DDDMMSS parser", () => {
     it("should parse NDDMMSSs EDDDMMSS format", () => {
       const input = "N3029271 E0121901";
@@ -326,6 +363,37 @@ describe("CoordinateParser", () => {
       const result = parser.parse(input);
       expect(result.lat).toBeCloseTo(31 + 46 / 60 + 1.6 / 3600);
       expect(result.lng).toBeCloseTo(12 + 4 / 60 + 36.3 / 3600);
+    });
+  });
+
+  describe("Directional DM with implied decimal minutes parser", () => {
+    it("should parse N DD MM MMM, E DDD MM MMMM format", () => {
+      const input = "N31 31 211, E011 10 4525";
+      const result = parser.parse(input);
+      // N31 31.211, E011 10.4525
+      expect(result.lat).toBeCloseTo(31 + 31.211 / 60);
+      expect(result.lng).toBeCloseTo(11 + 10.4525 / 60);
+    });
+
+    it("should handle S and W directions", () => {
+      const input = "S31 31 211, W011 10 4525";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(-(31 + 31.211 / 60));
+      expect(result.lng).toBeCloseTo(-(11 + 10.4525 / 60));
+    });
+
+    it("should be lenient with whitespace", () => {
+      const input = "N 31   31   211,   E 011   10   4525";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(31 + 31.211 / 60);
+      expect(result.lng).toBeCloseTo(11 + 10.4525 / 60);
+    });
+
+    it("should parse without comma separator", () => {
+      const input = "N31 31 211 E011 10 4525";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(31 + 31.211 / 60);
+      expect(result.lng).toBeCloseTo(11 + 10.4525 / 60);
     });
   });
 

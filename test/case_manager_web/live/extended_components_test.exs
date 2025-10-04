@@ -12,7 +12,7 @@ defmodule CaseManagerWeb.ExtendedComponentsTest do
       html = render_component(&ExtendedComponents.filter_form/1, %{fields: fields, meta: meta})
 
       assert html =~ ~s(phx-change="update-filter")
-      assert html =~ ~s(class="grid grid-cols-2 gap-x-4 gap-y-2")
+      assert html =~ ~s(class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2")
       assert html =~ ~s(phx-debounce="150")
     end
   end

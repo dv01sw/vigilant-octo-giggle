@@ -5,6 +5,7 @@ defmodule CaseManagerWeb.CaseLive.Index do
 
   alias CaseManager.Cases
   alias CaseManager.Cases.Case
+  import CaseManagerWeb.FlopFilterTools
 
   @impl true
   def mount(_params, _session, socket) do
@@ -76,34 +77,6 @@ defmodule CaseManagerWeb.CaseLive.Index do
 
   defp key_to_string(date) do
     Date.to_string(date)
-  end
-
-  defp convert_date_filters(params) do
-    case get_in(params, ["filters"]) do
-      nil -> params
-      filters -> Map.put(params, "filters", process_filters(filters))
-    end
-  end
-
-  defp process_filters(filters) do
-    Enum.map(filters, &process_filter/1)
-    |> Enum.into(%{})
-  end
-
-  defp process_filter({key, filter}) do
-    if filter["field"] == "occurred_at" && filter["value"] != "" do
-      {key, Map.put(filter, "value", filter["value"] <> get_time_for_op(filter["op"]))}
-    else
-      {key, filter}
-    end
-  end
-
-  defp get_time_for_op(op) do
-    case op do
-      ">=" -> "T00:00:00"
-      "<=" -> "T23:59:59"
-      _ -> ""
-    end
   end
 
   @impl true

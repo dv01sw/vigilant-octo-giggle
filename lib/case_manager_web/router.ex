@@ -44,13 +44,6 @@ defmodule CaseManagerWeb.Router do
     plug :verify_api_is_enabled
   end
 
-  pipeline :fallback_static do
-    plug Plug.Static,
-      at: "/priv/static/uploads",
-      from: Path.expand("priv/static/uploads"),
-      gzip: false
-  end
-
   ## Routes that require admin users
   scope "/", CaseManagerWeb do
     pipe_through [:browser, :require_admin_user]
@@ -60,7 +53,6 @@ defmodule CaseManagerWeb.Router do
       live "/users", UserLive.Index, :index
       live "/users/new", UserLive.Index, :new
       live "/users/:id/edit", UserLive.Index, :edit
-      live "/batch-import", MattermostImportLive
     end
   end
 

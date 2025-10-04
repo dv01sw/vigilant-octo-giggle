@@ -141,6 +141,51 @@ defmodule CaseManager.Events do
     Event.changeset(event, attrs)
   end
 
+  @doc """
+  Creates or updates an event based on source_id and id.
+
+  If an event with the same source_id or id exists, it will be replaced with the new values.
+  If it doesn't exist, a new event will be created.
+
+  ## Examples
+
+      iex> create_or_update_event(%{source_id: "source-123", id: "123", title: "New Title"})
+      {:ok, %Event{}}
+
+  """
+  # TODO: There is probly a more elegant way...
+  def create_or_update_event_from_source_id(attrs) do
+    {case_attrs, event_attrs} = Map.split(attrs, [:cases, "cases"])
+
+    result =
+      Repo.transaction(fn ->
+        event =
+          %Event{}
+          |> Event.changeset(event_attrs)
+          |> Repo.insert!(
+            on_conflict: {:replace_all_except, [:id, :inserted_at]},
+            conflict_target: [:type, :source_id],
+            returning: true
+          )
+
+        if case_attrs != %{} do
+          cases = case_attrs[:cases] || case_attrs["cases"]
+
+          event
+          |> Repo.preload(:cases)
+          |> Event.changeset(%{cases: cases})
+          |> Repo.update!()
+        else
+          event
+        end
+      end)
+
+    case result do
+      {:ok, event} -> broadcast({:ok, event}, :event_updated)
+      {:error, _reason} -> result
+    end
+  end
+
   def subscribe do
     Phoenix.PubSub.subscribe(CaseManager.PubSub, "events")
   end

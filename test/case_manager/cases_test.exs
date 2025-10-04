@@ -681,5 +681,71 @@ defmodule CaseManager.CasesTest do
       updated_case = Cases.get_case!(case.id)
       assert position.updated_at == updated_case.updated_at
     end
+
+    test "count_cases_to_document_by_month/0 returns counts grouped by month" do
+      # To document
+      case_fixture(%{status: :open, occurred_at: ~U[2024-03-01 10:00:00Z]})
+      case_fixture(%{status: :ready_for_documentation, occurred_at: ~U[2024-03-15 10:00:00Z]})
+      case_fixture(%{status: :queued, occurred_at: ~U[2024-02-01 10:00:00Z]})
+      # Not to document
+      case_fixture(%{status: :ready_for_review, occurred_at: ~U[2024-03-01 10:00:00Z]})
+
+      result = Cases.count_cases_to_document_by_month()
+      assert result == [{~D[2024-03-01], 2}, {~D[2024-02-01], 1}]
+    end
+
+    test "count_cases_to_review_by_month/0 returns counts grouped by month" do
+      # To review
+      case_fixture(%{status: :ready_for_review, occurred_at: ~U[2024-03-01 10:00:00Z]})
+      case_fixture(%{status: :ready_for_review, occurred_at: ~U[2024-03-15 10:00:00Z]})
+      case_fixture(%{status: :ready_for_review, occurred_at: ~U[2024-02-01 10:00:00Z]})
+      # Not to review
+      case_fixture(%{status: :open, occurred_at: ~U[2024-03-01 10:00:00Z]})
+
+      result = Cases.count_cases_to_review_by_month()
+      assert result == [{~D[2024-03-01], 2}, {~D[2024-02-01], 1}]
+    end
+
+    test "get_next_case/2 returns next case to review by chat_date" do
+      # Create cases in reverse order of chat_date
+      case3 = case_fixture(%{status: :ready_for_review, chat_date: ~U[2024-03-03 10:00:00Z]})
+      case2 = case_fixture(%{status: :ready_for_review, chat_date: ~U[2024-03-02 10:00:00Z]})
+      case1 = case_fixture(%{status: :ready_for_review, chat_date: ~U[2024-03-01 10:00:00Z]})
+
+      # Test getting next case
+      assert Cases.get_next_case(case1, :review, 2024, 3) == case2
+      assert Cases.get_next_case(case2, :review, 2024, 3) == case3
+      assert Cases.get_next_case(case3, :review, 2024, 3) == nil
+    end
+
+    test "get_next_case/2 skips cases with different status" do
+      case1 = case_fixture(%{status: :ready_for_review, chat_date: ~U[2024-03-01 10:00:00Z]})
+      _case2 = case_fixture(%{status: :open, chat_date: ~U[2024-03-02 10:00:00Z]})
+      case3 = case_fixture(%{status: :ready_for_review, chat_date: ~U[2024-03-03 10:00:00Z]})
+
+      assert Cases.get_next_case(case1, :review, 2024, 3) == case3
+    end
+
+    test "get_next_case/2 returns nil when no next case exists" do
+      case1 = case_fixture(%{status: :ready_for_review, chat_date: ~U[2024-03-01 10:00:00Z]})
+      assert Cases.get_next_case(case1, :review, 2024, 3) == nil
+    end
+
+    # test "get_next_case/2 handles missing chat_date correctly" do
+    #   # Create cases in reverse order of chat_date
+    #   case3 =
+    #     case_fixture(%{status: :ready_for_documentation, chat_date: ~U[2024-03-03 10:00:00Z]})
+
+    #   case2 =
+    #     case_fixture(%{status: :ready_for_documentation, chat_date: ~U[2024-03-02 10:00:00Z]})
+
+    #   case1 =
+    #     case_fixture(%{status: :ready_for_documentation, chat_date: nil})
+
+    #   # Test getting next case
+    #   assert Cases.get_next_case(case1, :documentation, 2024, 3) == case2
+    #   assert Cases.get_next_case(case2, :documentation, 2024, 3) == case3
+    #   assert Cases.get_next_case(case3, :documentation, 2024, 3) == nil
+    # end
   end
 end

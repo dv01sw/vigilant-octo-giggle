@@ -34,7 +34,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
       phx-target={@target}
       phx-change={@on_change}
       phx-submit={@on_change}
-      class={["grid grid-cols-2 gap-x-4 gap-y-2", @class]}
+      class={["grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2", @class]}
     >
       <.filter_fields :let={i} form={@form} fields={@fields}>
         <.input
@@ -104,14 +104,17 @@ defmodule CaseManagerWeb.ExtendedComponents do
       meta={@meta}
       path={@path}
       class="flex justify-center gap-2 mt-4"
-      page_list_attrs={[class: "flex order-2 gap-2 py-2 px-3 "]}
+      page_list_attrs={[
+        class:
+          "flex order-2 gap-2 py-2 px-3 [&>*:nth-child(n+6)]:hidden sm:[&>*:nth-child(n+6)]:block"
+      ]}
       page_link_attrs={[
         class:
-          "shadow rounded-lg space-x-4 bg-indigo-600 text-white hover:bg-indigo-500 dark:hover:bg-gray-950 py-2 px-3 "
+          "shadow rounded-lg space-x-4 bg-indigo-600 text-white hover:bg-indigo-500 dark:hover:bg-gray-950 py-2 px-2 sm:px-3"
       ]}
       current_page_link_attrs={[
         class:
-          "shadow rounded-lg space-x-4 bg-indigo-600 text-white hover:bg-indigo-500 dark:hover:bg-gray-950 py-2 px-3 bg-indigo-400"
+          "shadow rounded-lg space-x-4 bg-indigo-400 text-white hover:bg-indigo-500 dark:hover:bg-gray-950 py-2 px-2 sm:px-3"
       ]}
       page_links={@page_links}
     >

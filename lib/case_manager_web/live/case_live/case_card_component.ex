@@ -83,6 +83,7 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
         :open -> "hero-inbox-solid text-"
         :closed -> "hero-lock-closed text-"
         :ready_for_documentation -> "hero-clipboard-document-list text-0"
+        :ready_for_review -> "hero-magnifying-glass-circle text-0"
         _ -> "hero-question-mark-circle text-"
       end
 

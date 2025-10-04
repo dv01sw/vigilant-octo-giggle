@@ -1,0 +1,39 @@
+defmodule CaseManagerWeb.FlopFilterTools do
+  def convert_date_filters(params) do
+    case get_in(params, ["filters"]) do
+      nil -> params
+      filters -> Map.put(params, "filters", process_filters(filters))
+    end
+  end
+
+  def process_filters(filters) do
+    Enum.map(filters, &process_filter/1)
+    |> Enum.into(%{})
+  end
+
+  def process_filter({key, filter}) do
+    if filter["field"] == "occurred_at" && filter["value"] != "" do
+      {key, append_time_if_missing(filter)}
+    else
+      {key, filter}
+    end
+  end
+
+  def append_time_if_missing(filter_map) do
+    filter_string = filter_map["value"]
+
+    if Regex.match?(~r/\d\d:\d\d:\d\d/, filter_string) do
+      filter_map
+    else
+      Map.put(filter_map, "value", filter_string <> get_time_for_op(filter_map["op"]))
+    end
+  end
+
+  def get_time_for_op(op) do
+    case op do
+      ">=" -> "T00:00:00"
+      "<=" -> "T23:59:59"
+      _ -> ""
+    end
+  end
+end

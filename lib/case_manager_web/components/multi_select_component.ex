@@ -1,5 +1,6 @@
 defmodule CaseManagerWeb.Components.MultiSelectComponent do
   use CaseManagerWeb, :live_component
+  import CaseManagerWeb.Components.FormOptions
 
   def render(assigns) do
     ~H"""
@@ -132,7 +133,7 @@ defmodule CaseManagerWeb.Components.MultiSelectComponent do
       current_values:
         Enum.reject(
           socket.assigns.current_values,
-          &(&1 == value || &1 == String.to_existing_atom(value))
+          &(&1 == value || &1 == to_atom_if_exists(value))
         )
     )
   end

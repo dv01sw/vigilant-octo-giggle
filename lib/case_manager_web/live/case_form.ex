@@ -23,13 +23,18 @@ defmodule CaseManagerWeb.CaseForm do
       <.header>
         {@title}
         <:subtitle :if={assigns[:subtitle]}>{@subtitle}</:subtitle>
-        <:actions :if={assigns[:imported_case]}>
-          <.link
-            phx-click={JS.push("delete", value: %{imported_id: @imported_case.id})}
-            data-confirm="Are you sure?"
-          >
-            <.button class="!bg-rose-600 text-white">Delete row</.button>
-          </.link>
+        <:actions>
+          <%= if @case && @case.id do %>
+            <.button
+              type="button"
+              phx-click="delete"
+              phx-target={@myself}
+              data-confirm="Are you sure you want to delete this case?"
+              class="!bg-red-600 !hover:bg-red-700 text-white font-semibold py-2 px-3 rounded-lg text-sm"
+            >
+              Delete Case
+            </.button>
+          <% end %>
         </:actions>
       </.header>
 
@@ -510,10 +515,10 @@ defmodule CaseManagerWeb.CaseForm do
         />
         <.input
           field={@form[:internal_url]}
-          type="textarea"
+          type="text"
           label="Internal Chat URL"
           force_validate={@validate_now}
-          placeholder="Add Mattermost/Slack link"
+          placeholder="Add Mattermost link"
         />
 
         <%= if !@case.id do %>
@@ -539,8 +544,23 @@ defmodule CaseManagerWeb.CaseForm do
   end
 
   @impl true
+  # This function applies a pregenerated changeset (from validate.ex) to the form
   def update(
         %{changeset: changeset, action: :import} = assigns,
+        socket
+      ) do
+    {:ok,
+     socket
+     |> assign(assigns)
+     |> assign_new(:form, fn ->
+       to_form(changeset, action: :validate)
+     end)}
+  end
+
+  @impl true
+  # This function applies a pregenerated changeset (from validate.ex) to the form
+  def update(
+        %{changeset: changeset, action: :check} = assigns,
         socket
       ) do
     {:ok,
@@ -593,6 +613,24 @@ defmodule CaseManagerWeb.CaseForm do
     end)
   end
 
+  def handle_event("delete", _params, socket) do
+    CaseManagerWeb.UserLive.Auth.run_if_user_can_write(socket, Cases.Case, fn ->
+      case = socket.assigns.case
+      next_url = Map.get(socket.assigns, :patch, "/cases")
+
+      case Cases.delete_case(case) do
+        {:ok, _} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, "Case deleted successfully")
+           |> push_navigate(to: next_url)}
+
+        _ ->
+          {:noreply, socket |> put_flash(:error, "Error deleting case")}
+      end
+    end)
+  end
+
   defp save_case(socket, :edit, case_params) do
     case Cases.update_case(socket.assigns.case, case_params) do
       {:ok, case} ->
@@ -624,6 +662,25 @@ defmodule CaseManagerWeb.CaseForm do
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign_form(socket, changeset)}
+    end
+  end
+
+  defp save_case(socket, :check, case_params) do
+    case Cases.update_case(socket.assigns.case, case_params) do
+      {:ok, case} ->
+        notify_parent({:saved, case})
+
+        {:noreply,
+         socket
+         |> put_flash(:info, "Case validated successfully")
+         |> push_navigate(to: socket.assigns.patch)}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        Logger.error("Error updating case: #{inspect(changeset.errors)}", context: changeset)
+
+        {:noreply,
+         socket
+         |> assign(:form, to_form(changeset, action: :validate))}
     end
   end
 

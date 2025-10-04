@@ -60,7 +60,7 @@ defmodule CaseManager.MixProject do
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.10"},
       {:ecto_enum, "~> 1.4"},
-      {:ecto_watch, git: "https://gitlab.com/civilmrcc/ecto_watch.git", branch: "main"},
+      {:ecto_watch, "~> 0.15.0"},
       {:phoenix_copy, "~> 0.1.4"},
       {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
@@ -86,8 +86,7 @@ defmodule CaseManager.MixProject do
       {:gettext, "~> 0.26"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.7"},
-      {:slack_elixir, "~> 1.2.0"},
-      {:flop_phoenix, "~> 0.25.1"},
+      {:flop_phoenix, "~> 0.25.3"},
       {:earmark, "== 1.4.45"},
       {:geo_postgis, "~> 3.6"},
       {:credo, "~> 1.7.7", only: [:dev, :test], runtime: false},
@@ -100,11 +99,11 @@ defmodule CaseManager.MixProject do
       {:tz, "~> 0.28.1"},
       {:emojix, "~> 0.4.0"},
       {:mock, "~> 0.3.0", only: :test},
-      {:vix, "~> 0.23"},
       {:ezstd, "~> 1.2"},
       {:mix_test_watch, "~> 1.0", only: [:dev, :test], runtime: false},
       {:mime, "~> 2.0"},
-      {:appsignal_phoenix, "~> 2.0"}
+      {:appsignal_phoenix, "~> 2.0"},
+      {:html_entities, "~> 0.5.2"}
     ]
   end
 

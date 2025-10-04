@@ -32,7 +32,12 @@ defmodule CaseManager.Application do
     ]
 
     # Add additional handler for sentry
-    Logger.add_handlers(:case_manager)
+    if System.get_env("GITLAB_ERROR_DSN") do
+      Logger.add_handlers(:case_manager)
+    end
+
+    # Add AppSignal Logger handler
+    Appsignal.Logger.Handler.add("phoenix")
 
     Supervisor.start_link(children, opts)
   end

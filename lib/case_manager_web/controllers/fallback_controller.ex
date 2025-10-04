@@ -21,4 +21,12 @@ defmodule CaseManagerWeb.FallbackController do
     |> put_view(html: CaseManagerWeb.ErrorHTML, json: CaseManagerWeb.ErrorJSON)
     |> render(:"404")
   end
+
+  # Happens when Mattermost attachment proxy fails
+  def call(conn, {:closed, _}) do
+    conn
+    |> put_status(:bad_gateway)
+    |> put_view(html: CaseManagerWeb.ErrorHTML, json: CaseManagerWeb.ErrorJSON)
+    |> render(:"500")
+  end
 end

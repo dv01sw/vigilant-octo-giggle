@@ -38,12 +38,17 @@ if System.get_env("ENABLE_API_DANGEROUS_DELETE") == "true" do
   config :case_manager, :enable_dangerous_delete, true
 end
 
-config :sentry,
-  dsn: System.get_env("GITLAB_ERROR_DSN"),
-  environment_name: config_env(),
-  enable_source_code_context: true,
-  root_source_code_paths: [File.cwd!()],
-  client: CaseManager.SentryFinchHTTPClient
+if sentry_remote_url = System.get_env("GITLAB_ERROR_DSN") do
+  config :sentry,
+    dsn: sentry_remote_url,
+    environment_name: config_env(),
+    enable_source_code_context: true,
+    root_source_code_paths: [File.cwd!()],
+    client: CaseManager.SentryFinchHTTPClient
+else
+  config :sentry,
+    client: CaseManager.SentryFinchHTTPClient
+end
 
 maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
@@ -101,13 +106,6 @@ if config_env() == :prod do
       port: port
     ],
     secret_key_base: secret_key_base
-
-  config :instructor,
-    adapter: Instructor.Adapters.Ollama,
-    ollama: [
-      # (Optional) defaults to localhost:11434
-      api_url: "http://localhost:11434"
-    ]
 
   # ## SSL Support
   #

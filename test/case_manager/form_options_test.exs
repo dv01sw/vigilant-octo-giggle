@@ -1,6 +1,6 @@
 defmodule CaseManager.FormOptionsTest do
   use ExUnit.Case, async: true
-  alias CaseManagerWeb.FormOptions
+  alias CaseManagerWeb.Components.FormOptions
 
   describe "options_for_select_with_invalid/2" do
     test "returns empty options when both inputs are empty" do

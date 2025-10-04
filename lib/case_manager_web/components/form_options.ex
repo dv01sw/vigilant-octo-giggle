@@ -1,4 +1,4 @@
-defmodule CaseManagerWeb.FormOptions do
+defmodule CaseManagerWeb.Components.FormOptions do
   def options_for_select_with_invalid([], []) do
     Phoenix.HTML.Form.options_for_select([], [])
   end
@@ -89,11 +89,11 @@ defmodule CaseManagerWeb.FormOptions do
     false
   end
 
-  defp to_atom_if_exists(nil), do: nil
+  def to_atom_if_exists(nil), do: nil
 
-  defp to_atom_if_exists([]), do: nil
+  def to_atom_if_exists([]), do: nil
 
-  defp to_atom_if_exists(value) when is_binary(value) do
+  def to_atom_if_exists(value) when is_binary(value) do
     try do
       String.to_existing_atom(value)
     rescue
@@ -101,5 +101,5 @@ defmodule CaseManagerWeb.FormOptions do
     end
   end
 
-  defp to_atom_if_exists(value), do: value
+  def to_atom_if_exists(value), do: value
 end

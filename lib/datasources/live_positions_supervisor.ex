@@ -19,7 +19,6 @@ defmodule Datasources.LivePositionsSupervisor do
       {EctoWatch,
        repo: CaseManager.LivePositionsRepo,
        pub_sub: CaseManager.PubSub,
-       validate_triggers?: false,
        watchers: [
          {CaseManager.LivePositions.AISPosition, :inserted,
           extra_columns: [

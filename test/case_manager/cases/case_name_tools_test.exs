@@ -61,6 +61,12 @@ defmodule CaseManager.Cases.CaseNameToolsTest do
       assert CaseNameTools.parse_case_names("No case here") == []
     end
 
+    test "ignores identifier late in text" do
+      assert CaseNameTools.parse_case_names(
+               "No case here. No case here. No case here. No case here.No case here. No case here.No case here. No case here.No case here. No case here. DC09 "
+             ) == []
+    end
+
     test "returns list of one CaseName for single match" do
       assert CaseNameTools.parse_case_names("EB1234-2023") == [
                %CaseManager.Cases.CaseNameTools.CaseName{
@@ -105,7 +111,7 @@ defmodule CaseManager.Cases.CaseNameToolsTest do
                }
              ]
 
-      assert CaseNameTools.parse_case_names("DC1001-2025 / AP123-2025", true) == [
+      assert CaseNameTools.parse_case_names("DC1001-2025 / AP123-2025", loose: true) == [
                %CaseManager.Cases.CaseNameTools.CaseName{
                  classification: "DC",
                  counter: 1001,
@@ -122,7 +128,7 @@ defmodule CaseManager.Cases.CaseNameToolsTest do
     end
 
     test "handles loose matches when loose=true" do
-      assert CaseNameTools.parse_case_names("EB 23 matches AP456", true) == [
+      assert CaseNameTools.parse_case_names("EB 23 matches AP456", loose: true) == [
                %CaseManager.Cases.CaseNameTools.CaseName{
                  classification: "EB",
                  counter: 23,
@@ -230,6 +236,36 @@ defmodule CaseManager.Cases.CaseNameToolsTest do
                ~U[2023-01-01 00:00:00Z]
              ) ==
                ""
+    end
+  end
+
+  describe "remove_struck_text/1" do
+    test "removes single struck text section" do
+      assert CaseNameTools.remove_struck_text("This is ~~struck~~ text") == "This is  text"
+    end
+
+    test "removes multiple struck text sections" do
+      assert CaseNameTools.remove_struck_text("This ~~is~~ some ~~struck~~ text") ==
+               "This  some  text"
+    end
+
+    test "handles unclosed strike" do
+      assert CaseNameTools.remove_struck_text("This is ~~unstruck text") ==
+               "This is unstruck text"
+    end
+
+    test "handles empty string" do
+      assert CaseNameTools.remove_struck_text("") == ""
+    end
+
+    test "handles string without strikes" do
+      assert CaseNameTools.remove_struck_text("No strikes here") == "No strikes here"
+    end
+
+    test "handles complex case with multiple strikes" do
+      input = "This ~~is~~ a ~~test~~ of the ~~strike~~ system"
+      expected = "This  a  of the  system"
+      assert CaseNameTools.remove_struck_text(input) == expected
     end
   end
 

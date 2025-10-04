@@ -7,9 +7,12 @@ defmodule CaseManager.Cases do
   alias CaseManager.Repo
 
   alias CaseManager.Cases.Case
+  alias CaseManager.Events.Event
   alias CaseManager.DeletedCases.DeletedCase
   alias CaseManager.Positions.Position
   import CaseManager.Positions, only: [add_shortcode: 1]
+
+  require Logger
 
   @doc """
   Returns the list of cases.
@@ -39,28 +42,132 @@ defmodule CaseManager.Cases do
   end
 
   def list_cases(params) do
-    Flop.validate_and_run(Case, params, for: Case)
+    base_query = from c in Case, where: c.status != :queued
+    Flop.validate_and_run(base_query, params, for: Case)
+  end
+
+  defp queue_order_by(), do: [:chat_date, :occurred_at]
+
+  defp base_query_document() do
+    from(c in Case,
+      where: c.status in [:open, :ready_for_documentation, :queued]
+    )
+  end
+
+  defp base_query_review() do
+    from(c in Case, where: c.status == :ready_for_review)
+  end
+
+  defp base_query(:document), do: base_query_document()
+  defp base_query(:review), do: base_query_review()
+
+  defp query_for_cases_for_queue(type, year, month) do
+    start_date = Date.new!(year, month, 1)
+    end_date = start_date |> Date.end_of_month()
+
+    start_datetime = DateTime.new!(start_date, Time.new!(0, 0, 0))
+    end_datetime = DateTime.new!(end_date, Time.new!(23, 59, 59))
+
+    from(c in base_query(type),
+      where: c.occurred_at >= ^start_datetime,
+      where: c.occurred_at <= ^end_datetime
+    )
+  end
+
+  def list_cases_for_queue(type, year, month, params) do
+    full_query = query_for_cases_for_queue(type, year, month)
+
+    params = Map.put(params, "order_by", queue_order_by())
+
+    Flop.validate_and_run(full_query, params, for: Case)
+  end
+
+  @doc """
+  Gets the next case for the given queue type in the order as displayed in the overview
+
+  ## Examples
+
+      iex> get_next_case(case, :document)
+      %Case{}
+
+  """
+  def get_next_case(%Case{} = case, type, year, month) do
+    encoded_cursor =
+      Flop.Cursor.get_cursor_from_node(
+        case,
+        queue_order_by()
+      )
+      |> Flop.Cursor.encode()
+
+    next_params =
+      %{after: encoded_cursor, order_by: queue_order_by(), first: 1}
+
+    case Flop.validate_and_run(query_for_cases_for_queue(type, year, month), next_params,
+           for: Case
+         ) do
+      {:ok, {[next_item], _meta}} ->
+        next_item
+
+      _other ->
+        nil
+    end
+  end
+
+  def count_cases_to_document_by_month do
+    base_query =
+      from c in Case, where: c.status in [:open, :ready_for_documentation, :queued]
+
+    from(c in base_query,
+      group_by: [
+        fragment("date_trunc('month', ?)", c.occurred_at)
+      ],
+      select: {
+        fragment("date_trunc('month', ?)::date", c.occurred_at),
+        count(c.id)
+      },
+      order_by: [
+        desc: fragment("date_trunc('month', ?)", c.occurred_at)
+      ]
+    )
+    |> Repo.all()
+  end
+
+  def count_cases_to_review_by_month do
+    base_query = from c in Case, where: c.status == :ready_for_review
+
+    from(c in base_query,
+      group_by: [
+        fragment("date_trunc('month', ?)", c.occurred_at)
+      ],
+      select: {
+        fragment("date_trunc('month', ?)::date", c.occurred_at),
+        count(c.id)
+      },
+      order_by: [
+        desc: fragment("date_trunc('month', ?)", c.occurred_at)
+      ]
+    )
+    |> Repo.all()
   end
 
   @doc """
   Returns the list of cases where either:
-  - The occurred_at timestamp is within the last 48 hours
-  - Or there is a position recorded within the last 48 hours
+  - The occurred_at timestamp is within the last 24 hours
+  - Or there is a position recorded within the last 24 hours
 
   ## Examples
 
-      iex> list_cases_last_48h()
+      iex> list_current_cases()
       [%Case{}, ...]
 
   """
-  def list_cases_last_48h do
-    cut_off_time = DateTime.utc_now() |> DateTime.add(-48 * 60 * 60)
+  def list_current_cases do
+    cut_off_time = DateTime.utc_now() |> DateTime.add(-24 * 60 * 60)
 
     Repo.all(
       from c in Case,
         left_join: p in assoc(c, :positions),
         where: c.occurred_at >= ^cut_off_time and c.status == :open,
-        or_where: c.updated_at >= ^cut_off_time and c.status == :open,
         or_where: p.timestamp >= ^cut_off_time and c.status == :open,
         order_by: [desc: c.occurred_at]
     )
@@ -228,6 +335,32 @@ defmodule CaseManager.Cases do
     |> Case.changeset(attrs)
     |> Repo.update()
     |> broadcast(:case_updated)
+  end
+
+  @doc """
+  Updates a cases and completely replaces the attached events.
+  """
+  def update_case_with_events(%Case{} = case, events) do
+    case
+    |> Case.changeset(%{})
+    |> Ecto.Changeset.put_assoc(:events, get_or_insert_events(events))
+    |> Repo.update()
+    |> broadcast(:case_updated)
+  end
+
+  defp get_or_insert_events(events_attrs) do
+    Enum.map(events_attrs, fn event_attrs ->
+      %Event{}
+      |> Event.changeset(event_attrs)
+      |> Repo.insert(on_conflict: :replace_all, conflict_target: [:type, :source_id])
+      |> case do
+        {:ok, event} ->
+          event
+
+        {:error, msg} ->
+          Logger.error("Could not store event: #{inspect(msg)}")
+      end
+    end)
   end
 
   @doc """
@@ -424,6 +557,10 @@ defmodule CaseManager.Cases do
       :ready_for_documentation -> "ready for doc"
       _ -> nil
     end
+  end
+
+  def get_assignable_case_statuses() do
+    Ecto.Enum.values(CaseManager.Cases.Case, :status) |> Enum.filter(&(&1 != :queued))
   end
 
   # credo:disable-for-lines:90 Credo.Check.Refactor.CyclomaticComplexity

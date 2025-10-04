@@ -2,7 +2,7 @@ defmodule CaseManager.Repo.Migrations.AddOutcome do
   use Ecto.Migration
 
   def change do
-    drop constraint("cases", :outcome_constraint)
+    drop_if_exists constraint("cases", :outcome_constraint)
 
     create constraint("cases", :outcome_constraint,
              check:

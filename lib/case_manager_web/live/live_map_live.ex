@@ -34,6 +34,7 @@ defmodule CaseManagerWeb.LiveMapLive do
       <div
         id="place-marker-window"
         class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-4 rounded-lg shadow-lg z-50 dark:bg-gray-800 dark:text-white w-96"
+        phx-update="ignore"
       >
         <h3 id="marker-window-title" class="text-lg font-bold mb-4">Place Marker</h3>
         <form id="place-marker-form">
@@ -287,7 +288,7 @@ defmodule CaseManagerWeb.LiveMapLive do
 
   defp get_case_positions do
     try do
-      CaseManager.Cases.list_cases_last_48h()
+      CaseManager.Cases.list_current_cases()
       |> CaseManager.Repo.preload(:positions)
       |> Enum.map(&CaseManager.GeoTools.prepare_case_for_livemap/1)
       |> Enum.filter(&(&1.positions != []))

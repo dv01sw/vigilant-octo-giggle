@@ -25,7 +25,7 @@ defmodule CaseManager.Repo.Migrations.MigrateBoatEngineFailure do
     """
 
     # Drop boat engine failure constraint
-    drop constraint("cases", :boat_engine_failure_constraint)
+    drop_if_exists constraint("cases", :boat_engine_failure_constraint)
 
     # Remove old column
     alter table(:cases) do

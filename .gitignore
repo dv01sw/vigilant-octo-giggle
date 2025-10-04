@@ -34,6 +34,8 @@ events-*.tar
 !/priv/static/favicon.svg
 /priv/cache/**
 /priv/static/uploads/**
+/priv/logs/**
+
 
 
 # Ignore digested assets cache.
@@ -56,3 +58,4 @@ config/dynamic/runtime.exs
 .aider*
 .vscode/settings.json
 .lexical/*
+.expert/*

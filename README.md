@@ -2,7 +2,7 @@
 
 A realtime case managment and event processing platform for the humantarian sector.
 Comes with a number of configurable worker services that can process incoming information and match it automatically to cases.
-Current workers: IMAP, Slack and Live Positions. Workers can be written with small amounts of code: The IMAP workers weighs around 100LOC, the Slack worker 200LOC.
+Current workers: IMAP, Slack (archived in this repo) and Live Positions. Workers can be written with small amounts of code: The IMAP workers weighs around 100LOC, the Slack worker 200LOC.
 
 ## Requirements
 
