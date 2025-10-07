@@ -5,10 +5,10 @@ const directionalDecimalRegex =
 const dmsRegex =
   /([0-8]?\d)\s*°\s*([0-5]?\d)\s*['‘]?\s*(?:([0-5]?\d(?:\.\d+)?))?\s*["“]?\s*([NS])\s*,?\s*(1[0-7]\d|[0-9]?\d)\s*°\s*([0-5]?\d)\s*['‘]?\s*(?:([0-5]?\d(?:\.\d+)?))?\s*["“]?\s*([EW])/i;
 const dmWithUnitsRegex =
-  /^\s*(\d{1,2})[dD]\s*(\d{1,2})[mM]?\s*([NS])?\s*[/-\s]\s*(\d{1,3})[dD]\s*(\d{1,2})[mM]?\s*([EW])?\s*$/i;
-const ddmmDddmmRegex = /^\s*(\d{4})\s*\/\s*(\d{5})\s*$/;
+  /^\s*(\d{1,2})[dD]\s*(\d{1,2})[mM]?\s*([NS])?\s*[/,\-\s]\s*(\d{1,3})[dD]\s*(\d{1,2})[mM]?\s*([EW])?\s*$/i;
+const ddmmDddmmRegex = /^\s*(\d{4})\s*[/,]\s*(\d{5})\s*$/;
 const dmsWithSpacesRegex =
-  /^\s*(\d{1,2})\s+(\d{1,2})(?:\s+(\d{1,2}(?:\.\d+)?))?\s*([NS])?\s*[/]\s*(\d{1,3})\s+(\d{1,2})(?:\s+(\d{1,2}(?:\.\d+)?))?\s*([EW])?\s*$/i;
+  /^\s*(\d{1,2})\s+(\d{1,2})(?:\s+(\d{1,2}(?:\.\d+)?))?\s*([NS])?\s*[/,]\s*(\d{1,3})\s+(\d{1,2})(?:\s+(\d{1,2}(?:\.\d+)?))?\s*([EW])?\s*$/i;
 const ddMmNDddMmERegex =
   /^\s*(\d{1,2})\s(\d{1,2})\s([NS])\s(\d{1,3})\s(\d{1,2})\s([EW])\s*$/i;
 const directionDdMmRegex =

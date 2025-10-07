@@ -70,6 +70,13 @@ describe("CoordinateParser", () => {
       expect(result.lng).toBeCloseTo(-(123 + 45 / 60));
     });
 
+    it("should parse with comma separator", () => {
+      const input = "12d 34m N , 123d 45m E";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(12 + 34 / 60);
+      expect(result.lng).toBeCloseTo(123 + 45 / 60);
+    });
+
     it("should parse without direction characters", () => {
       const input = "12d 34m / 123d 45m";
       const result = parser.parse(input);
@@ -100,6 +107,13 @@ describe("CoordinateParser", () => {
       expect(result.lng).toBeCloseTo(12.5);
     });
 
+    it("should handle comma separator", () => {
+      const input = "3530,01230";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(35.5);
+      expect(result.lng).toBeCloseTo(12.5);
+    });
+
     it("should return null for invalid format", () => {
       const input = "3530/1230"; // lon is too short
       expect(parser.parse(input, "DDMM/DDDMM")).toBeNull();
@@ -109,6 +123,13 @@ describe("CoordinateParser", () => {
   describe("DMS with spaces parser", () => {
     it("should parse DD MM SS N / DDD MM SS E format", () => {
       const input = "35 30 0 N / 12 30 0 E";
+      const result = parser.parse(input);
+      expect(result.lat).toBeCloseTo(35.5);
+      expect(result.lng).toBeCloseTo(12.5);
+    });
+
+    it("should parse with comma separator", () => {
+      const input = "35 30 0 N , 12 30 0 E";
       const result = parser.parse(input);
       expect(result.lat).toBeCloseTo(35.5);
       expect(result.lng).toBeCloseTo(12.5);
