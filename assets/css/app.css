@@ -3,13 +3,11 @@
 @import "tailwindcss/utilities";
 @import "mapbox-gl/dist/mapbox-gl.css";
 
-
 /* This file is for your main application CSS */
 
 /* #events > div {
     animation: fadein 0.5s;
 } */
-
 
 body.initial-mount-complete .fade-in {
     animation: fadeIn ease 1s;
@@ -20,24 +18,27 @@ body.initial-mount-complete .fade-in {
 /* Some Mapbox customizations */
 
 .mapboxgl-ctrl-top-right {
-  right: 5px;
-  top: 80px;
+    right: 5px;
+    top: 80px;
 }
 .mapboxgl-ctrl-bottom-right {
     display: none;
 }
 
 .mapboxgl-ctrl-bottom-left {
-    display: none!important;
+    display: none !important;
 }
 
 .mapboxgl-popup-close-button {
-  font-size: 1.8em;
-  padding: 0.25em;
-  padding-top: 0.1em;
-
+    font-size: 1.8em;
+    padding: 0.25em;
+    padding-top: 0.1em;
 }
 
+/* Currently dark mode does not apply for map */
+.dark .mapboxgl-popup-content {
+    color: black !important;
+}
 
 @keyframes fadeIn {
     from {
@@ -48,7 +49,6 @@ body.initial-mount-complete .fade-in {
         opacity: 1;
     }
 }
-
 
 @keyframes fadeOut {
     from {
@@ -74,4 +74,3 @@ body.initial-mount-complete .fade-in {
     overflow-wrap: break-word;
     word-break: break-word;
 }
-
