@@ -93,16 +93,20 @@ Hooks.ThemeToggle = {
     this.updateTheme(localStorage.theme || "system");
   },
   updateTheme(theme) {
-    if (
+    const isDark =
       theme === "dark" ||
       (theme === "system" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches)
-    ) {
+        window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+    if (isDark) {
       document.documentElement.classList.add("dark");
     } else {
       document.documentElement.classList.remove("dark");
     }
     this.updateIcons(theme);
+    window.dispatchEvent(
+      new CustomEvent("theme-changed", { detail: { isDark } }),
+    );
   },
   updateIcons(theme) {
     const lightIcon = this.el.querySelector(".light-icon");

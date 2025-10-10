@@ -1,0 +1,354 @@
+const defaultLineEmissiveStrength = 0.95;
+
+const lightColors = {
+  aircraftTrack: "#1307b5",
+  aircraftDots: "#1307b5",
+  regularShip: "#f2f7b2",
+  airborneTrack: "#f55f14",
+  airborneDots: "#ff4000",
+  favShip: "#ffee03",
+  gridLines: "#00a16d",
+  gridPoints: "#3c7d4d",
+  hardLimits: "#ff0000",
+  sarZone: "#8a1d41",
+  territorialWaters: "#0022ee",
+  tunisiaMilArea: "#fc8c03",
+  caseTrack: "#d900ff",
+  casePoint: "#d900ff",
+  casePointOld: "#a67fad",
+};
+
+const darkColors = {
+  aircraftTrack: "#473af8",
+  aircraftDots: "#a59ef7",
+  airborneTrack: "#f55f14",
+  airborneDots: "#ff4000",
+  regularShip: "#f2f7b2",
+  favShip: "#ffff66",
+  gridLines: "#00a16d",
+  gridPoints: "#8cffaf",
+  hardLimits: "#ff3333",
+  sarZone: "#ff4d88",
+  territorialWaters: "#668cff",
+  tunisiaMilArea: "#ffd480",
+  caseTrack: "#e680ff",
+  casePoint: "#e680ff",
+  casePointOld: "#c2a2d9",
+};
+
+export const getLayerStyles = (isDark, layerStates) => {
+  const colors = isDark ? darkColors : lightColors;
+
+  const shipTrackVisibility = layerStates.ship === 0 ? "visible" : "none";
+  const shipPosVisibility = layerStates.ship !== 2 ? "visible" : "none";
+  const aircraftTrackVisibility =
+    layerStates.aircraft === 0 ? "visible" : "none";
+  const aircraftPosVisibility = layerStates.aircraft !== 2 ? "visible" : "none";
+
+  return {
+    backgroundLayers: [
+      {
+        id: "grid-lines",
+        type: "line",
+        source: "grid",
+        filter: ["==", "$type", "LineString"],
+        paint: {
+          "line-color": colors.gridLines,
+          "line-width": 1,
+          "line-emissive-strength": defaultLineEmissiveStrength,
+        },
+        visibilityKey: "grid",
+      },
+      {
+        id: "grid-points",
+        type: "symbol",
+        source: "grid",
+        filter: ["==", "$type", "Point"],
+        layout: {
+          "text-field": ["get", "name"],
+          "text-size": 12,
+          "text-allow-overlap": true,
+        },
+        paint: {
+          "text-color": colors.gridPoints,
+        },
+        visibilityKey: "grid",
+      },
+      {
+        id: "oilAndGasPlatforms",
+        type: "symbol",
+        source: "oilAndGasPlatforms",
+        layout: {
+          "icon-image": "tower-fire",
+          "icon-size": 0.6,
+          "icon-allow-overlap": true,
+        },
+        visibilityKey: "oilAndGasPlatforms",
+      },
+      {
+        id: "hardLimits",
+        type: "line",
+        source: "hardLimits",
+        paint: {
+          "line-color": colors.hardLimits,
+          "line-width": 1.2,
+          "line-emissive-strength": defaultLineEmissiveStrength,
+        },
+        visibilityKey: "hardLimits",
+      },
+      {
+        id: "sarZone",
+        type: "line",
+        source: "sarZone",
+        paint: {
+          "line-color": colors.sarZone,
+          "line-width": 1.1,
+          "line-opacity": isDark ? 0.6 : 0.7,
+          "line-emissive-strength": defaultLineEmissiveStrength,
+        },
+        visibilityKey: "sarAndMilitary",
+      },
+      {
+        id: "territorialWaters",
+        type: "line",
+        source: "territorialWaters",
+        paint: {
+          "line-color": colors.territorialWaters,
+          "line-width": 1,
+          "line-opacity": isDark ? 0.6 : 0.7,
+          "line-emissive-strength": defaultLineEmissiveStrength,
+        },
+        visibilityKey: "territorialWaters",
+      },
+      {
+        id: "tunisiaMilArea",
+        type: "fill",
+        source: "tunisiaMilArea",
+        paint: {
+          "fill-color": colors.tunisiaMilArea,
+          "fill-opacity": 0.3,
+          "fill-emissive-strength": 0.5,
+        },
+        visibilityKey: "sarAndMilitary",
+        pattern: true,
+      },
+    ],
+    vesselLayers: [
+      {
+        id: "tracks-ships",
+        type: "line",
+        source: "all-tracks",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "ship"],
+          ["!=", ["get", "favourite"], true],
+        ],
+        layout: { visibility: shipTrackVisibility },
+        paint: {
+          "line-color": colors.regularShip,
+          "line-width": 2,
+          "line-opacity": isDark ? 0.1 : 0.2,
+          "line-emissive-strength": defaultLineEmissiveStrength,
+        },
+      },
+      {
+        id: "positions-ships",
+        type: "symbol",
+        source: "positions",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "ship"],
+          ["!=", ["get", "favourite"], true],
+        ],
+        minzoom: 0,
+        layout: {
+          "icon-image": "triangle_light",
+          "icon-size": 0.4,
+          "icon-rotate": ["get", "course"],
+          visibility: shipPosVisibility,
+        },
+        paint: {
+          "icon-color": colors.regularShip,
+          "icon-opacity": isDark ? 0.3 : 0.4,
+        },
+      },
+      {
+        id: "tracks-favships",
+        type: "line",
+        source: "all-tracks",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "ship"],
+          ["==", ["get", "favourite"], true],
+        ],
+        layout: { visibility: shipTrackVisibility },
+        paint: {
+          "line-color": colors.favShip,
+          "line-width": 2,
+          "line-opacity": 0.9,
+          "line-emissive-strength": defaultLineEmissiveStrength,
+        },
+      },
+      {
+        id: "positions-favships",
+        type: "symbol",
+        source: "positions",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "ship"],
+          ["==", ["get", "favourite"], true],
+        ],
+        minzoom: 0,
+        layout: {
+          "icon-image": "triangle_yellow",
+          "icon-size": 0.75,
+          "icon-rotate": ["get", "course"],
+          "icon-allow-overlap": true,
+          visibility: shipPosVisibility,
+        },
+        paint: {
+          "icon-color": colors.favShip,
+          "icon-opacity": 1,
+          "icon-halo-color": "#ffffff",
+          "icon-halo-width": 2,
+          "icon-halo-blur": 1,
+        },
+      },
+      {
+        id: "tracks-aircraft",
+        type: "line",
+        source: "all-tracks",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "aircraft"],
+          ["!=", ["get", "actor"], "ngo"],
+        ],
+        layout: { visibility: aircraftTrackVisibility },
+        paint: {
+          "line-color": colors.aircraftTrack,
+          "line-width": 1.5,
+          "line-opacity": 0.8,
+          "line-emissive-strength": defaultLineEmissiveStrength,
+        },
+      },
+      {
+        id: "points-aircraft",
+        type: "circle",
+        source: "all-tracks",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "aircraft"],
+          ["!=", ["get", "actor"], "ngo"],
+        ],
+        minzoom: 8,
+        layout: { visibility: aircraftTrackVisibility },
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2, 12, 4],
+          "circle-color": colors.aircraftDots,
+          "circle-opacity": isDark ? 0.5 : 0.4,
+          "circle-emissive-strength": defaultLineEmissiveStrength,
+        },
+      },
+      {
+        id: "tracks-airborne",
+        type: "line",
+        source: "all-tracks",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "aircraft"],
+          ["==", ["get", "actor"], "ngo"],
+        ],
+        layout: { visibility: aircraftTrackVisibility },
+        paint: {
+          "line-color": colors.airborneTrack,
+          "line-width": 2,
+          "line-opacity": 0.9,
+          "line-emissive-strength": defaultLineEmissiveStrength,
+        },
+      },
+      {
+        id: "points-airborne",
+        type: "circle",
+        source: "all-tracks",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "aircraft"],
+          ["==", ["get", "actor"], "ngo"],
+        ],
+        minzoom: 8,
+        layout: { visibility: aircraftTrackVisibility },
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2, 12, 4],
+          "circle-color": colors.airborneDots,
+          "circle-opacity": 1,
+        },
+      },
+      {
+        id: "positions-aircraft",
+        type: "symbol",
+        source: "positions",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "aircraft"],
+          ["!=", ["get", "actor"], "ngo"],
+        ],
+        minzoom: 0,
+        layout: {
+          "icon-image": "airplane_blue",
+          "icon-size": 0.8,
+          "icon-rotate": ["get", "course"],
+          "icon-allow-overlap": true,
+          visibility: aircraftPosVisibility,
+        },
+      },
+      {
+        id: "positions-airborne",
+        type: "symbol",
+        source: "positions",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "aircraft"],
+          ["==", ["get", "actor"], "ngo"],
+        ],
+        minzoom: 0,
+        layout: {
+          "icon-image": "airplane_orange",
+          "icon-size": 0.8,
+          "icon-rotate": ["get", "course"],
+          "icon-allow-overlap": true,
+          visibility: aircraftPosVisibility,
+        },
+      },
+    ],
+    caseLayers: [
+      {
+        id: "case-tracks",
+        type: "line",
+        source: "cases",
+        filter: ["==", ["get", "type"], "case-track"],
+        paint: {
+          "line-color": colors.caseTrack,
+          "line-width": 2,
+          "line-opacity": 0.5,
+        },
+      },
+      {
+        id: "cases",
+        type: "circle",
+        source: "cases",
+        paint: {
+          "circle-radius": ["case", ["==", ["get", "is_latest"], true], 6, 5],
+          "circle-color": [
+            "case",
+            ["==", ["get", "is_latest"], true],
+            colors.casePoint,
+            colors.casePointOld,
+          ],
+          "circle-opacity": 1,
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#ffffff",
+        },
+      },
+    ],
+  };
+};

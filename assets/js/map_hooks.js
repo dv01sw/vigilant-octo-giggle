@@ -51,18 +51,27 @@ export const Mapbox = {
     let tracksData = {};
     let pendingTracks = null;
     let pendingTrackUpdate = null;
+    const lightStyle = "mapbox://styles/docsaibo/cmbunee06016101sc8rd97n9v/";
+    const darkStyle = "mapbox://styles/docsaibo/cmgj2vexx003101qz9swt5c6n/";
+    const isDark = document.documentElement.classList.contains("dark");
 
     const map = new mapboxgl.Map({
       container: el,
-      style: "mapbox://styles/docsaibo/cmbunee06016101sc8rd97n9v/",
+      style: isDark ? darkStyle : lightStyle,
       center: [15, 35],
       zoom: 6,
     });
-
     // Add zoom and rotation controls to the map.
     map.addControl(new mapboxgl.NavigationControl());
 
     map.getCanvas().style.cursor = "crosshair";
+
+    window.addEventListener("theme-changed", (e) => {
+      const { isDark } = e.detail;
+      if (map) {
+        map.setStyle(isDark ? darkStyle : lightStyle, { diff: false });
+      }
+    });
 
     // Setup bounds (only used when data-zoom-to-cases is true)
     const bounds = new mapboxgl.LngLatBounds();
@@ -187,19 +196,20 @@ export const Mapbox = {
       }
     }
 
-    // Wait for style to load before adding layers
-    map.on("style.load", () => {
+    function initializeMap() {
       console.log("MAP LOADED");
+      const isDark = document.documentElement.classList.contains("dark");
 
-      addBackgroundLayers(map);
-      addVesselLayers(map);
+      addBackgroundLayers(map, isDark);
+      addVesselLayers(map, isDark);
       const caseFeatures = casePositionsToFeatures(casePositions);
-      addCaseLayers(map, caseFeatures);
+      addCaseLayers(map, caseFeatures, isDark);
 
-      // Process any pending tracks that arrived before map was ready
       if (pendingTracks) {
         updateTracks(pendingTracks);
         pendingTracks = null;
+      } else {
+        updateTracks(Object.values(tracksData));
       }
       if (pendingTrackUpdate) {
         const updatedTracks = Object.values(tracksData);
@@ -348,7 +358,8 @@ export const Mapbox = {
       }
 
       initializeLayerTogglesUI();
-    });
+    }
+    map.on("style.load", initializeMap);
   },
 };
 

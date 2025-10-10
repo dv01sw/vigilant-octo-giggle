@@ -1,6 +1,6 @@
 export const PatternTools = {
   redColor: "#ed2211",
-  createMilitaryPattern: function (map) {
+  applyMilitaryPattern: function (map) {
     // Create canvas pattern
     const canvas = document.createElement("canvas");
     const size = 100;
@@ -25,29 +25,26 @@ export const PatternTools = {
     // Add pattern to map
     map.loadImage(patternUrl, (error, image) => {
       if (error) throw error;
-      // Add the loaded image to the style's sprite with the ID 'kitten'.
-      map.addImage("military-pattern", image);
+
+      if (!map.hasImage("military-pattern")) {
+        // Add the loaded image to the style's sprite with the ID 'kitten'.
+        map.addImage("military-pattern", image);
+      }
+
+      // Update military area layer with pattern
+      if (map.getLayer("tunisiaMilArea")) {
+        map.setPaintProperty(
+          "tunisiaMilArea",
+          "fill-pattern",
+          "military-pattern",
+        );
+        map.setPaintProperty("tunisiaMilArea", "fill-opacity", 0.5);
+        map.setPaintProperty(
+          "tunisiaMilArea",
+          "fill-outline-color",
+          this.redColor,
+        );
+      }
     });
-
-    return patternUrl;
-  },
-
-  applyMilitaryPattern: function (map) {
-    this.createMilitaryPattern(map);
-
-    // Update military area layer with pattern
-    if (map.getLayer("tunisiaMilArea.json")) {
-      map.setPaintProperty(
-        "tunisiaMilArea.json",
-        "fill-pattern",
-        "military-pattern"
-      );
-      map.setPaintProperty("tunisiaMilArea.json", "fill-opacity", 0.5);
-      map.setPaintProperty(
-        "tunisiaMilArea.json",
-        "fill-outline-color",
-        this.redColor
-      );
-    }
   },
 };

@@ -1,4 +1,5 @@
 import { PatternTools } from "./pattern_tools.js";
+import { getLayerStyles } from "./map_layer_styles.js";
 
 const LAYER_VISIBILITY_KEY = "layer_visibility_settings";
 
@@ -114,133 +115,43 @@ export function casePositionsToFeatures(casePositions) {
   return features;
 }
 
-export function addBackgroundLayers(map) {
+export function addBackgroundLayers(map, isDark) {
   /////////////////////////////////
   // BACKGROUND LAYERS ////////////
   /////////////////////////////////
   console.log("Adding BG layers");
-  const geoJsonFiles = new Map([
-    ["oilAndGasPlatforms", oilAndGasPlatforms],
-    ["tunisiaMilArea", tunisiaMilArea],
-    ["sarZone", sarZone],
-    ["territorialWaters", territorialWaters],
-    ["hardLimits", hardLimits],
-    ["grid", grid],
-  ]);
+  const geoJsonSources = {
+    oilAndGasPlatforms,
+    tunisiaMilArea,
+    sarZone,
+    territorialWaters,
+  };
 
-  geoJsonFiles.forEach((data, file) => {
-    let layerType,
-      paint = {},
-      layout = {};
-
-    map.addSource(file, {
+  Object.entries(geoJsonSources).forEach(([id, data]) => {
+    map.addSource(id, {
       type: "geojson",
       data: data,
     });
+  });
 
-    if (file === "grid") {
-      map.addLayer({
-        id: "grid-lines",
-        type: "line",
-        source: "grid",
-        filter: ["==", "$type", "LineString"],
-        paint: {
-          "line-color": "rgb(0, 161, 109)",
-          "line-width": 1,
-        },
-        layout: {
-          visibility: window.backgroundLayerStates.grid,
-        },
-      });
-      map.addLayer({
-        id: "grid-points",
-        type: "symbol",
-        source: "grid",
-        filter: ["==", "$type", "Point"],
-        layout: {
-          "text-field": ["get", "name"],
-          "text-size": 12,
-          "text-allow-overlap": true,
-          visibility: window.backgroundLayerStates.grid,
-        },
-        paint: {
-          "text-color": "#3c7d4d",
-        },
-      });
-      return;
-    }
+  const { backgroundLayers } = getLayerStyles(isDark, window.layerStates);
 
-    if (file.includes("oilAndGasPlatforms")) {
-      layerType = "symbol";
-      layout = {
-        "icon-image": "tower-fire",
-        "icon-size": 0.7,
-        "icon-allow-overlap": true,
-      };
-      paint = {
-        "icon-color": "#418041",
-      };
-    } else if (file.includes("hardLimits")) {
-      layerType = "line";
-      paint = {
-        "line-color": "#ff0000",
-        "line-width": 1.2,
-      };
-    } else if (file.includes("sarZone") || file.includes("territorialWaters")) {
-      layerType = "line";
-      paint = {
-        "line-color": file.includes("sarZone") ? "#8a1d41" : "#0022ee",
-        "line-width": 1.2,
-        "line-opacity": 0.6,
-      };
-    } else {
-      layerType = "fill";
-      paint = {
-        "fill-color": file.includes("tunisiaMilArea") ? "#fc8c03" : "#000000",
-        "fill-opacity": 0.3,
-      };
-    }
-
-    let visibility = "visible";
-    if (file.includes("oilAndGasPlatforms")) {
-      visibility = window.backgroundLayerStates.oilAndGasPlatforms;
-    } else if (file.includes("sarZone") || file.includes("tunisiaMilArea")) {
-      visibility = window.backgroundLayerStates.sarAndMilitary;
-    } else if (file.includes("territorialWaters")) {
-      visibility = window.backgroundLayerStates.territorialWaters;
-    } else if (file.includes("hardLimits")) {
-      visibility = window.backgroundLayerStates.hardLimits;
-    }
-    layout.visibility = visibility;
-
-    map.addLayer({
-      id: file,
-      type: layerType,
-      source: file,
-      paint: paint,
-      layout: layout,
-    });
-
-    // Apply pattern to military area
-    if (file.includes("tunisiaMilArea")) {
+  backgroundLayers.forEach((layer) => {
+    const { visibilityKey, pattern, ...layerConfig } = layer;
+    layerConfig.layout = layerConfig.layout || {};
+    layerConfig.layout.visibility =
+      window.backgroundLayerStates[visibilityKey] || "visible";
+    map.addLayer(layerConfig);
+    if (pattern) {
       PatternTools.applyMilitaryPattern(map);
     }
   });
 }
 
-export function addVesselLayers(map) {
+export function addVesselLayers(map, isDark) {
   /////////////////////////////////
   // VESSEL TRACKS  ///////////////
   /////////////////////////////////
-
-  // Define colors for different track types
-  const trackColors = {
-    aircraft: "#1d4b96",
-    ship: "#f2f7b2",
-    airborne: "#f55f14",
-    airborne_dots: "#ff4000",
-    favShip: "#ffee03",
-  };
 
   map.addSource("all-tracks", {
     type: "geojson",
@@ -258,241 +169,11 @@ export function addVesselLayers(map) {
     },
   });
 
-  const shipTrackVisibility =
-    window.layerStates.ship === 0 ? "visible" : "none";
-  const shipPosVisibility = window.layerStates.ship !== 2 ? "visible" : "none";
-  const aircraftTrackVisibility =
-    window.layerStates.aircraft === 0 ? "visible" : "none";
-  const aircraftPosVisibility =
-    window.layerStates.aircraft !== 2 ? "visible" : "none";
-
-  // Create separate track layers for aircraft, favourite ships, and normal ships
-
-  map.addLayer({
-    id: "tracks-ships",
-    type: "line",
-    source: "all-tracks",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "ship"],
-      ["!=", ["get", "favourite"], true],
-    ],
-    layout: {
-      visibility: shipTrackVisibility,
-    },
-    paint: {
-      "line-color": trackColors.ship,
-      "line-width": 2,
-      "line-opacity": 0.3,
-    },
-  });
-
-  map.addLayer({
-    id: "positions-ships",
-    type: "symbol",
-    source: "positions",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "ship"],
-      ["!=", ["get", "favourite"], true],
-    ],
-    minzoom: 0,
-    layout: {
-      "icon-image": "triangle_light",
-      "icon-size": 0.5,
-      "icon-rotate": ["get", "course"],
-      visibility: shipPosVisibility,
-    },
-    paint: {
-      "icon-color": trackColors.ship,
-      "icon-opacity": 0.7,
-    },
-  });
-
-  map.addLayer({
-    id: "tracks-favships",
-    type: "line",
-    source: "all-tracks",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "ship"],
-      ["==", ["get", "favourite"], true],
-    ],
-    layout: {
-      visibility: shipTrackVisibility,
-    },
-    paint: {
-      "line-color": trackColors.favShip,
-      "line-width": 2,
-      "line-opacity": 0.9,
-    },
-  });
-
-  map.addLayer({
-    id: "positions-favships",
-    type: "symbol",
-    source: "positions",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "ship"],
-      ["==", ["get", "favourite"], true],
-    ],
-    minzoom: 0,
-    layout: {
-      "icon-image": "triangle_yellow",
-      "icon-size": 0.8,
-      "icon-rotate": ["get", "course"],
-      "icon-allow-overlap": true,
-      visibility: shipPosVisibility,
-    },
-    paint: {
-      "icon-color": trackColors.favShip,
-      "icon-opacity": 1,
-      "icon-halo-color": "#ffffff",
-      "icon-halo-width": 2,
-      "icon-halo-blur": 1,
-    },
-  });
-
-  map.addLayer({
-    id: "tracks-aircraft",
-    type: "line",
-    source: "all-tracks",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "aircraft"],
-      ["!=", ["get", "actor"], "ngo"],
-    ],
-    layout: {
-      visibility: aircraftTrackVisibility,
-    },
-    paint: {
-      "line-color": trackColors.aircraft,
-      "line-width": 2,
-      "line-opacity": 0.4,
-    },
-  });
-
-  map.addLayer({
-    id: "points-aircraft",
-    type: "circle",
-    source: "all-tracks",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "aircraft"],
-      ["!=", ["get", "actor"], "ngo"],
-    ],
-    minzoom: 8,
-    layout: {
-      visibility: aircraftTrackVisibility,
-    },
-    paint: {
-      "circle-radius": [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        8, // At zoom level 8
-        2, // Radius 2
-        12, // At zoom level 12
-        4, // Radius 4
-      ],
-      "circle-color": trackColors.aircraft,
-      "circle-opacity": 0.4,
-    },
-  });
-
-  map.addLayer({
-    id: "tracks-airborne",
-    type: "line",
-    source: "all-tracks",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "aircraft"],
-      ["==", ["get", "actor"], "ngo"],
-    ],
-    layout: {
-      visibility: aircraftTrackVisibility,
-    },
-    paint: {
-      "line-color": trackColors.airborne,
-      "line-width": 2,
-      "line-opacity": 0.9,
-    },
-  });
-
-  map.addLayer({
-    id: "points-airborne",
-    type: "circle",
-    source: "all-tracks",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "aircraft"],
-      ["==", ["get", "actor"], "ngo"],
-    ],
-    minzoom: 8,
-    layout: {
-      visibility: aircraftTrackVisibility,
-    },
-    paint: {
-      "circle-radius": [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        8, // At zoom level 8
-        2, // Radius 2
-        12, // At zoom level 12
-        4, // Radius 4
-      ],
-      "circle-color": trackColors.airborne_dots,
-      "circle-opacity": 1,
-    },
-  });
-
-  /////////////////////////////////
-  // VESSEL MARKERS  //////////////
-  /////////////////////////////////
-
-  // Create separate position layers for aircraft, favourite ships, and normal ships
-  map.addLayer({
-    id: "positions-aircraft",
-    type: "symbol",
-    source: "positions",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "aircraft"],
-      ["!=", ["get", "actor"], "ngo"],
-    ],
-    minzoom: 0,
-    layout: {
-      "icon-image": "airplane_blue",
-      "icon-size": 0.8,
-      "icon-rotate": ["get", "course"],
-      "icon-allow-overlap": true,
-      visibility: aircraftPosVisibility,
-    },
-  });
-
-  map.addLayer({
-    id: "positions-airborne",
-    type: "symbol",
-    source: "positions",
-    filter: [
-      "all",
-      ["==", ["get", "type"], "aircraft"],
-      ["==", ["get", "actor"], "ngo"],
-    ],
-    minzoom: 0,
-    layout: {
-      "icon-image": "airplane_orange",
-      "icon-size": 0.8,
-      "icon-rotate": ["get", "course"],
-      "icon-allow-overlap": true,
-      visibility: aircraftPosVisibility,
-    },
-  });
+  const { vesselLayers } = getLayerStyles(isDark, window.layerStates);
+  vesselLayers.forEach((layer) => map.addLayer(layer));
 }
 
-export function addCaseLayers(map, caseFeatures) {
+export function addCaseLayers(map, caseFeatures, isDark) {
   /////////////////////////////////
   // CASE MARKERS  ////////////////
   /////////////////////////////////
@@ -505,35 +186,8 @@ export function addCaseLayers(map, caseFeatures) {
     },
   });
 
-  map.addLayer({
-    id: "case-tracks",
-    type: "line",
-    source: "cases",
-    filter: ["==", ["get", "type"], "case-track"],
-    paint: {
-      "line-color": "#d900ff",
-      "line-width": 2,
-      "line-opacity": 0.5,
-    },
-  });
-
-  map.addLayer({
-    id: "cases",
-    type: "circle",
-    source: "cases",
-    paint: {
-      "circle-radius": ["case", ["==", ["get", "is_latest"], true], 6, 5],
-      "circle-color": [
-        "case",
-        ["==", ["get", "is_latest"], true],
-        "#d900ff",
-        "#a67fad",
-      ],
-      "circle-opacity": 1,
-      "circle-stroke-width": 2,
-      "circle-stroke-color": "#ffffff",
-    },
-  });
+  const { caseLayers } = getLayerStyles(isDark, window.layerStates);
+  caseLayers.forEach((layer) => map.addLayer(layer));
 }
 
 function getVesselTypeLayerLabel(layer, state) {
