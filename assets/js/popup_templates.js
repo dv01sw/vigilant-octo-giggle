@@ -35,6 +35,16 @@ export const popupTemplates = {
       <p>ICAO: ${props.id}</p>
       <p>Last position: ${formatLatLonDMS(props.lat, props.lon)}</p>
       <p>Last seen: ${formatTimestamp(props.timestamp)}</p>
+      ${
+        props.speed !== null && props.speed !== undefined
+          ? `<p>Speed: ${props.speed} kts</p>`
+          : ""
+      }
+      ${
+        props.course !== null && props.course !== undefined
+          ? `<p>Course: ${props.course}°</p>`
+          : ""
+      }
       <button class="mt-2 text-blue-500 hover:text-blue-700"
               onclick="startTrackInspection('${props.id}')">
         Inspect Track
@@ -47,6 +57,16 @@ export const popupTemplates = {
       <p>Name: ${props.id}</p>
       <p>Last seen: ${formatTimestamp(props.timestamp)}</p>
       <p>Last position: ${formatLatLonDMS(props.lat, props.lon)}</p>
+      ${
+        props.speed !== null && props.speed !== undefined
+          ? `<p>Speed: ${props.speed} kts</p>`
+          : ""
+      }
+      ${
+        props.course !== null && props.course !== undefined
+          ? `<p>Course: ${props.course}°</p>`
+          : ""
+      }
       <button class="mt-2 text-blue-500 hover:text-blue-700"
               onclick="startTrackInspection('${props.id}')">
         Inspect Track

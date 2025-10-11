@@ -44,6 +44,7 @@ export class TrackInspection {
       paint: {
         "line-color": "#ff0000",
         "line-width": 2,
+        "line-emissive-strength": 0.95,
       },
     });
     // add point source & layer
@@ -102,7 +103,7 @@ export class TrackInspection {
            <p>${new Date(timestamp).toISOString()}</p>
            <p>${formatLatLonDMS(lat, lng)}</p>
            <span class="text-gray-600">Press Escape to exit the track mode</span>
-         </div>`
+         </div>`,
       )
       .addClassName("dark:text-black")
       .addTo(this.map);

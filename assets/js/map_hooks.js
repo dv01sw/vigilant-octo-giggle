@@ -6,6 +6,7 @@ import { ContextMenuTools } from "./context_menu_tools.js";
 import {
   calculateHeading,
   formatLatLonDMS,
+  calculateSpeed,
 } from "./geospatial_calculations.js";
 import {
   tracksToFeatures,
@@ -98,8 +99,10 @@ export const Mapbox = {
       // Calculate latest positions from tracks
       const latestPositions = tracks.map((track) => {
         const firstPos = track.positions[0];
+        const secondPos = track.positions[1];
         // Calculate course from track.positions
-        let course = calculateHeading(track.positions) || firstPos[3] || 0;
+        let course = calculateHeading(secondPos, firstPos) || firstPos[3] || 0;
+        const speed = calculateSpeed(secondPos, firstPos);
         return {
           lat: firstPos[1],
           lon: firstPos[2],
@@ -109,6 +112,7 @@ export const Mapbox = {
           name: track.name,
           timestamp: firstPos[0],
           course: course,
+          speed: speed,
           favourite: track.favourite,
         };
       });

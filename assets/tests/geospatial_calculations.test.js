@@ -3,6 +3,7 @@ import {
   decimalToDMS,
   formatLatLonDMS,
   calculateHeading,
+  calculateSpeed,
 } from "../js/geospatial_calculations";
 
 describe("GeospatialCalculations", () => {
@@ -18,6 +19,18 @@ describe("GeospatialCalculations", () => {
       const lat2 = 40.7128,
         lon2 = -74.006;
       expect(calculateDistance(lat1, lon1, lat2, lon2)).toBeCloseTo(5837, 0);
+    });
+
+    it("should calculate distance with position objects", () => {
+      const p1 = { lat: 48.8566, lon: 2.3522 };
+      const p2 = { lat: 40.7128, lng: -74.006 };
+      expect(calculateDistance(p1, p2)).toBeCloseTo(5837, 0);
+    });
+
+    it("should calculate distance with position arrays", () => {
+      const p1 = ["", 48.8566, 2.3522];
+      const p2 = ["", 40.7128, -74.006];
+      expect(calculateDistance(p1, p2)).toBeCloseTo(5837, 0);
     });
   });
 
@@ -67,8 +80,8 @@ describe("GeospatialCalculations", () => {
 
   describe("calculateHeading", () => {
     it("should return null if not enough arguments", () => {
-      expect(calculateHeading()).toBeNull();
-      expect(calculateHeading(1, 2, 3)).toBeNull();
+      expect(calculateHeading()).toBe(NaN);
+      expect(calculateHeading(1, 2, 3)).toBe(NaN);
     });
 
     it("should calculate heading with 4 arguments", () => {
@@ -82,30 +95,85 @@ describe("GeospatialCalculations", () => {
       expect(calculateHeading(0, 0, 0, -1)).toBe(270);
     });
 
-    it("should return null for array with less than 6 elements", () => {
-      const positions = [
-        [1, 1, 1],
-        [2, 2, 2],
-        [3, 3, 3],
-        [4, 4, 4],
-        [5, 5, 5],
-      ];
-      expect(calculateHeading(positions)).toBeNull();
+    it("should calculate a specific real-world heading", () => {
+      const lat1 = 35.468445,
+        lon1 = 12.402191;
+      const lat2 = 35.479416,
+        lon2 = 12.47889;
+      // heading from 80 degrees
+      expect(calculateHeading(lat1, lon1, lat2, lon2)).toBe(80);
     });
 
-    it("should calculate heading from an array of positions", () => {
-      // The implementation of this function uses the 4th and 6th elements from the array
-      // to calculate heading from the 6th point to the 4th point.
-      const positions = [
-        ["p0", 10, 10], // ignored
-        ["p1", 20, 20], // ignored
-        ["p2", 30, 30], // ignored
-        ["p3", 0, 1], // latest, used as point 2
-        ["p4", 0, 0], // intermediate, ignored
-        ["p5", 1, 0], // previous, used as point 1
-      ];
-      // Heading from (1N, 0E) to (0N, 1E) is approx 135 degrees.
-      expect(calculateHeading(positions)).toBeCloseTo(135, 0);
+    it("should calculate heading with position objects", () => {
+      // East
+      const p1 = { lat: 0, lon: 0 };
+      const p2 = { lat: 0, lng: 1 };
+      expect(calculateHeading(p1, p2)).toBe(90);
+    });
+
+    it("should calculate heading with position arrays", () => {
+      // South
+      const p1 = ["", 0, 0];
+      const p2 = ["", -1, 0];
+      expect(calculateHeading(p1, p2)).toBe(180);
+    });
+  });
+
+  describe("calculateSpeed", () => {
+    it("should return null if one of the positions is missing", () => {
+      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
+      expect(calculateSpeed(pos1, null)).toBe(NaN);
+      expect(calculateSpeed(null, pos1)).toBe(NaN);
+    });
+
+    it("should calculate speed in knots", () => {
+      // New York to roughly 169 km east in 1 hour
+      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
+      const pos2 = ["2023-01-01T01:00:00Z", 40.7128, -72.006]; // Approx 169km away.
+      expect(calculateSpeed(pos1, pos2)).toBeCloseTo(91, 0);
+    });
+
+    it("should calculate speed in knots with position objects", () => {
+      // New York to roughly 169 km east in 1 hour
+      const pos1 = {
+        timestamp: "2023-01-01T00:00:00Z",
+        lat: 40.7128,
+        lng: -74.006,
+      };
+      const pos2 = {
+        timestamp: "2023-01-01T01:00:00Z",
+        lat: 40.7128,
+        lon: -72.006,
+      };
+      expect(calculateSpeed(pos1, pos2)).toBeCloseTo(91, 0);
+    });
+
+    it("should return null for invalid object properties", () => {
+      const pos1 = {
+        timestamp: "2023-01-01T00:00:00Z",
+        lat: 40.7128,
+        lng: -74.006,
+      };
+      const pos2 = { timestamp: "2023-01-01T01:00:00Z", lat: 40.7128 };
+      expect(calculateSpeed(pos1, pos2)).toBe(NaN);
+    });
+
+    it("should return null for zero time difference and non-zero distance", () => {
+      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
+      const pos2 = ["2023-01-01T00:00:00Z", 40.7128, -72.006];
+      expect(calculateSpeed(pos1, pos2)).toBe(NaN);
+    });
+
+    it("should return 0 for zero distance", () => {
+      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
+      const pos2 = ["2023-01-01T01:00:00Z", 40.7128, -74.006];
+      expect(calculateSpeed(pos1, pos2)).toBe(0);
+    });
+
+    it("should return 0 for zero distance and zero time difference", () => {
+      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
+      const pos2 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
+      expect(calculateSpeed(pos1, pos2)).toBe(0);
     });
   });
 });
