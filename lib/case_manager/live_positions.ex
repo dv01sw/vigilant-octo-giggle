@@ -245,15 +245,15 @@ defmodule CaseManager.LivePositions do
   end
 
   @doc """
-  Returns the list of ais_2_ships.
+  Returns the list of ais_ships.
 
   ## Examples
 
-      iex> list_ais_2_ships()
+      iex> list_ais_ships()
       [%AISShip{}, ...]
 
   """
-  def list_ais_2_ships do
+  def list_ais_ships do
     LivePositionsRepo.all(AISShip)
   end
 
@@ -343,19 +343,6 @@ defmodule CaseManager.LivePositions do
   alias CaseManager.LivePositions.AISPosition
 
   @doc """
-  Returns the list of ais_2_positions.
-
-  ## Examples
-
-      iex> list_ais_2_positions()
-      [%AISPosition{}, ...]
-
-  """
-  def list_ais_2_positions do
-    LivePositionsRepo.all(AISPosition)
-  end
-
-  @doc """
   Returns the cutoff timestamp for active AIS positions (4 hours ago).
   """
   def active_cutoff_ais() do
@@ -377,14 +364,14 @@ defmodule CaseManager.LivePositions do
   end
 
   @doc """
-  Returns the list of ais positions from the last 24 hours filtered by inside_target_area.
+  Returns the list of ais positions from the last 24 hours filtered by a list of target_areas.
 
   ## Examples
 
-      iex> list_recent_ais_positions(1)
+      iex> list_recent_ais_positions([1, 2])
       [%AISPosition{}, ...]
   """
-  def list_recent_ais_positions(inside_target_area) do
+  def list_recent_ais_positions(inside_target_areas) when is_list(inside_target_areas) do
     history_cutoff = history_cutoff_ais()
     active_cutoff = active_cutoff_ais()
 
@@ -397,10 +384,10 @@ defmodule CaseManager.LivePositions do
 
     # Get all positions from last 12h for those ships
     from(p in AISPosition,
-      # TODO: Source currently hardcoded to Marinetraffic
+      # Source currently hardcoded to Marinetraffic
       where:
         p.timestamp >= ^history_cutoff and
-          p.inside_target_area == ^inside_target_area and
+          p.inside_target_area in ^inside_target_areas and
           p.source_id in subquery(active_ships) and
           p.source == ^1
     )

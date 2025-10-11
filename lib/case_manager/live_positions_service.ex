@@ -395,7 +395,7 @@ defmodule CaseManager.LivePositionsService do
     try do
       start_time = System.monotonic_time()
 
-      positions = LivePositions.list_recent_ais_positions(1)
+      positions = LivePositions.list_recent_ais_positions([1])
       db_time = System.monotonic_time() - start_time
 
       preload_time = System.monotonic_time() - start_time - db_time

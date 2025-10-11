@@ -200,16 +200,16 @@ defmodule CaseManager.LivePositionsTest do
     end
   end
 
-  describe "ais_2_ships" do
+  describe "ais_ships" do
     alias CaseManager.LivePositions.AISShip
 
     import CaseManager.LivePositionsFixtures
 
     @invalid_attrs %{name: nil, type: nil, mmsi: nil, source: nil, source_id: nil}
 
-    test "list_ais_2_ships/0 returns all ais_2_ships" do
+    test "list_ais_ships/0 returns all ais_ships" do
       ais_ship = ais_ship_fixture()
-      assert LivePositions.list_ais_2_ships() == [ais_ship]
+      assert LivePositions.list_ais_ships() == [ais_ship]
     end
 
     test "get_ais_ship!/3 returns the ais_ship with given mmsi, source and source_id" do
@@ -282,7 +282,7 @@ defmodule CaseManager.LivePositionsTest do
     end
   end
 
-  describe "ais_2_positions" do
+  describe "ais_positions" do
     alias CaseManager.LivePositions.AISPosition
 
     import CaseManager.LivePositionsFixtures
@@ -298,11 +298,6 @@ defmodule CaseManager.LivePositionsTest do
       heading: nil,
       pos_geo: nil
     }
-
-    test "list_ais_2_positions/0 returns all ais_2_positions" do
-      ais_position = ais_position_fixture()
-      assert LivePositions.list_ais_2_positions() == [ais_position]
-    end
 
     test "get_ais_position!/1 returns the ais_position with given id" do
       ais_position = ais_position_fixture()
