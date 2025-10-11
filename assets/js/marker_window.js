@@ -1,5 +1,9 @@
 import { ColorPicker } from "./color_picker.js";
-import { CoordinateParser } from "./coordinate_parser.js";
+import {
+  parseCoordinates,
+  isCoordinatesParserSuccess,
+} from "coordinate-formats";
+
 import { formatLatLonDMS } from "./geospatial_calculations.js";
 
 export class MarkerWindow {
@@ -19,11 +23,7 @@ export class MarkerWindow {
       "marker-form-submit-btn",
     );
 
-    this.colorPicker = new ColorPicker(
-      "marker-color-picker",
-      "marker-color",
-    );
-    this.coordParser = new CoordinateParser();
+    this.colorPicker = new ColorPicker("marker-color-picker", "marker-color");
 
     this.userEditedCoords = false;
 
@@ -35,25 +35,10 @@ export class MarkerWindow {
     };
   }
 
-  updateParseResult(inputValue, parserName) {
-    const resultContainer =
-      this.parserSuggestions.querySelector("#parse-result");
-    if (!resultContainer) return;
-
-    const coords = this.coordParser.parse(inputValue, parserName);
-    if (coords) {
-      const decimal = `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`;
-      const dms = formatLatLonDMS(coords.lat, coords.lng);
-      resultContainer.innerHTML = `Parsed as: ${dms} (${decimal})`;
-      resultContainer.classList.remove("text-red-500");
-    } else {
-      resultContainer.innerHTML = `Could not parse with ${parserName}.`;
-      resultContainer.classList.add("text-red-500");
-    }
-  }
-
   updateParserSuggestions(inputValue) {
-    const matchingParsers = this.coordParser.findParsers(inputValue);
+    const matchingParsers = parseCoordinates(inputValue).filter(
+      isCoordinatesParserSuccess,
+    );
     this.parserSuggestions.classList.remove("text-red-500");
 
     if (matchingParsers.length === 0) {
@@ -69,28 +54,48 @@ export class MarkerWindow {
         const checked = index === 0 ? "checked" : "";
         html += `
           <label class="block">
-            <input type="radio" name="parser-choice" value="${parser.name}" ${checked}>
-            ${parser.name}
+            <input type="radio" name="parser-choice" value="${index}" ${checked}>
+            ${parser.format}
           </label>
         `;
       });
     } else {
-      html += `✓ Using parser: ${matchingParsers[0].name}<br>`;
+      html += `✓ Using parser: ${matchingParsers[0].format}<br>`;
     }
     html += `<div id="parse-result" class="mt-1"></div>`;
     this.parserSuggestions.innerHTML = html;
+
+    const resultContainer =
+      this.parserSuggestions.querySelector("#parse-result");
+
+    function updateParseResult(inputValue, index) {
+      if (!resultContainer) return;
+
+      const parser = matchingParsers[index];
+
+      if (parser) {
+        const [lat, lon] = parser.latLon;
+        const decimal = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+        const dms = formatLatLonDMS(lat, lon);
+        resultContainer.innerHTML = `Parsed as: ${dms} (${decimal})`;
+        resultContainer.classList.remove("text-red-500");
+      } else {
+        resultContainer.innerHTML = `Could not parse with ${index}.`;
+        resultContainer.classList.add("text-red-500");
+      }
+    }
 
     if (matchingParsers.length > 1) {
       this.parserSuggestions
         .querySelectorAll('input[name="parser-choice"]')
         .forEach((radio) => {
           radio.addEventListener("change", (evt) => {
-            this.updateParseResult(inputValue, evt.target.value);
+            updateParseResult(inputValue, evt.target.value);
           });
         });
     }
 
-    this.updateParseResult(inputValue, matchingParsers[0].name);
+    updateParseResult(inputValue, 0);
   }
 
   setupEventListeners() {
