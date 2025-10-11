@@ -179,7 +179,7 @@ defmodule CaseManager.LivePositionsService do
          },
          state
        ) do
-    timestamp = parse_ts(ts)
+    timestamp = parse_ts(ts) |> DateTime.to_unix()
     %{"coordinates" => [lon, lat]} = pos_geo
 
     # Get ship name from cache if available
@@ -355,7 +355,7 @@ defmodule CaseManager.LivePositionsService do
 
   defp prepare_position(position) do
     [
-      position.timestamp,
+      DateTime.to_unix(position.timestamp),
       position.pos_geo.coordinates |> elem(1),
       position.pos_geo.coordinates |> elem(0),
       position.course
@@ -365,7 +365,7 @@ defmodule CaseManager.LivePositionsService do
   defp exclude_inactive_tracks(tracks, active_cutoff) do
     Map.filter(tracks, fn {_id, track} ->
       case track.positions do
-        [[ts | _] | _] -> DateTime.compare(ts, active_cutoff) != :lt
+        [[ts | _] | _] -> ts > active_cutoff
         _ -> false
       end
     end)
@@ -479,10 +479,9 @@ defmodule CaseManager.LivePositionsService do
   def filter_positions(positions, cutoff, acc, track_map) do
     positions =
       positions
-      # ts is a DateTime
-      |> Enum.filter(fn [ts | _] -> DateTime.compare(ts, cutoff) != :lt end)
+      |> Enum.filter(fn [ts | _] -> ts >= cutoff end)
       |> Enum.uniq_by(fn [ts | _] -> ts end)
-      |> Enum.sort_by(fn [ts | _] -> ts end, {:desc, DateTime})
+      |> Enum.sort_by(fn [ts | _] -> ts end, :desc)
 
     if positions == [] do
       acc

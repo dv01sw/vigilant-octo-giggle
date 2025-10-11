@@ -128,20 +128,20 @@ describe("GeospatialCalculations", () => {
 
     it("should calculate speed in knots", () => {
       // New York to roughly 169 km east in 1 hour
-      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
-      const pos2 = ["2023-01-01T01:00:00Z", 40.7128, -72.006]; // Approx 169km away.
+      const pos1 = [1672531200, 40.7128, -74.006];
+      const pos2 = [1672534800, 40.7128, -72.006]; // Approx 169km away.
       expect(calculateSpeed(pos1, pos2)).toBeCloseTo(91, 0);
     });
 
     it("should calculate speed in knots with position objects", () => {
       // New York to roughly 169 km east in 1 hour
       const pos1 = {
-        timestamp: "2023-01-01T00:00:00Z",
+        timestamp: 1672531200,
         lat: 40.7128,
         lng: -74.006,
       };
       const pos2 = {
-        timestamp: "2023-01-01T01:00:00Z",
+        timestamp: 1672534800,
         lat: 40.7128,
         lon: -72.006,
       };
@@ -150,29 +150,29 @@ describe("GeospatialCalculations", () => {
 
     it("should return null for invalid object properties", () => {
       const pos1 = {
-        timestamp: "2023-01-01T00:00:00Z",
+        timestamp: 1672531200,
         lat: 40.7128,
         lng: -74.006,
       };
-      const pos2 = { timestamp: "2023-01-01T01:00:00Z", lat: 40.7128 };
+      const pos2 = { timestamp: 1672534800, lat: 40.7128 };
       expect(calculateSpeed(pos1, pos2)).toBe(NaN);
     });
 
     it("should return null for zero time difference and non-zero distance", () => {
-      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
-      const pos2 = ["2023-01-01T00:00:00Z", 40.7128, -72.006];
+      const pos1 = [1672531200, 40.7128, -74.006];
+      const pos2 = [1672531200, 40.7128, -72.006];
       expect(calculateSpeed(pos1, pos2)).toBe(NaN);
     });
 
     it("should return 0 for zero distance", () => {
-      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
-      const pos2 = ["2023-01-01T01:00:00Z", 40.7128, -74.006];
+      const pos1 = [1672531200, 40.7128, -74.006];
+      const pos2 = [1672534800, 40.7128, -74.006];
       expect(calculateSpeed(pos1, pos2)).toBe(0);
     });
 
     it("should return 0 for zero distance and zero time difference", () => {
-      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
-      const pos2 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
+      const pos1 = [1672531200, 40.7128, -74.006];
+      const pos2 = [1672531200, 40.7128, -74.006];
       expect(calculateSpeed(pos1, pos2)).toBe(0);
     });
   });

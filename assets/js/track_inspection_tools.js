@@ -100,7 +100,7 @@ export class TrackInspection {
       .setHTML(
         `<div>
            <p><b>${this.track.name || this.track.id}</b></p>
-           <p>${new Date(timestamp).toISOString()}</p>
+           <p>${new Date(timestamp * 1000).toISOString()}</p>
            <p>${formatLatLonDMS(lat, lng)}</p>
            <span class="text-gray-600">Press Escape to exit the track mode</span>
          </div>`,

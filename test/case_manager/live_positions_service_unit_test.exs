@@ -11,7 +11,11 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
   test "filter_positions removes old positions" do
     cutoff = DateTime.utc_now()
     old = DateTime.add(cutoff, -1, :hour)
-    positions = [[cutoff, 0.0, 0.0, 0], [old, 0.0, 0.0, 0]]
+
+    positions = [
+      [DateTime.to_unix(cutoff), 0.0, 0.0, 0],
+      [DateTime.to_unix(old), 0.0, 0.0, 0]
+    ]
 
     result =
       CaseManager.LivePositionsService.filter_positions(positions, cutoff, %{}, %{

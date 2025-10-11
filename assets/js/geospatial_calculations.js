@@ -93,9 +93,7 @@ export function calculateSpeed(pos1, pos2) {
 
   const distanceNm = distanceKm * 0.539957;
 
-  const timeHours =
-    (new Date(timestamp2).getTime() - new Date(timestamp1).getTime()) /
-    (1000 * 60 * 60);
+  const timeHours = (timestamp2 - timestamp1) / 3600;
 
   if (timeHours <= 0) return NaN;
 

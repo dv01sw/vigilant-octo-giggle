@@ -1,7 +1,7 @@
 import { formatLatLonDMS } from "./geospatial_calculations.js";
 
 export function formatTimestamp(timestamp) {
-  const date = new Date(timestamp);
+  const date = new Date(timestamp * 1000);
   const today = new Date();
 
   // Check if same day
