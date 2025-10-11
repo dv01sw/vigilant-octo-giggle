@@ -4,7 +4,7 @@
   "features": [
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [35, 32.816667]},
+      "geometry": { "type": "Point", "coordinates": [35, 32.816667] },
       "properties": {
         "country": "Israel",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=ISR&Action=View&ID=1051",
@@ -38,7 +38,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [4.783333, 48.4]},
+          { "type": "Point", "coordinates": [4.783333, 48.4] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -91,7 +91,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-3.2, 47.65]},
+          { "type": "Point", "coordinates": [-3.2, 47.65] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -145,7 +145,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-61.066667, 14.6]},
+          { "type": "Point", "coordinates": [-61.066667, 14.6] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -213,7 +213,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [1.583333, 50.866667]},
+          { "type": "Point", "coordinates": [1.583333, 50.866667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -276,7 +276,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-1.9, 49.683333]},
+          { "type": "Point", "coordinates": [-1.9, 49.683333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -335,7 +335,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [5.983333, 43.1]},
+          { "type": "Point", "coordinates": [5.983333, 43.1] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -392,7 +392,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [55.283333, -20.916667]},
+      "geometry": { "type": "Point", "coordinates": [55.283333, -20.916667] },
       "properties": {
         "country": "France",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=FRA&Action=View&ID=104",
@@ -429,7 +429,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [166.416667, -22.283333]},
+          { "type": "Point", "coordinates": [166.416667, -22.283333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -482,7 +482,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-149.55, -17.516667]},
+          { "type": "Point", "coordinates": [-149.55, -17.516667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -529,7 +529,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [8.733333, 41.916667]},
+      "geometry": { "type": "Point", "coordinates": [8.733333, 41.916667] },
       "properties": {
         "country": "France",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=FRA&Action=View&ID=107",
@@ -563,7 +563,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-52.333333, 4.933333]},
+          { "type": "Point", "coordinates": [-52.333333, 4.933333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -616,7 +616,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [31.35, 30.083333]},
+          { "type": "Point", "coordinates": [31.35, 30.083333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -691,7 +691,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [33.8, 27.183333]},
+          { "type": "Point", "coordinates": [33.8, 27.183333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -763,7 +763,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [27.216667, 31.333333]},
+      "geometry": { "type": "Point", "coordinates": [27.216667, 31.333333] },
       "properties": {
         "country": "Egypt",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=EGY&Action=View&ID=1687",
@@ -794,7 +794,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [29.666667, 30.916667]},
+      "geometry": { "type": "Point", "coordinates": [29.666667, 30.916667] },
       "properties": {
         "country": "Egypt",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=EGY&Action=View&ID=1692",
@@ -825,7 +825,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [33.816667, 31.066667]},
+      "geometry": { "type": "Point", "coordinates": [33.816667, 31.066667] },
       "properties": {
         "country": "Egypt",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=EGY&Action=View&ID=1693",
@@ -856,7 +856,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [32.7, 25.666667]},
+      "geometry": { "type": "Point", "coordinates": [32.7, 25.666667] },
       "properties": {
         "country": "Egypt",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=EGY&Action=View&ID=1696",
@@ -887,7 +887,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [35.466667, 23.95]},
+      "geometry": { "type": "Point", "coordinates": [35.466667, 23.95] },
       "properties": {
         "country": "Egypt",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=EGY&Action=View&ID=1697",
@@ -921,7 +921,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [0.15, 42.05]},
+          { "type": "Point", "coordinates": [0.15, 42.05] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -982,7 +982,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-7.133333, 33.816667]},
+          { "type": "Point", "coordinates": [-7.133333, 33.816667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1044,7 +1044,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [10.3, 36.8]},
+          { "type": "Point", "coordinates": [10.3, 36.8] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1095,7 +1095,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [-3.716667, 40.4]},
+      "geometry": { "type": "Point", "coordinates": [-3.716667, 40.4] },
       "properties": {
         "country": "Spain",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=ESP&Action=View&ID=216",
@@ -1129,7 +1129,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-3.033333, 43.366667]},
+          { "type": "Point", "coordinates": [-3.033333, 43.366667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1190,7 +1190,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-3.8, 43.45]},
+          { "type": "Point", "coordinates": [-3.8, 43.45] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1251,7 +1251,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-5.75, 43.483333]},
+          { "type": "Point", "coordinates": [-5.75, 43.483333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1312,7 +1312,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-8.383333, 43.366667]},
+          { "type": "Point", "coordinates": [-8.383333, 43.366667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1373,7 +1373,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-8.983333, 42.7]},
+          { "type": "Point", "coordinates": [-8.983333, 42.7] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1434,7 +1434,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-8.716667, 42.233333]},
+          { "type": "Point", "coordinates": [-8.716667, 42.233333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1495,7 +1495,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-6.95, 37.25]},
+          { "type": "Point", "coordinates": [-6.95, 37.25] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1550,7 +1550,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-6.283333, 36.533333]},
+          { "type": "Point", "coordinates": [-6.283333, 36.533333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1610,7 +1610,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-5.566667, 36.016667]},
+          { "type": "Point", "coordinates": [-5.566667, 36.016667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1665,7 +1665,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-5.433333, 36.116667]},
+          { "type": "Point", "coordinates": [-5.433333, 36.116667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1720,7 +1720,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-2.466667, 36.816667]},
+          { "type": "Point", "coordinates": [-2.466667, 36.816667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1775,7 +1775,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-0.966667, 37.583333]},
+          { "type": "Point", "coordinates": [-0.966667, 37.583333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1834,7 +1834,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-0.316667, 39.433333]},
+          { "type": "Point", "coordinates": [-0.316667, 39.433333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1893,7 +1893,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [0.016667, 39.966667]},
+          { "type": "Point", "coordinates": [0.016667, 39.966667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -1952,7 +1952,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [1.25, 41.1]},
+          { "type": "Point", "coordinates": [1.25, 41.1] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2011,7 +2011,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [2.133333, 41.333333]},
+          { "type": "Point", "coordinates": [2.133333, 41.333333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2070,7 +2070,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [2.616667, 39.55]},
+          { "type": "Point", "coordinates": [2.616667, 39.55] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2129,7 +2129,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-16.233333, 28.466667]},
+          { "type": "Point", "coordinates": [-16.233333, 28.466667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2194,7 +2194,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-15.416667, 28.133333]},
+          { "type": "Point", "coordinates": [-15.416667, 28.133333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2410,7 +2410,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [33.6, 34.866667]},
+          { "type": "Point", "coordinates": [33.6, 34.866667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2555,7 +2555,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [14.9, 44.983333]},
+          { "type": "Point", "coordinates": [14.9, 44.983333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2620,7 +2620,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [14.433333, 45.316667]},
+          { "type": "Point", "coordinates": [14.433333, 45.316667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2685,7 +2685,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [13.833333, 44.866667]},
+          { "type": "Point", "coordinates": [13.833333, 44.866667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2750,7 +2750,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [15.216667, 44.116667]},
+          { "type": "Point", "coordinates": [15.216667, 44.116667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2815,7 +2815,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [15.883333, 43.733333]},
+          { "type": "Point", "coordinates": [15.883333, 43.733333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2880,7 +2880,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [16.433333, 43.5]},
+          { "type": "Point", "coordinates": [16.433333, 43.5] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -2945,7 +2945,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [17.433333, 43.05]},
+          { "type": "Point", "coordinates": [17.433333, 43.05] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3010,7 +3010,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [18.083333, 42.65]},
+          { "type": "Point", "coordinates": [18.083333, 42.65] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3075,7 +3075,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-16, 18.116667]},
+          { "type": "Point", "coordinates": [-16, 18.116667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3132,7 +3132,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [14.466667, 35.85]},
+          { "type": "Point", "coordinates": [14.466667, 35.85] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3182,7 +3182,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-24.983333, 16.866667]},
+          { "type": "Point", "coordinates": [-24.983333, 16.866667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3234,7 +3234,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [8.916667, 44.4]},
+          { "type": "Point", "coordinates": [8.916667, 44.4] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3292,7 +3292,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [10.3, 43.533333]},
+          { "type": "Point", "coordinates": [10.3, 43.533333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3353,7 +3353,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [11.783333, 42.083333]},
+          { "type": "Point", "coordinates": [11.783333, 42.083333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3409,7 +3409,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [14.25, 40.833333]},
+          { "type": "Point", "coordinates": [14.25, 40.833333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3469,7 +3469,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [15.65, 38.116667]},
+          { "type": "Point", "coordinates": [15.65, 38.116667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3532,7 +3532,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [16.866667, 41.116667]},
+          { "type": "Point", "coordinates": [16.866667, 41.116667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3598,7 +3598,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [13.5, 43.616667]},
+          { "type": "Point", "coordinates": [13.5, 43.616667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3650,7 +3650,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [12.2, 44.416667]},
+          { "type": "Point", "coordinates": [12.2, 44.416667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3703,7 +3703,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [12.316667, 45.416667]},
+          { "type": "Point", "coordinates": [12.316667, 45.416667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3755,7 +3755,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [13.766667, 45.65]},
+          { "type": "Point", "coordinates": [13.766667, 45.65] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3808,7 +3808,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [15.083333, 37.5]},
+          { "type": "Point", "coordinates": [15.083333, 37.5] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3878,7 +3878,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [13.35, 38.116667]},
+          { "type": "Point", "coordinates": [13.35, 38.116667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3943,7 +3943,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [9.1, 39.2]},
+          { "type": "Point", "coordinates": [9.1, 39.2] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -3997,7 +3997,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [14.233333, 42.466667]},
+          { "type": "Point", "coordinates": [14.233333, 42.466667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -4050,7 +4050,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [12.466667, 41.816667]},
+          { "type": "Point", "coordinates": [12.466667, 41.816667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -4140,7 +4140,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [15.55, 38.183333]},
+          { "type": "Point", "coordinates": [15.55, 38.183333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -4187,7 +4187,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [9.5, 40.916667]},
+      "geometry": { "type": "Point", "coordinates": [9.5, 40.916667] },
       "properties": {
         "country": "Italy",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=ITA&Action=View&ID=809",
@@ -4227,7 +4227,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [13.716667, 45.533333]},
+          { "type": "Point", "coordinates": [13.716667, 45.533333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -4283,7 +4283,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [13.266667, 32.883333]},
+          { "type": "Point", "coordinates": [13.266667, 32.883333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -4335,7 +4335,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [23.616667, 37.933333]},
+          { "type": "Point", "coordinates": [23.616667, 37.933333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -4486,7 +4486,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [21.733333, 38.25]},
+          { "type": "Point", "coordinates": [21.733333, 38.25] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -4631,7 +4631,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [24.066667, 35.483333]},
+          { "type": "Point", "coordinates": [24.066667, 35.483333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -4776,7 +4776,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [28.216667, 36.45]},
+          { "type": "Point", "coordinates": [28.216667, 36.45] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -4921,7 +4921,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [26.55, 39.1]},
+          { "type": "Point", "coordinates": [26.55, 39.1] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -5066,7 +5066,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [22.916667, 40.633333]},
+          { "type": "Point", "coordinates": [22.916667, 40.633333] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -5208,7 +5208,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [-9.316667, 38.683333]},
+      "geometry": { "type": "Point", "coordinates": [-9.316667, 38.683333] },
       "properties": {
         "country": "Portugal",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=PRT&Action=View&ID=199",
@@ -5239,7 +5239,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [-16.9, 32.633333]},
+      "geometry": { "type": "Point", "coordinates": [-16.9, 32.633333] },
       "properties": {
         "country": "Portugal",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=PRT&Action=View&ID=200",
@@ -5270,7 +5270,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [-25.666667, 37.733333]},
+      "geometry": { "type": "Point", "coordinates": [-25.666667, 37.733333] },
       "properties": {
         "country": "Portugal",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=PRT&Action=View&ID=201",
@@ -5304,7 +5304,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [-1.233333, 50.85]},
+          { "type": "Point", "coordinates": [-1.233333, 50.85] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -5544,145 +5544,6 @@
         "gmlFilename": "TUR-RCCAreas-240.gml",
         "updated": "2020-11-05 00:00:00",
         "fetched": "2024-06-23 15:08:24+00:00"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "MultiPolygon",
-        "coordinates": [
-          [
-            [
-              [41.3582, 36.2129],
-              [41.4598, 36.105],
-              [41.5478, 36.0905],
-              [41.5978, 36.1122],
-              [41.612, 36.0869],
-              [41.6691, 36.0507],
-              [41.7072, 36.0037],
-              [42.0021, 33.5093],
-              [42.0069, 33.4044],
-              [42.0188, 33.3502],
-              [42.014, 33.3068],
-              [41.9878, 33.2526],
-              [41.9474, 33.108],
-              [41.9331, 33.0357],
-              [41.8927, 32.967],
-              [41.7119, 35.9857],
-              [41.731, 35.9242],
-              [41.6929, 35.823],
-              [41.6572, 35.6892],
-              [41.6382, 35.588],
-              [41.6334, 35.4832],
-              [41.6477, 35.4398],
-              [41.6882, 35.3747],
-              [41.7119, 35.2554],
-              [41.7452, 35.2265],
-              [41.7619, 35.1903],
-              [41.8071, 35.1759],
-              [41.8523, 35.1072],
-              [41.9308, 35.0638],
-              [41.9593, 35.0638],
-              [42.0093, 35.0891],
-              [42.0235, 35.1325],
-              [42.014, 35.1795],
-              [42.0354, 35.1939],
-              [42.0283, 35.0674],
-              [42.0402, 35.0204],
-              [42.0854, 34.9951],
-              [42.1092, 34.9336],
-              [42.0806, 34.93],
-              [42.014, 34.8686],
-              [41.9712, 34.8071],
-              [41.9498, 34.7529],
-              [41.945, 34.6878],
-              [41.9474, 34.5324],
-              [41.9664, 34.4673],
-              [41.9664, 34.3986],
-              [41.9522, 34.3697],
-              [41.9427, 34.2974],
-              [41.945, 34.2251],
-              [41.9617, 34.1636],
-              [41.9807, 34.0407],
-              [41.9807, 33.9539],
-              [41.9688, 33.8816],
-              [41.9688, 33.7804],
-              [41.9783, 33.7081],
-              [41.9807, 33.5924],
-              [41.9878, 33.5599],
-              [41.8856, 32.9525],
-              [41.8689, 32.8983],
-              [41.8642, 32.7754],
-              [41.8499, 32.7573],
-              [41.8428, 32.6922],
-              [41.8285, 32.6705],
-              [41.8285, 32.5765],
-              [41.8047, 32.544],
-              [41.8071, 32.5006],
-              [41.7762, 32.4681],
-              [41.7524, 32.4102],
-              [41.7476, 32.3524],
-              [41.7238, 32.3235],
-              [41.7048, 32.2403],
-              [41.6667, 32.2114],
-              [41.6382, 32.1644],
-              [41.6002, 32.1319],
-              [41.5764, 32.0343],
-              [41.5431, 31.9836],
-              [41.5312, 31.9113],
-              [41.4741, 31.8029],
-              [41.4551, 31.745],
-              [41.4384, 31.7342],
-              [41.3766, 31.6077],
-              [41.3671, 31.5245],
-              [41.3266, 31.4558],
-              [41.3076, 31.3871],
-              [41.2672, 31.4088],
-              [41.2106, 31.3979],
-              [41.179, 30.3667],
-              [42.7448, 30.3667],
-              [43.3453, 32],
-              [43.1972, 33.6156],
-              [43.1881, 34.2194],
-              [43.4356, 35.5069],
-              [43.4344, 36.1825],
-              [43.1819, 36.845],
-              [42.4244, 38.5361],
-              [42.3375, 39.0036],
-              [42.0311, 40.4333],
-              [41.95, 40.6925],
-              [41.5954, 41.278],
-              [41.3582, 36.2129]
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "country": "Türkiye",
-        "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=TUR&Action=View&ID=241",
-        "kind": "Maritime Rescue Co-ordination Centre (MRCC)",
-        "name": "Samsun (Turkish Coast Guard Black Sea Regional Command)",
-        "mmsi": null,
-        "callSign": "TBJ-15",
-        "VHF_voiceCallSign": "Turkish Coast Guard",
-        "LRIT_ID": "2771",
-        "telephone": ["+903624452908"],
-        "fax": ["+903624451185"],
-        "email": null,
-        "telex": null,
-        "otherLandlineCommunication": null,
-        "associatedCRS": "See remarks",
-        "associatedLES": null,
-        "associatedCOSPAS_SARSAT": "TRMCC / ANKARA",
-        "associatedARCC": "See remarks",
-        "telemedicalAdvice": "See remarks",
-        "facilitiesAvailable": "See remarks",
-        "remarks": "TURK RADIO TAH / 002711000 A1: Ch 70 A2: 2187.5 kHz (DSC Capability) A3/A4: 4, 6, 8, 12, 16 MHz Tel: \t+90 212 598 95 20 Fax: \t+90 212 541 03 38 Telex:21190 ISTZ TR",
-        "additionalInformation": null,
-        "areaLimitsPlaintext": null,
-        "gmlFilename": "TUR-RCCAreas-241.gml",
-        "updated": "2020-11-05 00:00:00",
-        "fetched": "2024-06-23 15:08:29+00:00"
       }
     },
     {
@@ -6216,7 +6077,7 @@
       "geometry": {
         "type": "GeometryCollection",
         "geometries": [
-          {"type": "Point", "coordinates": [32.833333, 39.916667]},
+          { "type": "Point", "coordinates": [32.833333, 39.916667] },
           {
             "type": "MultiPolygon",
             "coordinates": [
@@ -6405,7 +6266,7 @@
     },
     {
       "type": "Feature",
-      "geometry": {"type": "Point", "coordinates": [19.783333, 41.366667]},
+      "geometry": { "type": "Point", "coordinates": [19.783333, 41.366667] },
       "properties": {
         "country": "Albania",
         "url": "https://gisis.imo.org/Public/COMSAR/RCC.aspx?CID=ALB&Action=View&ID=1598",
