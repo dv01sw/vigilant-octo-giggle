@@ -43,7 +43,7 @@ import territorialWaters from "../map_data/territorialWaters.json";
 import tunisiaMilArea from "../map_data/tunisiaMilArea.json";
 
 export function tracksToFeatures(tracks) {
-  return tracks.map((track) => ({
+  return Object.values(tracks).map((track) => ({
     type: "Feature",
     properties: {
       id: track.id,

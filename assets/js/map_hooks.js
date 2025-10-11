@@ -87,17 +87,20 @@ export const Mapbox = {
           if (!(last && last[1] === lat && last[2] === lon)) {
             track.positions.unshift([timestamp, lat, lon, course || 0]);
           }
-          if (window.map) {
-            const updatedTracks = Object.values(tracksData);
-            updateTracks(updatedTracks);
-          }
+          tracksData[id] = track;
+          updateTrackSources(tracksData);
+        } else {
+          console.error(
+            "Received update for position without having a track",
+            id,
+          );
         }
       },
     );
 
-    function updateTracks(tracks) {
+    function getLatestPositionsFromTracks(tracks) {
       // Calculate latest positions from tracks
-      const latestPositions = tracks.map((track) => {
+      return Object.values(tracks).map((track) => {
         const firstPos = track.positions[0];
         const secondPos = track.positions[1];
         // Calculate course from track.positions
@@ -116,7 +119,10 @@ export const Mapbox = {
           favourite: track.favourite,
         };
       });
+    }
 
+    function updateTrackSources(tracks) {
+      if (!map.isStyleLoaded()) return;
       // Update tracks and positions sources
       if (map.getSource("all-tracks")) {
         map.getSource("all-tracks").setData({
@@ -124,9 +130,11 @@ export const Mapbox = {
           features: tracksToFeatures(tracks),
         });
       } else {
-        console.log("NO LAYER");
+        console.error("NO LAYER");
       }
+
       if (map.getSource("positions")) {
+        const latestPositions = getLatestPositionsFromTracks(tracks);
         map.getSource("positions").setData({
           type: "FeatureCollection",
           features: latestPositionsToFeatures(latestPositions),
@@ -154,9 +162,9 @@ export const Mapbox = {
         return acc;
       }, {});
 
-      if (window.map) {
+      if (map.isStyleLoaded()) {
         console.log("APPLYING NOW");
-        updateTracks(tracks);
+        updateTrackSources(tracks);
       } else {
         pendingTracks = tracks;
       }
@@ -167,10 +175,8 @@ export const Mapbox = {
       // Update the track in tracksData
       tracksData[track.id] = track;
 
-      if (window.map) {
-        // Rebuild the full tracks array from tracksData
-        const updatedTracks = Object.values(tracksData);
-        updateTracks(updatedTracks);
+      if (map.isStyleLoaded()) {
+        updateTrackSources(tracksData);
       } else {
         pendingTrackUpdate = track;
       }
@@ -183,7 +189,7 @@ export const Mapbox = {
         new Date().toISOString(),
       );
 
-      if (window.map) {
+      if (map.isStyleLoaded()) {
         updateCases(case_positions);
         // Update casePositions array
         casePositions = case_positions;
@@ -210,15 +216,15 @@ export const Mapbox = {
       addCaseLayers(map, caseFeatures, isDark);
 
       if (pendingTracks) {
-        updateTracks(pendingTracks);
+        updateTrackSources(pendingTracks);
         pendingTracks = null;
       } else {
-        updateTracks(Object.values(tracksData));
+        updateTrackSources(tracksData);
       }
       if (pendingTrackUpdate) {
-        const updatedTracks = Object.values(tracksData);
-        updateTracks(updatedTracks);
+        tracksData[pendingTrackUpdate.id] = pendingTrackUpdate;
         pendingTrackUpdate = null;
+        updateTrackSources(tracksData);
       }
 
       // Update cases with initial positions
