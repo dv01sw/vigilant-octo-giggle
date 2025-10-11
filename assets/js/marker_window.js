@@ -1,4 +1,4 @@
-import { ColorPicker } from "./color_picker.js";
+import "./color_picker.js";
 import {
   parseCoordinates,
   isCoordinatesParserSuccess,
@@ -133,7 +133,7 @@ export class MarkerWindow {
       "marker-form-submit-btn",
     );
 
-    this.colorPicker = new ColorPicker("marker-color-picker", "marker-color");
+    this.colorPicker = document.getElementById("marker-color-picker");
 
     this.userEditedCoords = false;
 

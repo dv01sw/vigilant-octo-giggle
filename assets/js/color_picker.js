@@ -1,8 +1,11 @@
-export class ColorPicker {
-  constructor(containerId, inputId, count = 32) {
-    this.container = document.getElementById(containerId);
-    this.input = document.getElementById(inputId);
-    this.count = count;
+class ColorPicker extends HTMLElement {
+  connectedCallback() {
+    this.inputId = this.getAttribute("for");
+    if (!this.inputId) {
+      console.error("ColorPicker requires a 'for' attribute.");
+      return;
+    }
+    this.input = document.getElementById(this.inputId);
     this.colors = this.generateLCHColors();
     this.selectedSwatch = null;
     this.render();
@@ -34,7 +37,8 @@ export class ColorPicker {
   }
 
   render() {
-    this.container.innerHTML = "";
+    this.innerHTML = "";
+    this.className = "mt-1 flex flex-wrap gap-2";
     this.colors.forEach((color) => {
       const swatch = document.createElement("div");
       swatch.className =
@@ -54,16 +58,16 @@ export class ColorPicker {
         this.selectedSwatch = swatch;
         this.input.value = color;
       });
-      this.container.appendChild(swatch);
+      this.appendChild(swatch);
     });
     // Select first color by default
-    if (this.container.firstChild) {
-      this.container.firstChild.click();
+    if (this.firstChild) {
+      this.firstChild.click();
     }
   }
 
   setColor(colorString) {
-    const swatch = Array.from(this.container.children).find(
+    const swatch = Array.from(this.children).find(
       (child) => child.dataset.color === colorString,
     );
     if (swatch) {
@@ -81,3 +85,5 @@ export class ColorPicker {
     }
   }
 }
+
+customElements.define("color-picker", ColorPicker);

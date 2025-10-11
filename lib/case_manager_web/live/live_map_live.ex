@@ -59,9 +59,7 @@ defmodule CaseManagerWeb.LiveMapLive do
           </div>
           <div class="mb-4">
             <label class="block text-sm font-medium">Color</label>
-            <div id="marker-color-picker" class="mt-1 flex flex-wrap gap-2">
-              <!-- Color swatches are generated here by JS -->
-            </div>
+            <color-picker id="marker-color-picker" for="marker-color"></color-picker>
             <input type="hidden" id="marker-color" value="#FF0000" />
           </div>
           <div class="flex justify-end gap-2">
