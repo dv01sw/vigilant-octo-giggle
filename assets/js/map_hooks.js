@@ -122,7 +122,7 @@ export const Mapbox = {
     }
 
     function updateTrackSources(tracks) {
-      if (!map.isStyleLoaded()) return;
+      if (!window.map) return;
       // Update tracks and positions sources
       if (map.getSource("all-tracks")) {
         map.getSource("all-tracks").setData({
@@ -162,11 +162,11 @@ export const Mapbox = {
         return acc;
       }, {});
 
-      if (map.isStyleLoaded()) {
+      if (window.map) {
         console.log("APPLYING NOW");
-        updateTrackSources(tracks);
+        updateTrackSources(tracksData);
       } else {
-        pendingTracks = tracks;
+        pendingTracks = tracksData;
       }
     });
 
@@ -175,7 +175,7 @@ export const Mapbox = {
       // Update the track in tracksData
       tracksData[track.id] = track;
 
-      if (map.isStyleLoaded()) {
+      if (window.map) {
         updateTrackSources(tracksData);
       } else {
         pendingTrackUpdate = track;
@@ -189,7 +189,7 @@ export const Mapbox = {
         new Date().toISOString(),
       );
 
-      if (map.isStyleLoaded()) {
+      if (window.map) {
         updateCases(case_positions);
         // Update casePositions array
         casePositions = case_positions;
@@ -208,6 +208,8 @@ export const Mapbox = {
 
     function initializeMap() {
       console.log("MAP LOADED");
+      window.map = map; // Assign map to window for global access
+
       const isDark = document.documentElement.classList.contains("dark");
 
       addBackgroundLayers(map, isDark);
@@ -216,12 +218,14 @@ export const Mapbox = {
       addCaseLayers(map, caseFeatures, isDark);
 
       if (pendingTracks) {
+        console.log("Has pending tracks");
         updateTrackSources(pendingTracks);
         pendingTracks = null;
       } else {
         updateTrackSources(tracksData);
       }
       if (pendingTrackUpdate) {
+        console.log("Has pending tracks update");
         tracksData[pendingTrackUpdate.id] = pendingTrackUpdate;
         pendingTrackUpdate = null;
         updateTrackSources(tracksData);
@@ -322,7 +326,6 @@ export const Mapbox = {
           .forEach((popup) => popup.remove());
         trackInspection.start(tracksData[id]);
       };
-      window.map = map; // Assign map to window for global access
       markerManager.loadMarkers();
 
       // Initialize marker window
