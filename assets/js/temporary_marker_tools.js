@@ -52,6 +52,7 @@ export class MarkerManager {
     color = "#FF0000",
     label = "",
     coordinatesString = null,
+    parserIndex = 0,
   ) {
     const index = this.tempMarkers.length;
     const marker = this._createMapboxMarker({
@@ -66,13 +67,14 @@ export class MarkerManager {
       marker,
       color,
       label,
+      parserIndex,
     };
 
     this.tempMarkers.push(entry);
     this._saveMarkers();
   }
 
-  updateMarker(index, { label, color, lngLat, coordinatesString }) {
+  updateMarker(index, { label, color, lngLat, coordinatesString, parserIndex }) {
     const entry = this.tempMarkers[index];
     if (!entry) return;
 
@@ -82,6 +84,8 @@ export class MarkerManager {
 
     entry.label = typeof label !== "undefined" ? label : entry.label;
     entry.color = color || entry.color;
+    entry.parserIndex =
+      typeof parserIndex !== "undefined" ? parserIndex : entry.parserIndex;
 
     const finalCoordinatesString =
       typeof coordinatesString !== "undefined"
@@ -115,6 +119,7 @@ export class MarkerManager {
         lat: lngLat.lat,
         lng: lngLat.lng,
         coordinatesString: entry.marker._coordinatesString,
+        parserIndex: entry.parserIndex,
       };
     }
     return null;
@@ -160,6 +165,7 @@ export class MarkerManager {
             item.color || "#FF0000",
             item.label || "",
             item.coordinatesString,
+            item.parserIndex,
           );
         });
       });
@@ -193,6 +199,7 @@ export class MarkerManager {
           color: entry.color,
           label: entry.label,
           coordinatesString: entry.marker._coordinatesString,
+          parserIndex: entry.parserIndex,
           selectedPossibleCoordinates: [{ latLon: [lat, lng], meta: {} }],
         };
       })

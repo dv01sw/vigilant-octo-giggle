@@ -65,6 +65,7 @@ describe("exportPositions", () => {
         },
         color: "#FF0000",
         label: "Marker 1",
+        parserIndex: 1,
       },
       {
         marker: {
@@ -73,6 +74,7 @@ describe("exportPositions", () => {
         },
         color: "#00FF00",
         label: "Marker 2",
+        parserIndex: 0,
       },
     ];
 
@@ -85,6 +87,7 @@ describe("exportPositions", () => {
       color: "#FF0000",
       label: "Marker 1",
       coordinatesString: "10, 20",
+      parserIndex: 1,
       selectedPossibleCoordinates: [{ latLon: [10, 20], meta: {} }],
     });
     expect(exportedData.positions[1]).toEqual({
@@ -92,6 +95,7 @@ describe("exportPositions", () => {
       color: "#00FF00",
       label: "Marker 2",
       coordinatesString: "30, 40",
+      parserIndex: 0,
       selectedPossibleCoordinates: [{ latLon: [30, 40], meta: {} }],
     });
     expect(exportedData).toHaveProperty("exportedAt");
@@ -117,6 +121,7 @@ describe("exportPositions", () => {
         },
         color: "#FF0000",
         label: "Marker 1",
+        parserIndex: 0,
       },
       null,
       {
@@ -126,6 +131,7 @@ describe("exportPositions", () => {
         },
         color: "#00FF00",
         label: "Marker 2",
+        parserIndex: 1,
       },
     ];
 
@@ -149,6 +155,7 @@ describe("importPositions", () => {
           color: "#FF0000",
           label: "Test Marker 1",
           coordinatesString: "10,20",
+          parserIndex: 2,
           selectedPossibleCoordinates: [{ latLon: [10, 20], meta: {} }],
         },
       ],
@@ -157,6 +164,7 @@ describe("importPositions", () => {
     const markerManager = new MarkerManager(mockMap);
     markerManager.importPositions(jsonString);
 
+    expect(markerManager.tempMarkers[0].parserIndex).toBe(2);
     expect(Marker).toHaveBeenCalledTimes(1);
     expect(Marker).toHaveBeenCalledWith({ color: "#FF0000" });
     expect(Marker.mock.results[0].value.setLngLat).toHaveBeenCalledWith({
@@ -175,6 +183,7 @@ describe("importPositions", () => {
           color: "#FF0000",
           label: "Test Marker 1",
           coordinatesString: "10,20",
+          parserIndex: 0,
           selectedPossibleCoordinates: [{ latLon: [10, 20], meta: {} }],
         },
         {
@@ -182,6 +191,7 @@ describe("importPositions", () => {
           color: "#00FF00",
           label: "Test Marker 2",
           coordinatesString: "30,40",
+          parserIndex: 1,
           selectedPossibleCoordinates: [{ latLon: [30, 40], meta: {} }],
         },
       ],
@@ -190,6 +200,8 @@ describe("importPositions", () => {
     const markerManager = new MarkerManager(mockMap);
     markerManager.importPositions(jsonString);
 
+    expect(markerManager.tempMarkers[0].parserIndex).toBe(0);
+    expect(markerManager.tempMarkers[1].parserIndex).toBe(1);
     expect(Marker).toHaveBeenCalledTimes(2);
 
     expect(Marker).toHaveBeenCalledWith({ color: "#FF0000" });
@@ -243,6 +255,7 @@ describe("importPositions", () => {
           color: "#ABCDEF",
           label: "Loaded Marker",
           coordinatesString: "50,60",
+          parserIndex: 3,
           selectedPossibleCoordinates: [{ latLon: [50, 60], meta: {} }],
         },
       ],
@@ -252,6 +265,7 @@ describe("importPositions", () => {
     const markerManager = new MarkerManager(mockMap);
     markerManager.loadMarkers();
 
+    expect(markerManager.tempMarkers[0].parserIndex).toBe(3);
     expect(localStorage.getItem).toHaveBeenCalledWith("tempMarkers");
     expect(Marker).toHaveBeenCalledTimes(1);
     expect(Marker).toHaveBeenCalledWith({ color: "#ABCDEF" });

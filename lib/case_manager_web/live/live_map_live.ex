@@ -55,7 +55,7 @@ defmodule CaseManagerWeb.LiveMapLive do
               class="mt-1 w-full p-1 border rounded dark:bg-gray-700 dark:border-gray-600"
               placeholder="e.g. 35.123, 12.456"
             />
-            <div id="parser-suggestions" class="text-sm mt-1 text-gray-500 dark:text-gray-400"></div>
+            <parser-results id="parser-suggestions"></parser-results>
           </div>
           <div class="mb-4">
             <label class="block text-sm font-medium">Color</label>
