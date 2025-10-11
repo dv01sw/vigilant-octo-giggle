@@ -121,7 +121,7 @@ describe("GeospatialCalculations", () => {
 
   describe("calculateSpeed", () => {
     it("should return null if one of the positions is missing", () => {
-      const pos1 = ["2023-01-01T00:00:00Z", 40.7128, -74.006];
+      const pos1 = [1672531200, 40.7128, -74.006];
       expect(calculateSpeed(pos1, null)).toBe(NaN);
       expect(calculateSpeed(null, pos1)).toBe(NaN);
     });
