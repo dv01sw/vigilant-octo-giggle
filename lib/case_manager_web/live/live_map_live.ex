@@ -218,14 +218,14 @@ defmodule CaseManagerWeb.LiveMapLive do
       Phoenix.PubSub.subscribe(CaseManager.PubSub, "live_positions")
       # Subscribe to case updates
       Phoenix.PubSub.subscribe(CaseManager.PubSub, "cases")
-      send(self(), :load_initial_data)
+      send(self(), :push_initial_data)
     end
 
     {:ok, socket, layout: {CaseManagerWeb.Layouts, :fullscreen}}
   end
 
   @impl true
-  def handle_info(:load_initial_data, socket) do
+  def handle_info(:push_initial_data, socket) do
     tracks = CaseManager.LivePositionsService.get_all_tracks()
 
     Logger.info(
@@ -242,6 +242,7 @@ defmodule CaseManagerWeb.LiveMapLive do
   end
 
   @impl true
+  # This event will be emitted through PubSub by LivePositionsService
   def handle_info({:track_update, track}, socket) do
     # Logger.debug("Received track update for #{track.id}")
 
@@ -254,13 +255,14 @@ defmodule CaseManagerWeb.LiveMapLive do
     {:noreply, socket}
   end
 
-  # Handle single position updates
   @impl true
+  # This event will be emitted through PubSub by LivePositionsService
   def handle_info({:position_update, position}, socket) do
     {:noreply, push_event(socket, "position_update", position)}
   end
 
   @impl true
+  # This event will be emitted through PubSub by Cases.ex
   def handle_info({:case_updated, case}, socket) do
     Logger.debug("Received case update for #{case.id}")
     handle_case_change(socket, case)
@@ -268,6 +270,7 @@ defmodule CaseManagerWeb.LiveMapLive do
   end
 
   @impl true
+  # This event will be emitted through PubSub by Cases.ex
   def handle_info({:case_created, case}, socket) do
     Logger.debug("Received new case #{case.id}")
     handle_case_change(socket, case)

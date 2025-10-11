@@ -119,7 +119,8 @@ defmodule CaseManager.LivePositionsServiceTest do
     tracks = LivePositionsService.get_adsb_tracks()
     track = Enum.find(tracks, &(&1.id == "TEST123"))
     assert track != nil
-    assert [[unix_now, 56.78, 12.34, _]] = track.positions, unix_now: DateTime.to_unix(now)
+    assert [[unix, 56.78, 12.34, _]] = track.positions
+    assert unix == DateTime.to_unix(now)
   end
 
   test "inserts AISPosition and service receives it" do
@@ -198,6 +199,9 @@ defmodule CaseManager.LivePositionsServiceTest do
 
     restart_service()
 
+    # Wait for service to process
+    Process.sleep(50)
+
     # Verify state after restart
     tracks = LivePositionsService.get_adsb_tracks()
     assert Enum.any?(tracks, &(&1.id == "RESTART"))
@@ -215,5 +219,83 @@ defmodule CaseManager.LivePositionsServiceTest do
     Process.sleep(50)
     tracks = LivePositionsService.get_adsb_tracks()
     refute Enum.any?(tracks, &(&1.id == "IGNORED0"))
+  end
+
+  test "retrieve_track creates a new track if not existing" do
+    tracks = %{}
+
+    {op, track} =
+      apply(CaseManager.LivePositionsService, :retrieve_track, [nil, tracks, "NEWBIE", false])
+
+    assert op == :new
+    assert track.id == "NEWBIE"
+  end
+
+  test "retrieve_track returns existing track" do
+    existing_track = %{id: "EXISTING", positions: []}
+    tracks = %{"EXISTING" => existing_track}
+
+    {op, track} =
+      apply(CaseManager.LivePositionsService, :retrieve_track, [
+        nil,
+        tracks,
+        "EXISTING",
+        false
+      ])
+
+    assert op == :update
+    assert track.id == "EXISTING"
+  end
+
+  test "when position from fetcher is for new track, a full track is broadcast" do
+    Phoenix.PubSub.subscribe(CaseManager.PubSub, "live_positions")
+
+    # Ensure no track exists
+    tracks_before = LivePositionsService.get_adsb_tracks()
+    refute Enum.any?(tracks_before, &(&1.id == "NEWTRACK"))
+
+    actor_fixture(%{icao: "NEWTRACK", name: "Test Actor", type: :ngo})
+
+    # Send position message for a NEW track via PubSub
+    now = DateTime.to_unix(DateTime.utc_now())
+
+    position_data1 = %{
+      icao: "NEWTRACK",
+      lat: 1.23,
+      lon: 4.56,
+      timestamp: now
+    }
+
+    Phoenix.PubSub.broadcast(
+      CaseManager.PubSub,
+      "position_fetcher",
+      {:position_fetched, position_data1}
+    )
+
+    # Assert receipt of :track_update for the new track
+    assert_receive {:track_update, track}
+    assert track.id == "NEWTRACK"
+    assert track.name == "Test Actor"
+    assert length(track.positions) == 1
+
+    # Send another position for the now EXISTING track
+    position_data2 = %{
+      icao: "NEWTRACK",
+      lat: 1.24,
+      lon: 4.57,
+      timestamp: now + 1
+    }
+
+    Phoenix.PubSub.broadcast(
+      CaseManager.PubSub,
+      "position_fetcher",
+      {:position_fetched, position_data2}
+    )
+
+    # Assert receipt of :position_update for the existing track, to confirm
+    # that full tracks are not sent for every update.
+    assert_receive {:position_update, position}
+    assert position.id == "NEWTRACK"
+    assert position.lat == 1.24
   end
 end

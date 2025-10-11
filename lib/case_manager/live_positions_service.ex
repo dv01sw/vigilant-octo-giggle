@@ -27,7 +27,8 @@ defmodule CaseManager.LivePositionsService do
     end
   end
 
-  def insert(key, data) do
+  # First data, then key for chainability
+  def insert(data, key) do
     :ets.insert(:live_positions, {key, data})
   end
 
@@ -127,21 +128,6 @@ defmodule CaseManager.LivePositionsService do
 
   end
 
-  end
-
-  def handle_info(
-        {{CaseManager.LivePositions.ADSBPosition, :inserted},
-         %{
-           timestamp: timestamp,
-           icao: icao,
-           pos_geo: %{"coordinates" => [lon, lat]},
-           course: course
-         }},
-        state
-      ) do
-    handle_adsb_position_from_db(lat, lon, timestamp, icao, state, course, false)
-  end
-
   def handle_info(
         {{CaseManager.LivePositions.AISPosition, :inserted},
          %{
@@ -160,12 +146,154 @@ defmodule CaseManager.LivePositionsService do
   end
 
   # Receive events from PositionFetcher and update ADSB tracks
+  # When a plane just took off we need to broadcast the whole track
+  # so that the clients have all metadata
   end
 
   # Catch-all for any other messages
   def handle_info(msg, state) do
     Logger.debug("Unhandled message in LivePositionsService: #{inspect(msg)}")
     {:noreply, state}
+  end
+
+  end
+
+  end
+
+  # New Position has a known SB ICAO Hex
+  end
+
+  # Any other position
+  end
+
+  def positions_of_track(in_memory_tracks, id) do
+    Map.get(in_memory_tracks, id).positions
+  end
+
+  def average_distance_over_time(positions1, positions2) do
+    # Find overlapping period
+    start_time =
+      min(positions1 |> List.last() |> hd(), positions2 |> List.last() |> hd())
+
+    stop_time = max(positions1 |> hd() |> hd(), positions2 |> hd() |> hd())
+
+    # Cut tracks to overlapping time
+    positions1 = take_period(positions1, start_time, stop_time)
+    positions2 = take_period(positions2, start_time, stop_time)
+
+    if Enum.empty?(positions1) || Enum.empty?(positions2) do
+      # After cutting, one might be empty if there's no overlap
+      1.0e10
+    else
+      {shorter, longer} =
+        if length(positions1) < length(positions2) do
+          {positions1, positions2}
+        else
+          {positions2, positions1}
+        end
+
+      distances =
+        Enum.map(shorter, fn pos ->
+          closest_pos = find_closest_position(pos, longer)
+          get_distance_of_pair({pos, closest_pos})
+        end)
+
+      Enum.sum(distances) / length(distances)
+    end
+  end
+
+  defp find_closest_position([ts1 | _], positions2) do
+    Enum.min_by(positions2, fn [ts2 | _] -> abs(ts1 - ts2) end)
+  end
+
+  defp take_period(positions, start_time, stop_time) do
+    Enum.filter(positions, fn [ts | _] -> ts >= start_time && ts <= stop_time end)
+  end
+
+  defp get_distance_of_pair({[_, lat1, lon1, _], [_, lat2, lon2, _]}) do
+    GeoTools.distance_in_km(lat1, lon1, lat2, lon2)
+  end
+
+  end
+  end
+  end
+
+  # There was a match
+  end
+
+  # Add Position to track: Same lat/lon as last position — ignore
+  def add_position(
+        {_, %{positions: [[_prev_ts, lat, lon, _] | _]} = track},
+        %{lat: lat, lon: lon}
+      ) do
+    {:skipped, track}
+  end
+
+  # Add Position to track: New timestamp older or equal to last one — ignore
+  def add_position(
+        {_, %{positions: [[prev_ts, _, _, _] | _]} = track},
+        %{timestamp: timestamp}
+      )
+      when timestamp <= prev_ts do
+    {:skipped, track}
+  end
+
+  # Add Position to track: Valid new position — prepend
+  def add_position(
+        {new_or_update, %{positions: positions} = track},
+        %{lat: lat, lon: lon, timestamp: timestamp, course: course}
+      ) do
+    {new_or_update, %{track | positions: [[timestamp, lat, lon, course] | positions]}}
+  end
+
+  def add_position(
+        {:new, track},
+        %{lat: lat, lon: lon, timestamp: timestamp, course: course}
+      ) do
+    {:new, Map.put(track, :positions, [[timestamp, lat, lon, course]])}
+  end
+
+  def add_position(
+        {:new_and_merge, track},
+        %{lat: lat, lon: lon, timestamp: timestamp, course: course}
+      ) do
+    {:new_and_merge, Map.put(track, :positions, [[timestamp, lat, lon, course]])}
+  end
+
+  defp store_adsb_track({:skipped, track}, _all_tracks) do
+    {:skipped, track}
+  end
+
+  end
+
+  defp store_adsb_track({new_or_update, track}, all_tracks) do
+    all_tracks
+    |> Map.put(track.id, track)
+    |> insert(:adsb_tracks)
+
+    {new_or_update, track}
+  end
+
+  defp merge_two_tracks(track1, track2) do
+    all_pos =
+      (track1.positions ++ track2.positions)
+      |> Enum.uniq_by(&hd(&1))
+      |> Enum.sort_by(&hd(&1), :desc)
+
+    %{track1 | positions: all_pos}
+  end
+
+  defp broadcast({:skipped, _track}) do
+    # nothing
+  end
+
+  defp broadcast({:new, track}) do
+    broadcast_track_update(track)
+  end
+
+  defp broadcast({:update, track}) do
+    [timestamp, lat, lon, _course] = hd(track.positions)
+    broadcast_position_update(track.id, timestamp, lat, lon, track.type)
   end
 
   # Private functions
@@ -179,7 +307,7 @@ defmodule CaseManager.LivePositionsService do
          },
          state
        ) do
-    timestamp = parse_ts(ts) |> DateTime.to_unix()
+    timestamp = parse_ts(ts)
     %{"coordinates" => [lon, lat]} = pos_geo
 
     # Get ship name from cache if available
@@ -199,7 +327,7 @@ defmodule CaseManager.LivePositionsService do
         course
       )
 
-    insert(:ais_tracks, updated_tracks)
+    insert(updated_tracks, :ais_tracks)
 
     # Broadcast the updated track
     broadcast_track_update(Map.get(updated_tracks, source_id))
@@ -207,18 +335,17 @@ defmodule CaseManager.LivePositionsService do
     {:noreply, state}
   end
 
-  end
-
-  end
-
   def parse_ts(ts) when is_binary(ts) do
     case DateTime.from_iso8601(ts) do
       {:ok, dt, _offset} ->
         dt
+        |> DateTime.to_unix()
 
       {:error, :missing_offset} ->
         {:ok, dt, _offset} = DateTime.from_iso8601(ts <> "Z")
+
         dt
+        |> DateTime.to_unix()
 
       error ->
         Logger.error("Could not parse timestamp: #{inspect(ts)} #{inspect(error)}")
@@ -237,6 +364,7 @@ defmodule CaseManager.LivePositionsService do
     |> Map.put(:last_refresh, DateTime.utc_now())
   end
 
+  # TODO: Should we broadcast here?
   end
 
   defp load_ais_and_update_state(state) do
@@ -247,7 +375,7 @@ defmodule CaseManager.LivePositionsService do
             Map.put(acc, track.ship_id, track)
           end)
 
-        insert(:ais_tracks, ais_tracks)
+        insert(ais_tracks, :ais_tracks)
         Logger.info("Loaded #{length(Map.values(ais_tracks))} AIS tracks")
         %{state | ships_cache: ships_cache}
 
@@ -259,12 +387,6 @@ defmodule CaseManager.LivePositionsService do
 
   defp schedule_refresh do
     Process.send_after(self(), :refresh_data, @refresh_interval)
-  end
-
-  end
-
-  end
-
   end
 
   end
@@ -414,7 +536,7 @@ defmodule CaseManager.LivePositionsService do
     end
   end
 
-  # Broadcast track updates to all connected clients
+  # Broadcast track updates to all connected clients (via live_map_live)
   defp broadcast_track_update(track) when is_map(track) do
     Phoenix.PubSub.broadcast(
       CaseManager.PubSub,
@@ -423,7 +545,7 @@ defmodule CaseManager.LivePositionsService do
     )
   end
 
-  # Broadcast single position updates so clients can insert into existing tracks
+  # Broadcast single position updates so clients can insert into existing tracks (via live_map_live)
   defp broadcast_position_update(id, timestamp, lat, lon, type) do
     Phoenix.PubSub.broadcast(
       CaseManager.PubSub,
@@ -469,7 +591,7 @@ defmodule CaseManager.LivePositionsService do
 
   ## Parameters
     - positions: List of position data
-    - cutoff: DateTime cutoff - positions older than this are filtered out
+    - cutoff: UNIX epoch seconds cutoff - positions older than this are filtered out
     - acc: Accumulator map for storing filtered tracks
     - track_map: Track metadata to associate with filtered positions
 
