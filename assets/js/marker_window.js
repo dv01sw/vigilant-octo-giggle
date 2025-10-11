@@ -40,6 +40,7 @@ export class MarkerWindow {
       isCoordinatesParserSuccess,
     );
     this.parserSuggestions.classList.remove("text-red-500");
+    delete this.parserSuggestions.dataset.latlon;
 
     if (matchingParsers.length === 0) {
       this.parserSuggestions.innerHTML = "No matching coordinate format found.";
@@ -52,9 +53,10 @@ export class MarkerWindow {
       html += "✓ Multiple formats found. Please select one:<br>";
       matchingParsers.forEach((parser, index) => {
         const checked = index === 0 ? "checked" : "";
+        const [lat, lon] = parser.latLon;
         html += `
           <label class="block">
-            <input type="radio" name="parser-choice" value="${index}" ${checked}>
+            <input type="radio" name="parser-choice" value="${index}" ${checked} data-latlon="${lat},${lon}">
             ${parser.format}
           </label>
         `;
@@ -65,37 +67,34 @@ export class MarkerWindow {
     html += `<div id="parse-result" class="mt-1"></div>`;
     this.parserSuggestions.innerHTML = html;
 
+    if (matchingParsers.length > 1) {
+      const firstRadio = this.parserSuggestions.querySelector(
+        'input[name="parser-choice"]',
+      );
+      this.updateParseResultDisplay(firstRadio.dataset.latlon);
+    } else {
+      const [lat, lon] = matchingParsers[0].latLon;
+      const latLonString = `${lat},${lon}`;
+      this.parserSuggestions.dataset.latlon = latLonString;
+      this.updateParseResultDisplay(latLonString);
+    }
+  }
+
+  updateParseResultDisplay(latLonString) {
     const resultContainer =
       this.parserSuggestions.querySelector("#parse-result");
+    if (!resultContainer) return;
 
-    function updateParseResult(inputValue, index) {
-      if (!resultContainer) return;
-
-      const parser = matchingParsers[index];
-
-      if (parser) {
-        const [lat, lon] = parser.latLon;
-        const decimal = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-        const dms = formatLatLonDMS(lat, lon);
-        resultContainer.innerHTML = `Parsed as: ${dms} (${decimal})`;
-        resultContainer.classList.remove("text-red-500");
-      } else {
-        resultContainer.innerHTML = `Could not parse with ${index}.`;
-        resultContainer.classList.add("text-red-500");
-      }
+    if (latLonString) {
+      const [lat, lon] = latLonString.split(",").map(parseFloat);
+      const decimal = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+      const dms = formatLatLonDMS(lat, lon);
+      resultContainer.innerHTML = `Parsed as: ${dms} (${decimal})`;
+      resultContainer.classList.remove("text-red-500");
+    } else {
+      resultContainer.innerHTML = "Could not parse.";
+      resultContainer.classList.add("text-red-500");
     }
-
-    if (matchingParsers.length > 1) {
-      this.parserSuggestions
-        .querySelectorAll('input[name="parser-choice"]')
-        .forEach((radio) => {
-          radio.addEventListener("change", (evt) => {
-            updateParseResult(inputValue, evt.target.value);
-          });
-        });
-    }
-
-    updateParseResult(inputValue, 0);
   }
 
   setupEventListeners() {
@@ -112,6 +111,12 @@ export class MarkerWindow {
       this.updateParserSuggestions(e.target.value);
     });
 
+    this.parserSuggestions.addEventListener("change", (e) => {
+      if (e.target.name === "parser-choice") {
+        this.updateParseResultDisplay(e.target.dataset.latlon);
+      }
+    });
+
     this.placeMarkerForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const name = this.markerNameInput.value;
@@ -121,8 +126,19 @@ export class MarkerWindow {
       const selectedParserRadio = this.parserSuggestions.querySelector(
         'input[name="parser-choice"]:checked',
       );
-      const parserName = selectedParserRadio ? selectedParserRadio.value : null;
-      const coords = this.coordParser.parse(coordsStr, parserName);
+
+      let latLonString;
+      if (selectedParserRadio) {
+        latLonString = selectedParserRadio.dataset.latlon;
+      } else {
+        latLonString = this.parserSuggestions.dataset.latlon;
+      }
+
+      let coords = null;
+      if (latLonString) {
+        const [lat, lon] = latLonString.split(",").map(parseFloat);
+        coords = { lat: lat, lng: lon };
+      }
 
       if (coords) {
         if (editIndex !== "") {
