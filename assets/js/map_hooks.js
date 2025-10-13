@@ -253,6 +253,7 @@ export const Mapbox = {
       const clickableLayers = [
         "cases",
         "positions-aircraft",
+        "positions-airborne",
         "positions-favships",
         "positions-ships",
         "temp-markers-layer",
