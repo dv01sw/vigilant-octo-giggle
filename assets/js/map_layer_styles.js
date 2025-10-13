@@ -1,4 +1,4 @@
-const defaultLineEmissiveStrength = 0.95;
+const defaultEmissiveStrength = 0.95;
 
 const lightColors = {
   aircraftTrack: "#1307b5",
@@ -55,7 +55,7 @@ export const getLayerStyles = (isDark, layerStates) => {
         paint: {
           "line-color": colors.gridLines,
           "line-width": 1,
-          "line-emissive-strength": defaultLineEmissiveStrength,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
         visibilityKey: "grid",
       },
@@ -92,7 +92,7 @@ export const getLayerStyles = (isDark, layerStates) => {
         paint: {
           "line-color": colors.hardLimits,
           "line-width": 1.2,
-          "line-emissive-strength": defaultLineEmissiveStrength,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
         visibilityKey: "hardLimits",
       },
@@ -104,7 +104,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "line-color": colors.sarZone,
           "line-width": 1.1,
           "line-opacity": isDark ? 0.6 : 0.7,
-          "line-emissive-strength": defaultLineEmissiveStrength,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
         visibilityKey: "sarAndMilitary",
       },
@@ -116,7 +116,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "line-color": colors.territorialWaters,
           "line-width": 1,
           "line-opacity": isDark ? 0.6 : 0.7,
-          "line-emissive-strength": defaultLineEmissiveStrength,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
         visibilityKey: "territorialWaters",
       },
@@ -148,7 +148,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "line-color": colors.regularShip,
           "line-width": 2,
           "line-opacity": isDark ? 0.1 : 0.2,
-          "line-emissive-strength": defaultLineEmissiveStrength,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
       },
       {
@@ -186,7 +186,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "line-color": colors.favShip,
           "line-width": 2,
           "line-opacity": 0.9,
-          "line-emissive-strength": defaultLineEmissiveStrength,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
       },
       {
@@ -228,7 +228,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "line-color": colors.aircraftTrack,
           "line-width": 1.5,
           "line-opacity": 0.8,
-          "line-emissive-strength": defaultLineEmissiveStrength,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
       },
       {
@@ -246,7 +246,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2, 12, 4],
           "circle-color": colors.aircraftDots,
           "circle-opacity": isDark ? 0.5 : 0.4,
-          "circle-emissive-strength": defaultLineEmissiveStrength,
+          "circle-emissive-strength": defaultEmissiveStrength,
         },
       },
       {
@@ -263,7 +263,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "line-color": colors.airborneTrack,
           "line-width": 2,
           "line-opacity": 0.9,
-          "line-emissive-strength": defaultLineEmissiveStrength,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
       },
       {
@@ -281,6 +281,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2, 12, 4],
           "circle-color": colors.airborneDots,
           "circle-opacity": 1,
+          "circle-emissive-strength": defaultEmissiveStrength,
         },
       },
       {

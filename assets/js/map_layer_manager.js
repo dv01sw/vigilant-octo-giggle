@@ -68,6 +68,7 @@ export function latestPositionsToFeatures(latestPositions) {
       timestamp: pos.timestamp,
       course: pos.course || 0,
       speed: pos.speed,
+      actor: pos.actor,
       favourite: pos.favourite || false,
     },
     geometry: {
