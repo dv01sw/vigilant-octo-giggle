@@ -23,7 +23,6 @@ import {
 import { MarkerManager } from "./temporary_marker_tools.js";
 import { MarkerWindow } from "./marker_window.js";
 import { TrackInspection } from "./track_inspection_tools.js";
-import { appsignal } from "./appsignal";
 
 export const Mapbox = {
   mounted() {
@@ -91,21 +90,10 @@ export const Mapbox = {
           tracksData[id] = track;
           updateTrackSources(tracksData);
         } else {
-          console.error(
-            "Received update for position without having a track",
-            id,
+          console.warn(
+            `Received update for position without having a track: ${id}. Requesting from server.`,
           );
-          const span = appsignal.createSpan((span) =>
-            span
-              .setAction("position_update")
-              .setError(
-                new Error(
-                  "Received update for position without having a track",
-                ),
-              )
-              .setTags({ id }),
-          );
-          appsignal.send(span);
+          this.pushEvent("request_tracks", {});
         }
       },
     );

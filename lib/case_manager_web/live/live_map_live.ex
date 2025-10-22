@@ -287,6 +287,17 @@ defmodule CaseManagerWeb.LiveMapLive do
     end
   end
 
+  @impl true
+  def handle_event("request_tracks", _, socket) do
+    socket =
+      socket
+      |> push_event("load_tracks", %{
+        tracks: CaseManager.LivePositionsService.get_all_tracks()
+      })
+
+    {:noreply, socket}
+  end
+
   defp get_case_positions do
     try do
       CaseManager.Cases.list_current_cases()
