@@ -3,7 +3,12 @@ defmodule CaseManagerWeb.Components.SelectComponent do
 
   def render(assigns) do
     ~H"""
-    <div class="flex flex-row items-baseline gap-4 break-inside-avoid" phx-target={@myself} id={@id}>
+    <div
+      class="flex flex-row items-baseline gap-4 break-inside-avoid"
+      phx-target={@myself}
+      id={@id}
+      phx-click-away="hide_suggestions"
+    >
       <.label>{@label}</.label>
       <div class="w-full">
         <div class=" flex-wrap items-center gap-1">
@@ -74,6 +79,9 @@ defmodule CaseManagerWeb.Components.SelectComponent do
       "ArrowUp" ->
         {:noreply, update_selected_index(socket, -1)}
 
+      key when key in ["Escape", "Tab"] ->
+        {:noreply, assign(socket, suggestions: [])}
+
       "Enter" ->
         selected = get_from_suggestions(socket, socket.assigns.selected_index) || %{name: value}
         {:noreply, socket.assigns.on_select.(socket, selected)}
@@ -98,6 +106,10 @@ defmodule CaseManagerWeb.Components.SelectComponent do
     {int, _} = Integer.parse(index)
     selected = get_from_suggestions(socket, int)
     {:noreply, socket.assigns.on_select.(socket, selected)}
+  end
+
+  def handle_event("hide_suggestions", _params, socket) do
+    {:noreply, assign(socket, suggestions: [])}
   end
 
   defp get_from_suggestions(socket, index) do

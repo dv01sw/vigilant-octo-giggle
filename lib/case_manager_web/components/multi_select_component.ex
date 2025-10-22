@@ -4,7 +4,12 @@ defmodule CaseManagerWeb.Components.MultiSelectComponent do
 
   def render(assigns) do
     ~H"""
-    <div class="flex flex-row items-baseline gap-4 break-inside-avoid" phx-target={@myself} id={@id}>
+    <div
+      class="flex flex-row items-baseline gap-4 break-inside-avoid"
+      phx-target={@myself}
+      id={@id}
+      phx-click-away="hide_suggestions"
+    >
       <.label>{@label}</.label>
       <div class="w-full">
         <div class=" flex-wrap items-center gap-1">
@@ -77,6 +82,9 @@ defmodule CaseManagerWeb.Components.MultiSelectComponent do
       "ArrowUp" ->
         {:noreply, update_selected_index(socket, -1)}
 
+      key when key in ["Escape", "Tab"] ->
+        {:noreply, assign(socket, suggestions: [])}
+
       "Enter" ->
         if value != "" do
           selected = Enum.at(socket.assigns.suggestions, socket.assigns.selected_index) || value
@@ -97,6 +105,10 @@ defmodule CaseManagerWeb.Components.MultiSelectComponent do
 
   def handle_event("select_value", %{"value" => value}, socket) do
     {:noreply, add_value(socket, value)}
+  end
+
+  def handle_event("hide_suggestions", _params, socket) do
+    {:noreply, assign(socket, suggestions: [])}
   end
 
   defp get_current_values(form, field_name) do
