@@ -254,13 +254,13 @@ defmodule CaseManager.LivePositionsServiceTest do
     tracks_before = LivePositionsService.get_adsb_tracks()
     refute Enum.any?(tracks_before, &(&1.id == "NEWTRACK"))
 
-    actor_fixture(%{icao: "NEWTRACK", name: "Test Actor", type: :ngo})
+    actor_fixture(%{icao: "00AA00", name: "Test Actor", type: :ngo})
 
     # Send position message for a NEW track via PubSub
     now = DateTime.to_unix(DateTime.utc_now())
 
     position_data1 = %{
-      icao: "NEWTRACK",
+      icao: "00AA00",
       lat: 1.23,
       lon: 4.56,
       timestamp: now
@@ -274,13 +274,13 @@ defmodule CaseManager.LivePositionsServiceTest do
 
     # Assert receipt of :track_update for the new track
     assert_receive {:track_update, track}
-    assert track.id == "NEWTRACK"
+    assert track.id == "00AA00"
     assert track.name == "Test Actor"
     assert length(track.positions) == 1
 
     # Send another position for the now EXISTING track
     position_data2 = %{
-      icao: "NEWTRACK",
+      icao: "00AA00",
       lat: 1.24,
       lon: 4.57,
       timestamp: now + 1
@@ -295,7 +295,7 @@ defmodule CaseManager.LivePositionsServiceTest do
     # Assert receipt of :position_update for the existing track, to confirm
     # that full tracks are not sent for every update.
     assert_receive {:position_update, position}
-    assert position.id == "NEWTRACK"
+    assert position.id == "00AA00"
     assert position.lat == 1.24
   end
 end
