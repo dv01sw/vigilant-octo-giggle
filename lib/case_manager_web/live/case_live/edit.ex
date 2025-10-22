@@ -26,11 +26,6 @@ defmodule CaseManagerWeb.CaseLive.Edit do
   end
 
   @impl true
-
-  def handle_event("keyup", %{"key" => "Escape"}, socket) do
-    {:noreply, socket |> push_navigate(to: ~p"/cases")}
-  end
-
   def handle_event("keyup", _, socket) do
     {:noreply, socket}
   end
