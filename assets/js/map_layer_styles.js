@@ -348,6 +348,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "circle-opacity": 1,
           "circle-stroke-width": 2,
           "circle-stroke-color": "#ffffff",
+          "circle-emissive-strength": defaultEmissiveStrength,
         },
       },
     ],
