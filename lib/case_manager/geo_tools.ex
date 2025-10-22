@@ -302,7 +302,7 @@ defmodule CaseManager.GeoTools do
     |> Enum.map(fn pos ->
       {lon, lat} = pos.pos_geo.coordinates
 
-      [lat, lon, pos.timestamp]
+      [pos.timestamp |> DateTime.to_unix(), lat, lon]
     end)
   end
 

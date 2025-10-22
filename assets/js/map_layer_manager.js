@@ -91,7 +91,7 @@ export function casePositionsToFeatures(casePositions) {
         },
         geometry: {
           type: "LineString",
-          coordinates: caseData.positions.map((p) => [p[1], p[0]]),
+          coordinates: caseData.positions.map((p) => [p[2], p[1]]),
         },
       });
     }
@@ -104,12 +104,12 @@ export function casePositionsToFeatures(casePositions) {
           type: "case",
           id: caseData.id,
           name: caseData.name,
-          timestamp: pos[2],
+          timestamp: pos[0],
           is_latest: index === caseData.positions.length - 1,
         },
         geometry: {
           type: "Point",
-          coordinates: [pos[1], pos[0]],
+          coordinates: [pos[2], pos[1]],
         },
       });
     });

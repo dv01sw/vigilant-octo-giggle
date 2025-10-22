@@ -164,6 +164,7 @@ export const Mapbox = {
           features: caseFeatures,
         });
       }
+      console.log("HERE");
     }
 
     this.handleEvent("load_tracks", ({ tracks }) => {
@@ -302,7 +303,7 @@ export const Mapbox = {
       // Extend bounds to ensure all cases are shown
       casePositions.forEach((caseData) => {
         if (caseData.positions) {
-          caseData.positions.forEach((pos) => bounds.extend([pos[1], pos[0]]));
+          caseData.positions.forEach((pos) => bounds.extend([pos[2], pos[1]]));
         }
       });
       updateBounds();
