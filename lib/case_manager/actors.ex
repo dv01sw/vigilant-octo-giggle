@@ -147,8 +147,14 @@ defmodule CaseManager.Actors do
   """
   def search_actors(query) do
     from(a in Actor,
-      where: ilike(a.name, ^"#{query}%"),
-      order_by: [desc: a.favorite, asc: fragment("length(?)", a.name)],
+      where: ilike(a.name, ^"%#{query}%"),
+      order_by: [
+        desc: a.favorite,
+        # Put partial matches lower in list
+        desc:
+          fragment("CASE WHEN lower(?) LIKE lower(?) THEN 1 ELSE 0 END", a.name, ^"#{query}%"),
+        asc: fragment("length(?)", a.name)
+      ],
       limit: 10
     )
     |> Repo.all()
