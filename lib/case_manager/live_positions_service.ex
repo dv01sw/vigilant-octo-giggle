@@ -391,6 +391,8 @@ defmodule CaseManager.LivePositionsService do
 
   end
 
+  defp get_key_for_track(%{icao: icao}), do: icao
+
   defp load_ais_tracks() do
     try do
       start_time = System.monotonic_time()
