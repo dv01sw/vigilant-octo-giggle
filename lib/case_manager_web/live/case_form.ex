@@ -80,7 +80,6 @@ defmodule CaseManagerWeb.CaseForm do
 
         <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Departure</h1>
 
-        <.imported_case_hint assigns={assigns} key={:departure_string} field_name="Departure place" />
         <.input
           field={@form[:departure_id]}
           type="select"
@@ -163,11 +162,6 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
         />
 
-        <.imported_case_hint
-          assigns={assigns}
-          key={:actors_authorities_string}
-          field_name="Authorities alerted"
-        />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_authorities"
@@ -182,11 +176,6 @@ defmodule CaseManagerWeb.CaseForm do
           type="text"
           label="Details about contact w/ authorities"
         />
-        <.imported_case_hint
-          assigns={assigns}
-          key={:actors_alerted_string}
-          field_name="Alerted by whom"
-        />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_alerted"
@@ -197,7 +186,6 @@ defmodule CaseManagerWeb.CaseForm do
           placeholder="Add alerting actor..."
         />
 
-        <.imported_case_hint assigns={assigns} key={:actors_other_string} field_name="Other actors" />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_other"
@@ -291,11 +279,6 @@ defmodule CaseManagerWeb.CaseForm do
             wrapper_class="w-2/5 flex-grow"
             force_validate={true}
           />
-          <.imported_case_hint
-            assigns={assigns}
-            key={:pob_gender_ambiguous_string}
-            field_name="Gender ambigous"
-          />
           <.input
             field={@form[:pob_gender_ambiguous]}
             type="number"
@@ -328,7 +311,6 @@ defmodule CaseManagerWeb.CaseForm do
         <h2 class="dark:text-indigo-300 text-indigo-600 pt-4 font-semibold">
           Nationalities on Board
         </h2>
-        <.imported_case_hint assigns={assigns} key={:pob_per_nationality} field_name="Nationalities" />
         <div id="nationalities-container">
           <details>
             <summary class="text-sm pb-2">
@@ -434,7 +416,6 @@ defmodule CaseManagerWeb.CaseForm do
 
         <.input field={@form[:arrived_at]} type="datetime-local" label="Time of Arrival" />
 
-        <.imported_case_hint assigns={assigns} key={:arrival_string} field_name="Arrival place" />
         <.input
           field={@form[:arrival_id]}
           type="select"
@@ -459,11 +440,6 @@ defmodule CaseManagerWeb.CaseForm do
           </.warning>
           <.input field={@form[:place_of_arrival]} type="text" label="Multiple Arrival Places" />
         <% end %>
-        <.imported_case_hint
-          assigns={assigns}
-          key={:actors_disembarked_string}
-          field_name="Disembarkation actors"
-        />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_disembarked"
@@ -472,11 +448,6 @@ defmodule CaseManagerWeb.CaseForm do
           field_name={:actors_disembarked}
           label="Disembarked by"
           placeholder="Add disembarked actor..."
-        />
-        <.imported_case_hint
-          assigns={assigns}
-          key={:actors_outcome_string}
-          field_name="Outcome actors"
         />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
@@ -487,7 +458,6 @@ defmodule CaseManagerWeb.CaseForm do
           label="Outcome actors"
           placeholder="Add outcome actor..."
         />
-        <.imported_case_hint assigns={assigns} key={:actors_assisted_string} field_name="Assisted by" />
         <.live_component
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_assisted"
