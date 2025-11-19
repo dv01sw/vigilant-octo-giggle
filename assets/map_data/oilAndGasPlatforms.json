@@ -346,7 +346,17 @@
         "coordinates": [31.97511429109259, 31.84721459479948]
       }
     },
-
+    {
+      "type": "Feature",
+      "properties": {
+        "Name": "Saipem’s Scarabeo-9 Oil-Platform",
+        "description": "Oil Drilling Platform \\n- Operated by NOC (Lybian National Oil Corporation)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.6500, 33.5833]
+      }
+    },
     {
       "type": "Feature",
       "properties": {
