@@ -21,7 +21,7 @@ defmodule CaseManagerWeb.UserLive.SettingsTest do
 
       assert {:redirect, %{to: path, flash: flash}} = redirect
       assert path == ~p"/users/log_in"
-      assert %{"error" => "You must log in to access this page."} = flash
+      assert %{"error" => "You don't have permission to access this page."} = flash
     end
   end
 
@@ -204,7 +204,7 @@ defmodule CaseManagerWeb.UserLive.SettingsTest do
       assert {:redirect, %{to: path, flash: flash}} = redirect
       assert path == ~p"/users/log_in"
       assert %{"error" => message} = flash
-      assert message == "You must log in to access this page."
+      assert message == "You don't have permission to access this page."
     end
   end
 end

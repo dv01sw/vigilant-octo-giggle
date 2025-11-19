@@ -149,18 +149,25 @@ defmodule CaseManagerWeb.UserLive.Auth do
     {:cont, mount_current_user(socket, session)}
   end
 
+  def on_mount(:ensure_docs, _params, session, socket) do
+    socket = mount_current_user(socket, session)
+
+    if socket.assigns.current_user &&
+         (socket.assigns.current_user.role == :admin ||
+            socket.assigns.current_user.role == :documentation) do
+      {:cont, socket}
+    else
+      deny(socket, "You must be admin to access this page.")
+    end
+  end
+
   def on_mount(:ensure_admin, _params, session, socket) do
     socket = mount_current_user(socket, session)
 
     if socket.assigns.current_user && socket.assigns.current_user.role == :admin do
       {:cont, socket}
     else
-      socket =
-        socket
-        |> Phoenix.LiveView.put_flash(:error, "You must be admin to access this page.")
-        |> Phoenix.LiveView.redirect(to: ~p"/users/log_in")
-
-      {:halt, socket}
+      deny(socket, "You must be admin to access this page.")
     end
   end
 
@@ -170,12 +177,7 @@ defmodule CaseManagerWeb.UserLive.Auth do
     if socket.assigns.current_user do
       {:cont, socket}
     else
-      socket =
-        socket
-        |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
-        |> Phoenix.LiveView.redirect(to: ~p"/users/log_in")
-
-      {:halt, socket}
+      deny(socket)
     end
   end
 
@@ -187,6 +189,15 @@ defmodule CaseManagerWeb.UserLive.Auth do
     else
       {:cont, socket}
     end
+  end
+
+  defp deny(socket, msg \\ "You must be logged in to access this page.") do
+    socket =
+      socket
+      |> Phoenix.LiveView.put_flash(:error, msg)
+      |> Phoenix.LiveView.redirect(to: ~p"/users/log_in")
+
+    {:halt, socket}
   end
 
   defp mount_current_user(socket, session) do
@@ -217,11 +228,7 @@ defmodule CaseManagerWeb.UserLive.Auth do
     if conn.assigns[:current_user] do
       conn
     else
-      conn
-      |> put_flash(:error, "You must log in to access this page.")
-      |> maybe_store_return_to()
-      |> redirect(to: ~p"/users/log_in")
-      |> halt()
+      deny_conn(conn, "You must log in to access this page.")
     end
   end
 
@@ -235,27 +242,34 @@ defmodule CaseManagerWeb.UserLive.Auth do
     if conn.assigns[:current_user] && conn.assigns[:current_user].role != :map_only do
       conn
     else
-      conn
-      |> put_flash(:error, "You must log in to access this page.")
-      |> maybe_store_return_to()
-      |> redirect(to: ~p"/users/log_in")
-      |> halt()
+      deny_conn(conn)
     end
   end
 
-  @doc """
-  Used for routes that require the user to have writing access.
-  """
+  def require_docs_user(conn, _opts) do
+    if conn.assigns[:current_user] &&
+         (conn.assigns[:current_user].role == :documentation ||
+            conn.assigns[:current_user].role == :admin) do
+      conn
+    else
+      deny_conn(conn)
+    end
+  end
+
   def require_admin_user(conn, _opts) do
     if conn.assigns[:current_user] && conn.assigns[:current_user].role == :admin do
       conn
     else
-      conn
-      |> put_flash(:error, "You don't have permission to access this page.")
-      |> maybe_store_return_to()
-      |> redirect(to: ~p"/users/log_in")
-      |> halt()
+      deny_conn(conn)
     end
+  end
+
+  defp deny_conn(conn, msg \\ "You don't have permission to access this page.") do
+    conn
+    |> put_flash(:error, msg)
+    |> maybe_store_return_to()
+    |> redirect(to: ~p"/users/log_in")
+    |> halt()
   end
 
   def run_if_user_can_write(socket, type, func) when is_function(func) do

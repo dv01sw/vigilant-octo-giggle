@@ -6,7 +6,7 @@
           {@case.name}
           <:actions>
             <.link
-              :if={can(@current_user) |> create?(Case)}
+              :if={can(@current_user) |> update?(Case)}
               patch={~p"/cases/#{@case}/show/edit"}
               phx-click={JS.push_focus()}
             >

@@ -18,10 +18,16 @@
     <div class="sr-only">
       <.link navigate={~p"/mail_templates/#{mail_template}"}>Show</.link>
     </div>
-    <.link patch={~p"/mail_templates/#{mail_template}/edit"}>Edit</.link>
+    <.link
+      :if={can(@current_user) |> update?(MailTemplate)}
+      patch={~p"/mail_templates/#{mail_template}/edit"}
+    >
+      Edit
+    </.link>
   </:action>
   <:action :let={{id, mail_template}}>
     <.link
+      :if={can(@current_user) |> delete?(MailTemplate)}
       phx-click={JS.push("delete", value: %{id: mail_template.id}) |> hide("##{id}")}
       data-confirm="Are you sure?"
     >

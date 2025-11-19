@@ -17,7 +17,7 @@
     >
       <.event_card event={event} navigate_to={~p"/events/#{event}"}>
         <:actions>
-          <.link :if={can(@current_user) |> create?(Event)} patch={~p"/events/#{event}/edit"}>
+          <.link :if={can(@current_user) |> update?(Event)} patch={~p"/events/#{event}/edit"}>
             {gettext("Edit Event")}
           </.link>
           <.link

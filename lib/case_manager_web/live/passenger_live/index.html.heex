@@ -19,7 +19,7 @@
       <.link navigate={~p"/passengers/#{passenger}"}>Show</.link>
     </div>
     <.link
-      :if={can(@current_user) |> create?(Passenger)}
+      :if={can(@current_user) |> update?(Passenger)}
       patch={~p"/passengers/#{passenger}/edit"}
     >
       Edit
@@ -27,7 +27,7 @@
   </:action>
   <:action :let={{id, passenger}}>
     <.link
-      :if={can(@current_user) |> create?(Passenger)}
+      :if={can(@current_user) |> delete?(Passenger)}
       phx-click={JS.push("delete", value: %{id: passenger.id}) |> hide("##{id}")}
       data-confirm="Are you sure?"
     >

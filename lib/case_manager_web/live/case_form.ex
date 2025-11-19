@@ -73,7 +73,7 @@ defmodule CaseManagerWeb.CaseForm do
           field={@form[:status]}
           type="select"
           label="Status"
-          options={Ecto.Enum.values(CaseManager.Cases.Case, :status)}
+          options={CaseManager.Cases.Case.allowed_case_status_by_role(@current_user, @case)}
         />
         <.input
           field={@form[:occurred_at]}

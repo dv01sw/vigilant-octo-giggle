@@ -3,7 +3,7 @@
   <:subtitle>This is a position record from your database.</:subtitle>
   <:actions>
     <.link
-      :if={can(@current_user) |> edit?(@position)}
+      :if={can(@current_user) |> update?(@position)}
       patch={~p"/positions/#{@position}/show/edit"}
       phx-click={JS.push_focus()}
     >

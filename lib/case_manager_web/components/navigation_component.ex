@@ -132,6 +132,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
           type: :group,
           label: "Advanced",
           items: [
+            %{type: :link, label: "All Cases", to: ~p"/cases"},
             %{type: :link, label: "Zones", to: ~p"/zones"},
             %{type: :link, label: "Mail Templates", to: ~p"/mail_templates"},
             %{type: :link, label: "Tags", to: ~p"/tags"}

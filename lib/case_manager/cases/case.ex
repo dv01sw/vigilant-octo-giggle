@@ -431,4 +431,13 @@ defmodule CaseManager.Cases.Case do
         end
     end
   end
+
+  def allowed_case_status_by_role(%CaseManager.Accounts.User{role: role}, _case)
+      when role in [:admin, :documentation] do
+    Ecto.Enum.values(CaseManager.Cases.Case, :status)
+  end
+
+  def allowed_case_status_by_role(_user, case) do
+    Enum.uniq([:open, :ready_for_documentation] ++ [case.status])
+  end
 end

@@ -45,7 +45,7 @@ defmodule CaseManager.Auth.Permissions do
     permit()
     |> read(CaseManager.Cases.Case)
     |> update(CaseManager.Cases.Case)
-    |> create(CaseManager.Cases.Casei)
+    |> create(CaseManager.Cases.Case)
     |> all(CaseManager.Places.Place)
     |> read(CaseManager.Actors.Actor)
     |> update(CaseManager.Actors.Actor)
@@ -62,9 +62,10 @@ defmodule CaseManager.Auth.Permissions do
   # TODO: Can only mark cases as read_for_documentation (not as doucmented or reviewed)
   def can(%{role: :ops}) do
     permit()
-    # When more recent then XX days
-    # |> edit(CaseManager.Cases.Case)
+    # TODO: When more recent then XX days
     |> read(CaseManager.Cases.Case)
+    |> update(CaseManager.Cases.Case)
+    |> create(CaseManager.Cases.Case)
     |> all(CaseManager.Positions.Position)
     |> read(CaseManager.Places.Place)
     |> read(CaseManager.Actors.Actor)
@@ -78,7 +79,7 @@ defmodule CaseManager.Auth.Permissions do
   # TODO: Can only mark cases as read_for_documentation (not as doucmented or reviewed)
   def can(%{role: :ops_admin}) do
     permit()
-    |> edit(CaseManager.Cases.Case)
+    |> update(CaseManager.Cases.Case)
     |> read(CaseManager.Cases.Case)
     |> delete(CaseManager.Cases.Case)
     |> all(CaseManager.Places.Place)

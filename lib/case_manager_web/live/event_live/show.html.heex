@@ -3,7 +3,7 @@
   <:subtitle>This is a event record from your database.</:subtitle>
   <:actions>
     <.link
-      :if={can(@current_user) |> create?(Event)}
+      :if={can(@current_user) |> update?(Event)}
       patch={~p"/events/#{@event}/show/edit"}
       phx-click={JS.push_focus()}
     >

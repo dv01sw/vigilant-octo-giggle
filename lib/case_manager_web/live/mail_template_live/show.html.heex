@@ -1,7 +1,11 @@
 <.header>
   Mail template {@mail_template.id}
   <:actions>
-    <.link patch={~p"/mail_templates/#{@mail_template}/show/edit"} phx-click={JS.push_focus()}>
+    <.link
+      :if={can(@current_user) |> update?(MailTemplate)}
+      patch={~p"/mail_templates/#{@mail_template}/show/edit"}
+      phx-click={JS.push_focus()}
+    >
       <.button>Edit template</.button>
     </.link>
   </:actions>

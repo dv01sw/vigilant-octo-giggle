@@ -22,10 +22,11 @@
     <div class="sr-only">
       <.link navigate={~p"/zones/#{zone}"}>Show</.link>
     </div>
-    <.link patch={~p"/zones/#{zone}/edit"}>Edit</.link>
+    <.link :if={can(@current_user) |> update?(Zone)} patch={~p"/zones/#{zone}/edit"}>Edit</.link>
   </:action>
   <:action :let={{id, zone}}>
     <.link
+      :if={can(@current_user) |> delete?(Zone)}
       phx-click={JS.push("delete", value: %{id: zone.id}) |> hide("##{id}")}
       data-confirm="Are you sure?"
     >

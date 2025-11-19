@@ -47,7 +47,7 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
           <.timestamp timestamp={@case.occurred_at || @case.created_at} />
         </:timestamp>
         <:actions>
-          <.link :if={can(@current_user) |> create?(Case)} patch={~p"/cases/#{@case}/edit"}>
+          <.link :if={can(@current_user) |> update?(Case)} patch={~p"/cases/#{@case}/edit"}>
             {gettext("Edit Case")}
           </.link>
           <.link
@@ -67,7 +67,7 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
               <%= if details != [] do %>
                 <div class="flex flex-wrap items-center gap-x-2">
                   <%= for {{label, value}, index} <- Enum.with_index(details) do %>
-                    <span class="flex items-center gap-x-1 whitespace-nowrap">
+                    <span class="flex items-center gap-x-1">
                       <span :if={index > 0} class="text-zinc-400">|</span>
                       <strong class="font-semibold">{label}:</strong>
                       <span>{value}</span>
@@ -78,7 +78,7 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
             </div>
             <div class="min-h-[1.25rem]">
               <%= if lkp do %>
-                <span class="flex items-center gap-x-1 whitespace-nowrap">
+                <span class="flex items-center gap-x-1">
                   <strong class="font-semibold">LKP:</strong>
                   <span>{lkp.short_code}</span>
                 </span>
