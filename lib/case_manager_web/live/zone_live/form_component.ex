@@ -25,6 +25,7 @@ defmodule CaseManagerWeb.ZoneLive.FormComponent do
           field={@form[:type]}
           type="select"
           label="Type of zone"
+          placeholder="Other"
           options={Ecto.Enum.values(CaseManager.Zones.Zone, :type)}
         />
         <.input
