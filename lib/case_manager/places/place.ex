@@ -23,7 +23,7 @@ defmodule CaseManager.Places.Place do
   @doc false
   def changeset(place, attrs) do
     place
-    |> cast(attrs, [:name, :country, :lat, :lon, :type])
+    |> cast(attrs, [:name, :country, :lat, :lon, :type, :sar_zone])
     |> validate_required([:name, :country, :lat, :lon, :type])
     |> fill_pos_geo()
     |> validate_required([:pos_geo])
