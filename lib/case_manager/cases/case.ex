@@ -4,10 +4,11 @@ defmodule CaseManager.Cases.Case do
 
   import Ecto.Changeset
   import CaseManager.ChangesetValidators
-  alias CaseManager.Repo
 
   alias CaseManager.CaseNationalities.CaseNationality
   alias CaseManager.Actors.Actor
+  alias CaseManager.Tags.Tag
+  import CaseManager.SelectComponentHelpers
   import CaseManager.Cases.CaseNameTools
 
   def get_preload_keys do
@@ -239,10 +240,11 @@ defmodule CaseManager.Cases.Case do
       on_replace: :delete
 
     many_to_many :tags, CaseManager.Tags.Tag,
-      join_through: "cases_tags",
+      join_through: CaseManager.Tags.CasesTags,
       unique: true,
       on_replace: :delete
 
+    field :new_tags, :string, virtual: true
     field :actors_involved_generated, :string
 
     # Use created_at as timestamp key
@@ -330,6 +332,7 @@ defmodule CaseManager.Cases.Case do
     |> put_assoc_from_form(:actors_authorities, attrs, Actor)
     |> put_assoc_from_form(:actors_disembarked, attrs, Actor)
     |> put_assoc_from_form(:actors_assisted, attrs, Actor)
+    |> put_assoc_from_form(:tags, attrs, Tag)
   end
 
   def api_changeset(case, attrs) do

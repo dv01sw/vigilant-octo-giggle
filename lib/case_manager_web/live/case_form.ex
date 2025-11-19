@@ -4,10 +4,14 @@ defmodule CaseManagerWeb.CaseForm do
   use CaseManagerWeb, :live_component
 
   alias CaseManager.Cases
+  alias CaseManager.Tags
   import CaseManager.Cases.CaseNameTools
 
   @impl true
   def render(assigns) do
+    # Assign all_tags once at the beginning to avoid multiple calls
+    assigns = assign_new(assigns, :all_tags, fn -> Tags.list_tags() end)
+
     ~H"""
     <div class="">
       <%= if assigns[:flash_copy] && @flash_copy["info"] do %>
@@ -480,6 +484,19 @@ defmodule CaseManagerWeb.CaseForm do
         />
 
         <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Meta</h1>
+        <.live_component
+          module={CaseManagerWeb.Components.SelectComponent}
+          id="tags"
+          form={@form}
+          owner={@myself}
+          field_name={:tags}
+          label="Tags"
+          placeholder="Add tags..."
+          search_function={&search_tag_names(&1, @all_tags)}
+          allow_custom={true}
+          mode={:assoc}
+          color_function={fn tag -> Map.get(tag, :color) || "gray" end}
+        />
         <.input
           field={@form[:urls]}
           type="textarea"
@@ -666,4 +683,11 @@ defmodule CaseManagerWeb.CaseForm do
 
   def color_for_boat(color) when is_atom(color), do: color
   def color_for_boat(color) when is_binary(color), do: String.to_existing_atom(color)
+
+  defp search_tag_names(query, all_tags) when is_binary(query) and is_list(all_tags) do
+    query = String.downcase(query)
+
+    all_tags
+    |> Enum.filter(&String.contains?(String.downcase(&1.name), query))
+  end
 end

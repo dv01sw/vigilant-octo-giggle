@@ -6,6 +6,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
   import CaseManagerWeb.LoginUtils
 
   import CaseManager.CasesFixtures
+  import CaseManager.TagsFixtures
 
   @endpoint CaseManagerWeb.Endpoint
 
@@ -271,6 +272,97 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       updated_case = Cases.get_case!(case.id)
       assert updated_case.notes == "Updated notes"
       assert Enum.sort(updated_case.boat_colors) == [:blue, :red]
+    end
+  end
+
+  describe "tags" do
+    setup [:login_docs]
+
+    test "can add and remove tags", %{conn: conn} do
+      tag_fixture(%{name: "existing-tag", color: "red"})
+
+      {:ok, view, _html} = live(conn, ~p"/cases/new")
+
+      # Add existing tag by selecting from suggestions
+      view
+      |> element("#tags input[type='text']")
+      |> render_keyup(%{key: "g", value: "existing"})
+
+      view
+      |> element("#tags .suggestion")
+      |> render_click()
+
+      # Add new tag by typing a character and pressing enter
+      view
+      |> element("#tags input[type='text']")
+      |> render_keyup(%{key: "n", value: "new-tag"})
+
+      view
+      |> element("#tags input[type='text']")
+      |> render_keyup(%{key: "Enter", value: "new-tag"})
+
+      # Verify both tags are displayed
+      assert has_element?(view, "#tags .tag-badge", "existing-tag")
+      assert has_element?(view, "#tags .tag-badge", "new-tag")
+
+      # Click the remove button for the first tag (existing-tag)
+      view
+      |> element("#tags button[phx-click='remove_value'][phx-value-index='0']")
+      |> render_click()
+
+      # Verify first tag is removed but second remains
+      refute has_element?(view, "#tags .tag-badge", "existing-tag")
+      assert has_element?(view, "#tags .tag-badge", "new-tag")
+
+      # Submit the form with remaining tag
+      attrs = %{
+        name: "AP0303-2001",
+        notes: "Some notes",
+        occurred_at: ~U[2023-01-01 10:00:00Z]
+      }
+
+      assert view
+             |> form("#case-form", case: attrs)
+             |> render_submit() =~ "Case created successfully"
+
+      # Verify the tag was saved to the database
+      case = Cases.get_cases_by_name(attrs.name) |> hd() |> Cases.preload_assoc()
+      assert length(case.tags) == 1
+      assert hd(case.tags).name == "new-tag"
+    end
+
+    test "tags are loaded correctly when editing", %{conn: conn} do
+      tag1 = tag_fixture(%{name: "tag1", color: "red"})
+      tag2 = tag_fixture(%{name: "tag2", color: "blue"})
+      case = case_fixture() |> Cases.preload_assoc()
+      {:ok, case} = Cases.update_case(case, %{tags: [tag1, tag2]})
+
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      # Verify both initial tags are displayed
+      assert has_element?(view, "#tags", "tag1")
+      assert has_element?(view, "#tags", "tag2")
+
+      # Click the remove button for the first tag (tag1)
+      view
+      |> element("#tags button[phx-click='remove_value'][phx-value-index='0']")
+      |> render_click()
+
+      # Add a new tag
+      view
+      |> element("#tags input[type='text']")
+      |> render_keyup(%{key: "Enter", value: "new-tag"})
+
+      # Submit the form
+      view
+      |> form("#case-form", case: %{})
+      |> render_submit()
+
+      # Verify the database was updated with the new tags
+      updated_case = Cases.get_case!(case.id) |> Cases.preload_assoc()
+      assert length(updated_case.tags) == 2
+      tag_names = Enum.map(updated_case.tags, & &1.name) |> Enum.sort()
+      assert tag_names == ["new-tag", "tag2"]
     end
   end
 end

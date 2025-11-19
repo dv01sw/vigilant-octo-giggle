@@ -21,20 +21,26 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
           </.link>
         </:title>
         <:tag>
-          <%= if Cases.get_pretty_status(@case) do %>
-            <.tag_badge small={true} color={get_color_for_status(@case.status)}>
-              {Cases.get_pretty_status(@case)}
-            </.tag_badge>
-          <% end %>
-          <%= if Cases.get_year(@case) do %>
-            <.tag_badge small={true} color={get_color_for_year_tag(@case)}>
-              {Cases.get_year(@case)}
-            </.tag_badge>
-          <% end %>
-          <%= if @size == :large and @case.sar_zone do %>
-            <.tag_badge small={true} color={:blue}>
-              {@case.sar_zone}
-            </.tag_badge>
+          <%= if @size == :large do %>
+            <%= if @case.sar_zone do %>
+              <.tag_badge small={true} color={:blue}>
+                {@case.sar_zone}
+              </.tag_badge>
+            <% end %>
+            <%= for tag <- @case.tags do %>
+              <.tag_badge small={true} color={tag.color}>{tag.name}</.tag_badge>
+            <% end %>
+          <% else %>
+            <%= if Cases.get_pretty_status(@case) do %>
+              <.tag_badge small={true} color={get_color_for_status(@case.status)}>
+                {Cases.get_pretty_status(@case)}
+              </.tag_badge>
+            <% end %>
+            <%= if Cases.get_year(@case) do %>
+              <.tag_badge small={true} color={get_color_for_year_tag(@case)}>
+                {Cases.get_year(@case)}
+              </.tag_badge>
+            <% end %>
           <% end %>
         </:tag>
         <:timestamp>
