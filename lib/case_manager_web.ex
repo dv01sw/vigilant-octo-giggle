@@ -60,13 +60,15 @@ defmodule CaseManagerWeb do
 
       @impl true
       def fetch_subject(socket, session) do
-        with token when not is_nil(token) <- session["user_token"],
-             %CaseManager.Accounts.User{} = current_user <-
-               CaseManager.Accounts.get_user_by_session_token(token) do
-          current_user
-        else
-          _ -> nil
-        end
+        # Normally the current_user should be set and does not need to be queried anymore
+        Map.get(socket.assigns, :current_user) ||
+          with token when not is_nil(token) <- session["user_token"],
+               %CaseManager.Accounts.User{} = current_user <-
+                 CaseManager.Accounts.get_user_by_session_token(token) do
+            current_user
+          else
+            _ -> nil
+          end
       end
 
       use Phoenix.LiveView,

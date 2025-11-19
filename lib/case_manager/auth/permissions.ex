@@ -1,6 +1,14 @@
 defmodule CaseManager.Auth.Permissions do
   use Permit.Ecto.Permissions, actions_module: CaseManager.Auth.Actions
 
+  # defp cutoff_time() do
+  #   # Get the current UTC DateTime
+  #   {:ok, now} = DateTime.now("Etc/UTC")
+
+  #   # Calculate 60 days ago
+  #   DateTime.add(now, -600, :day)
+  # end
+
   def can(%{role: :admin}) do
     permit()
     |> all(CaseManager.Cases.Case)
@@ -59,10 +67,10 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
-  # TODO: Can only mark cases as read_for_documentation (not as doucmented or reviewed)
   def can(%{role: :ops}) do
     permit()
     # TODO: When more recent then XX days
+    # |> read(CaseManager.Cases.Case, occurred_at: {:>=, cutoff_time()})
     |> read(CaseManager.Cases.Case)
     |> update(CaseManager.Cases.Case)
     |> create(CaseManager.Cases.Case)
@@ -76,7 +84,6 @@ defmodule CaseManager.Auth.Permissions do
     |> create(CaseManager.Events.Event)
   end
 
-  # TODO: Can only mark cases as read_for_documentation (not as doucmented or reviewed)
   def can(%{role: :ops_admin}) do
     permit()
     |> update(CaseManager.Cases.Case)
@@ -91,14 +98,11 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Tags.Tag)
   end
 
-  # TODO: Limit route to /live-map
-  # Disable can read_cases?
   def can(%{role: :map_only}) do
     permit()
-    |> read(CaseManager.Cases.Case)
   end
 
-  # WILL THIS MATCH IF OTHER PREVIOUS MATCH??
+  # TODO: Check if this works once we have user_id in events
   def can(%{id: user_id}) do
     permit()
     |> all(CaseManager.Events.Event, user_id: user_id)
