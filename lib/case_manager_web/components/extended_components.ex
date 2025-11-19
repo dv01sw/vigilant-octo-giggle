@@ -18,7 +18,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
       meta.flop.filters
       |> Enum.map(fn
         %{field: :occurred_at, value: value} = filter when not is_nil(value) ->
-          %{filter | value: value |> DateTime.to_date() |> Date.to_string()}
+          %{filter | value: value |> String.split("T") |> hd()}
 
         filter ->
           filter
