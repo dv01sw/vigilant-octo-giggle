@@ -2,6 +2,10 @@ defmodule CaseManagerWeb.CaseLive.Edit do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.Cases
+  alias CaseManager.Cases.Case
+
+  @impl true
+  def resource_module, do: Case
 
   @impl true
   def mount(_params, _session, socket) do

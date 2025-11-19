@@ -1,7 +1,7 @@
 <.header>
   Listing Positions
   <:actions>
-    <.link :if={@current_user.role != :readonly} patch={~p"/positions/new"}>
+    <.link :if={can(@current_user) |> create?(Position)} patch={~p"/positions/new"}>
       <.button>New Position</.button>
     </.link>
   </:actions>
@@ -26,13 +26,13 @@
     <div class="sr-only">
       <.link navigate={~p"/positions/#{position}"}>Show</.link>
     </div>
-    <.link :if={@current_user.role != :readonly} patch={~p"/positions/#{position}/edit"}>
+    <.link :if={can(@current_user) |> edit?(Position)} patch={~p"/positions/#{position}/edit"}>
       Edit
     </.link>
   </:action>
   <:action :let={{id, position}}>
     <.link
-      :if={@current_user.role != :readonly}
+      :if={can(@current_user) |> delete?(Position)}
       phx-click={JS.push("delete", value: %{id: position.id}) |> hide("##{id}")}
       data-confirm="Are you sure?"
     >

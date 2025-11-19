@@ -5,6 +5,9 @@ defmodule CaseManagerWeb.TagLive.Index do
   alias CaseManager.Tags.Tag
 
   @impl true
+  def resource_module, do: Tag
+
+  @impl true
   def mount(_params, _session, socket) do
     {:ok, stream(socket, :tags, Tags.list_tags())}
   end

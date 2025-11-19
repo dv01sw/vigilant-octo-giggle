@@ -110,7 +110,7 @@ defmodule CaseManagerWeb.CaseLiveTest do
   end
 
   describe "Index" do
-    setup [:create_case, :login]
+    setup [:create_case, :login_admin]
 
     test "lists all cases", %{conn: conn, caseStruct: case} do
       {:ok, _index_live, html} = live(conn, ~p"/cases")
@@ -180,7 +180,7 @@ defmodule CaseManagerWeb.CaseLiveTest do
   end
 
   describe "Show" do
-    setup [:create_case, :login]
+    setup [:create_case, :login_admin]
 
     test "displays case", %{conn: conn, caseStruct: case} do
       {:ok, _show_live, html} = live(conn, ~p"/cases/#{case}")

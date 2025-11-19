@@ -1,0 +1,48 @@
+@@ -70,7 +70,46 @@
+       assert updated_case.notes == attrs.notes
+     end
+ 
+-    test "deletes imported case", %{conn: conn} do
++    test "can set nullable enum and integer fields back to null", %{conn: conn} do
++      case =
++        case_fixture(%{
++          boat_type: :rubber,
++          sar_zone: :sar1,
++          outcome: :ngo_rescue,
++          boat_number_of_engines: 2,
++          pob_total: 50
++        })
++
++      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
++
++      params = %{
++        "case" => %{
++          "boat_type" => "unknown",
++          "sar_zone" => "",
++          "outcome" => "unknown",
++          "boat_number_of_engines" => "",
++          "pob_total" => ""
++        }
++      }
++
++      view
++      |> form("#case-form", params)
++      |> render_submit()
++
++      updated_case = CaseManager.Cases.get_case!(case.id)
++
++      assert updated_case.boat_type == :unknown
++      assert updated_case.sar_zone == nil
++      assert updated_case.outcome == :unknown
++      assert updated_case.boat_number_of_engines == nil
++      assert updated_case.pob_total == nil
++    end
++  end
++
++  describe "CaseForm with documentation role" do
++    setup [:login_docs]
++
++    test "deletes case", %{conn: conn} do
+       case = case_fixture()
+       {:ok, view, _html} = live(conn, ~p"/queue/documentation/2024/10/#{case}/validate")
+ 

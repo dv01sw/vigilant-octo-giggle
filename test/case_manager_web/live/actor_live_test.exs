@@ -17,6 +17,12 @@ defmodule CaseManagerWeb.ActorLiveTest do
     %{actor: actor}
   end
 
+  describe "Anonymous user" do
+    test "cannot lists actors", %{conn: conn} do
+      {:error, _} = live(conn, ~p"/actors")
+    end
+  end
+
   describe "Index" do
     setup [:create_actor, :login]
 
@@ -73,6 +79,10 @@ defmodule CaseManagerWeb.ActorLiveTest do
       assert html =~ "Actor updated successfully"
       assert html =~ "some updated name"
     end
+  end
+
+  describe "PriviledgedActions" do
+    setup [:create_actor, :login_admin]
 
     test "deletes actor in listing", %{conn: conn, actor: actor} do
       {:ok, index_live, _html} = live(conn, ~p"/actors")

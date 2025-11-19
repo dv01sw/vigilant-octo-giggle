@@ -10,7 +10,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
   @endpoint CaseManagerWeb.Endpoint
 
   describe "CaseForm" do
-    setup [:login]
+    setup [:login_admin]
 
     test "renders form for new case", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/cases/new")
@@ -107,7 +107,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
   end
 
   describe "boat colors" do
-    setup [:login]
+    setup [:login_docs]
 
     test "adds single color to case with no colors", %{conn: conn} do
       # Create a case with no colors

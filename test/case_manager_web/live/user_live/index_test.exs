@@ -116,6 +116,15 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
     end
   end
 
+  describe "Settings for normal user" do
+    setup [:create_user, :login_admin]
+
+    test "can access /users/settings", %{conn: conn} do
+      {:ok, _live, html} = live(conn, ~p"/users/settings")
+      assert html =~ "Settings"
+    end
+  end
+
   describe "Index without login" do
     setup [:create_user]
 

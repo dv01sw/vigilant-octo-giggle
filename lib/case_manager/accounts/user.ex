@@ -10,7 +10,10 @@ defmodule CaseManager.Accounts.User do
     field :hashed_password, :string, redact: true
     field :current_password, :string, virtual: true, redact: true
     field :confirmed_at, :naive_datetime
-    field :role, Ecto.Enum, values: [:readonly, :user, :admin, :map_only]
+
+    field :role, Ecto.Enum,
+      values: [:readonly, :user, :admin, :ops, :ops_admin, :documentation, :map_only]
+
     field :permissions, {:array, Ecto.Enum}, values: [:api_access]
 
     timestamps(type: :utc_datetime)
@@ -110,8 +113,8 @@ defmodule CaseManager.Accounts.User do
   """
   def generic_changeset(user, attrs, _opts \\ []) do
     user
-    |> cast(attrs, [:name, :role, :email])
-    |> validate_required([:name, :role, :email])
+    |> cast(attrs, [:name, :email])
+    |> validate_required([:name, :email])
   end
 
   @doc """

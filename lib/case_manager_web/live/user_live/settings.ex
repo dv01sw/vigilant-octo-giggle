@@ -1,8 +1,22 @@
 defmodule CaseManagerWeb.UserLive.Settings do
   use CaseManagerWeb, :live_view
 
+  import Ecto.Query, only: [from: 2]
+
   alias CaseManager.Accounts
 
+  @impl true
+  def base_query(%{
+        subject: current_user,
+        resource_module: resource_module
+      }) do
+    from r in resource_module, where: r.id == ^current_user.id
+  end
+
+  @impl true
+  def resource_module, do: CaseManager.Accounts.User
+
+  @impl true
   def render(assigns) do
     ~H"""
     <.header class="text-center">
@@ -86,6 +100,7 @@ defmodule CaseManagerWeb.UserLive.Settings do
     """
   end
 
+  @impl true
   def mount(%{"token" => token}, _session, socket) do
     socket =
       case Accounts.update_user_email(socket.assigns.current_user, token) do
@@ -118,6 +133,7 @@ defmodule CaseManagerWeb.UserLive.Settings do
     {:ok, socket}
   end
 
+  @impl true
   def handle_event("validate_email", params, socket) do
     %{"current_password" => password, "user" => user_params} = params
 

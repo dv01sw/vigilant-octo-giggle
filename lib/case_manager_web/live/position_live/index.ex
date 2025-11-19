@@ -7,6 +7,9 @@ defmodule CaseManagerWeb.PositionLive.Index do
   require Logger
 
   @impl true
+  def resource_module, do: Position
+
+  @impl true
   def mount(_params, _session, socket) do
     {:ok, stream(socket, :positions, [])}
   end

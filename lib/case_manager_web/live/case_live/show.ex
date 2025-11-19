@@ -3,6 +3,10 @@ defmodule CaseManagerWeb.CaseLive.Show do
 
   alias CaseManager.Cases
   alias CaseManager.Events.Event
+  alias CaseManager.Cases.Case
+
+  @impl true
+  def resource_module, do: Case
 
   @impl true
   def mount(_params, _session, socket) do

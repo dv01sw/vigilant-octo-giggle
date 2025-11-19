@@ -6,6 +6,10 @@ defmodule CaseManagerWeb.CaseLive.Index do
   alias CaseManager.Cases
   alias CaseManager.Cases.Case
   import CaseManagerWeb.FlopFilterTools
+  import CaseManager.Auth.Authorization
+
+  @impl true
+  def resource_module, do: Case
 
   @impl true
   def mount(_params, _session, socket) do

@@ -89,7 +89,7 @@ defmodule CaseManagerWeb.PassengerLiveTest do
 
       refute has_element?(index_live, "a", "New Passenger")
 
-      {:error, {:redirect, _}} =
+      {:error, {:live_redirect, _}} =
         live(conn, ~p"/passengers/new")
     end
 
@@ -98,7 +98,7 @@ defmodule CaseManagerWeb.PassengerLiveTest do
 
       refute has_element?(index_live, "#passengers-#{passenger.id} a", "Edit")
 
-      {:error, {:redirect, _}} = live(conn, ~p"/passengers/#{passenger}/edit")
+      {:error, {:live_redirect, _}} = live(conn, ~p"/passengers/#{passenger}/edit")
     end
 
     test "cannot delete passenger", %{conn: conn, passenger: passenger} do

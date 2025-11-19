@@ -2,6 +2,10 @@ defmodule CaseManagerWeb.TagLive.Show do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.Tags
+  alias CaseManager.Tags.Tag
+
+  @impl true
+  def resource_module, do: Tag
 
   @impl true
   def mount(_params, _session, socket) do

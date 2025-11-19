@@ -19,6 +19,22 @@ defmodule(CaseManagerWeb.LoginUtils) do
     do_login(:admin, conn)
   end
 
+  def login_docs(%{conn: conn}) do
+    do_login(:documentation, conn)
+  end
+
+  def login_ops_admin(%{conn: conn}) do
+    do_login(:ops_admin, conn)
+  end
+
+  def login_ops(%{conn: conn}) do
+    do_login(:ops, conn)
+  end
+
+  def login_map_only(%{conn: conn}) do
+    do_login(:map_only, conn)
+  end
+
   defp do_login(role, conn) do
     user = user_fixture(%{role: role})
 

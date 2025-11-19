@@ -2,6 +2,10 @@ defmodule CaseManagerWeb.MailTemplateLive.Show do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.MailTemplates
+  alias CaseManager.MailTemplates.MailTemplate
+
+  @impl true
+  def resource_module, do: MailTemplate
 
   @impl true
   def mount(_params, _session, socket) do

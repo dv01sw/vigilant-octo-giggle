@@ -5,6 +5,9 @@ defmodule CaseManagerWeb.MailTemplateLive.Index do
   alias CaseManager.MailTemplates.MailTemplate
 
   @impl true
+  def resource_module, do: MailTemplate
+
+  @impl true
   def mount(_params, _session, socket) do
     {:ok, stream(socket, :mail_templates, MailTemplates.list_mail_templates())}
   end

@@ -5,6 +5,9 @@ defmodule CaseManagerWeb.ZoneLive.Index do
   alias CaseManager.Zones.Zone
 
   @impl true
+  def resource_module, do: Zone
+
+  @impl true
   def mount(_params, _session, socket) do
     {:ok, stream(socket, :zones, Zones.list_zones())}
   end

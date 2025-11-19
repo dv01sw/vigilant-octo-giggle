@@ -5,6 +5,9 @@ defmodule CaseManagerWeb.ActorLive.Index do
   alias CaseManager.Actors.Actor
 
   @impl true
+  def resource_module, do: Actor
+
+  @impl true
   def mount(_params, _session, socket) do
     {:ok, stream(socket, :actors, [])}
   end

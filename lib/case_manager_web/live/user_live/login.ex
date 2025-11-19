@@ -1,6 +1,7 @@
 defmodule CaseManagerWeb.UserLive.Login do
   use CaseManagerWeb, :live_view
 
+  @impl true
   def render(assigns) do
     ~H"""
     <div class="mx-auto max-w-sm">
@@ -28,6 +29,7 @@ defmodule CaseManagerWeb.UserLive.Login do
     """
   end
 
+  @impl true
   def mount(_params, _session, socket) do
     email = Phoenix.Flash.get(socket.assigns.flash, :email)
     form = to_form(%{"email" => email}, as: "user")

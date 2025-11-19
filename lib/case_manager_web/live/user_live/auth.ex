@@ -167,19 +167,12 @@ defmodule CaseManagerWeb.UserLive.Auth do
   def on_mount(:ensure_authenticated, _params, session, socket) do
     socket = mount_current_user(socket, session)
 
-    if socket.assigns.current_user && has_permission?(socket.assigns) do
+    if socket.assigns.current_user do
       {:cont, socket}
     else
-      error_message =
-        if socket.assigns.current_user && !has_permission?(socket.assigns) do
-          "You don't have permission to edit or create new items."
-        else
-          "You must log in to access this page."
-        end
-
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, error_message)
+        |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
         |> Phoenix.LiveView.redirect(to: ~p"/users/log_in")
 
       {:halt, socket}
@@ -203,14 +196,6 @@ defmodule CaseManagerWeb.UserLive.Auth do
       end
     end)
   end
-
-  defp has_permission?(%{current_user: user, live_action: action}) do
-    user.role != :readonly ||
-      (user.role == :readonly &&
-         action not in [:edit, :new, :import])
-  end
-
-  defp has_permission?(%{current_user: _user}), do: true
 
   @doc """
   Used for routes that require the user to not be authenticated.

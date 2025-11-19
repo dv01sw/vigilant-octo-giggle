@@ -2,6 +2,10 @@ defmodule CaseManagerWeb.ActorLive.Show do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.Actors
+  alias CaseManager.Actors.Actor
+
+  @impl true
+  def resource_module, do: Actor
 
   @impl true
   def mount(_params, _session, socket) do

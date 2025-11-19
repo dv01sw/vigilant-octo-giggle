@@ -6,6 +6,7 @@ defmodule CaseManagerWeb.FallbackController do
   """
   use CaseManagerWeb, :controller
 
+  @impl true
   # This clause handles errors returned by Ecto's insert/update/delete.
   def call(conn, {:error, %Ecto.Changeset{} = changeset}) do
     conn

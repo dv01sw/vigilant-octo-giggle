@@ -22,8 +22,24 @@ defmodule CaseManagerWeb.ZoneLiveTest do
     %{zone: zone}
   end
 
-  describe "Index" do
+  describe "Unpriviledged" do
     setup [:create_zone, :login]
+
+    test "lists all zones", %{conn: conn, zone: zone} do
+      {:ok, _index_live, html} = live(conn, ~p"/zones")
+
+      assert html =~ "Listing Zones"
+      assert html =~ zone.name
+    end
+
+    test "cannot create zone", %{conn: conn} do
+      {:error, {:live_redirect, _details}} =
+        live(conn, ~p"/zones/new")
+    end
+  end
+
+  describe "Index" do
+    setup [:create_zone, :login_admin]
 
     test "lists all zones", %{conn: conn, zone: zone} do
       {:ok, _index_live, html} = live(conn, ~p"/zones")
@@ -86,8 +102,24 @@ defmodule CaseManagerWeb.ZoneLiveTest do
     end
   end
 
-  describe "Show" do
+  describe "Unpriviledged Show" do
     setup [:create_zone, :login]
+
+    test "displays zone", %{conn: conn, zone: zone} do
+      {:ok, _show_live, html} = live(conn, ~p"/zones/#{zone}")
+
+      assert html =~ "Show Zone"
+      assert html =~ zone.name
+    end
+
+    test "cannot edit zone", %{conn: conn, zone: zone} do
+      {:error, {:live_redirect, _details}} =
+        live(conn, ~p"/zones/#{zone}/show/edit")
+    end
+  end
+
+  describe "Show" do
+    setup [:create_zone, :login_admin]
 
     test "displays zone", %{conn: conn, zone: zone} do
       {:ok, _show_live, html} = live(conn, ~p"/zones/#{zone}")

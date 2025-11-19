@@ -71,7 +71,7 @@ defmodule CaseManagerWeb.PositionLiveTest do
   end
 
   describe "Index" do
-    setup [:create_position, :login]
+    setup [:create_position, :login_admin]
 
     test "lists all positions", %{conn: conn, position: position} do
       {:ok, _index_live, html} = live(conn, ~p"/positions")
@@ -137,7 +137,7 @@ defmodule CaseManagerWeb.PositionLiveTest do
   end
 
   describe "Show" do
-    setup [:create_position, :login]
+    setup [:create_position, :login_admin]
 
     test "displays position", %{conn: conn, position: position} do
       {:ok, _show_live, html} = live(conn, ~p"/positions/#{position}")

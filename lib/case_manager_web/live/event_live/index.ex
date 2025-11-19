@@ -5,6 +5,9 @@ defmodule CaseManagerWeb.EventLive.Index do
   alias CaseManager.Events.Event
 
   @impl true
+  def resource_module, do: Event
+
+  @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Events.subscribe()
     {:ok, stream(socket, :events, [])}

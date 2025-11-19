@@ -108,11 +108,11 @@ defmodule CaseManagerWeb.PlaceLiveTest do
     end
 
     test "cannot access new place form", %{conn: conn} do
-      assert {:error, {:redirect, _}} = live(conn, ~p"/places/new")
+      assert {:error, {:live_redirect, _}} = live(conn, ~p"/places/new")
     end
 
     test "cannot access edit place form", %{conn: conn, place: place} do
-      assert {:error, {:redirect, _}} = live(conn, ~p"/places/#{place}/edit")
+      assert {:error, {:live_redirect, _}} = live(conn, ~p"/places/#{place}/edit")
     end
   end
 

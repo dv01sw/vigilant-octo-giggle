@@ -53,6 +53,22 @@ defmodule CaseManagerWeb do
 
   def live_view do
     quote do
+      use Permit.Phoenix.LiveView,
+        authorization_module: CaseManager.Auth.Authorization
+
+      import CaseManager.Auth.Authorization
+
+      @impl true
+      def fetch_subject(socket, session) do
+        with token when not is_nil(token) <- session["user_token"],
+             %CaseManager.Accounts.User{} = current_user <-
+               CaseManager.Accounts.get_user_by_session_token(token) do
+          current_user
+        else
+          _ -> nil
+        end
+      end
+
       use Phoenix.LiveView,
         layout: {CaseManagerWeb.Layouts, :app}
 

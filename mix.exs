@@ -101,7 +101,10 @@ defmodule CaseManager.MixProject do
       {:mix_test_watch, "~> 1.0", only: [:dev, :test], runtime: false},
       {:mime, "~> 2.0"},
       {:appsignal_phoenix, "~> 2.0"},
-      {:html_entities, "~> 0.5.2"}
+      {:html_entities, "~> 0.5.2"},
+      {:permit, "~> 0.3.0"},
+      {:permit_ecto, "~> 0.2.4"},
+      {:permit_phoenix, "~> 0.3.1"}
     ]
   end
 

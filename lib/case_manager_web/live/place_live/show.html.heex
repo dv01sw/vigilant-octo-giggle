@@ -3,7 +3,7 @@
   <:subtitle>This is a place record from your database.</:subtitle>
   <:actions>
     <.link
-      :if={@current_user.role != :readonly}
+      :if={can(@current_user) |> create?(Place)}
       patch={~p"/places/#{@place}/show/edit"}
       phx-click={JS.push_focus()}
     >

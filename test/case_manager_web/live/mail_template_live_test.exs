@@ -18,8 +18,14 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
     %{mail_template: mail_template}
   end
 
+  describe "Anonymous user" do
+    test "cannot lists templates", %{conn: conn} do
+      {:error, _} = live(conn, ~p"/mail_templates")
+    end
+  end
+
   describe "Index" do
-    setup [:create_mail_template, :login]
+    setup [:create_mail_template, :login_admin]
 
     test "lists all mail_templates", %{conn: conn, mail_template: mail_template} do
       {:ok, _index_live, html} = live(conn, ~p"/mail_templates")
@@ -87,8 +93,24 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
     end
   end
 
-  describe "Show" do
+  describe "Unpriviledged Show" do
     setup [:create_mail_template, :login]
+
+    test "displays mail_template", %{conn: conn, mail_template: mail_template} do
+      {:ok, _show_live, html} = live(conn, ~p"/mail_templates/#{mail_template}")
+
+      assert html =~ "Mail template"
+      assert html =~ mail_template.name
+    end
+
+    test "cannot edit mail_template", %{conn: conn, mail_template: mail_template} do
+      {:error, {:live_redirect, _details}} =
+        live(conn, ~p"/mail_templates/#{mail_template}/show/edit")
+    end
+  end
+
+  describe "Show" do
+    setup [:create_mail_template, :login_admin]
 
     test "displays mail_template", %{conn: conn, mail_template: mail_template} do
       {:ok, _show_live, html} = live(conn, ~p"/mail_templates/#{mail_template}")

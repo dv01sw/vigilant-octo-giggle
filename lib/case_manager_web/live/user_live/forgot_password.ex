@@ -1,6 +1,7 @@
 defmodule CaseManagerWeb.UserLive.ForgotPassword do
   use CaseManagerWeb, :live_view
 
+  @impl true
   def render(assigns) do
     ~H"""
     <div class="mx-auto max-w-sm">
@@ -16,6 +17,7 @@ defmodule CaseManagerWeb.UserLive.ForgotPassword do
     """
   end
 
+  @impl true
   def mount(_params, _session, socket) do
     {:ok, socket}
   end

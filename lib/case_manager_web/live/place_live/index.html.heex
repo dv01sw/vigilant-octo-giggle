@@ -1,7 +1,7 @@
 <.header>
   Listing Places
   <:actions>
-    <.link :if={@current_user.role != :readonly} patch={~p"/places/new"}>
+    <.link :if={can(@current_user) |> create?(Place)} patch={~p"/places/new"}>
       <.button>New Place</.button>
     </.link>
   </:actions>
@@ -22,11 +22,13 @@
     <div class="sr-only">
       <.link navigate={~p"/places/#{place}"}>Show</.link>
     </div>
-    <.link :if={@current_user.role != :readonly} patch={~p"/places/#{place}/edit"}>Edit</.link>
+    <.link :if={can(@current_user) |> create?(Place)} patch={~p"/places/#{place}/edit"}>
+      Edit
+    </.link>
   </:action>
   <:action :let={{id, place}}>
     <.link
-      :if={@current_user.role != :readonly}
+      :if={can(@current_user) |> delete?(Place)}
       phx-click={JS.push("delete", value: %{id: place.id}) |> hide("##{id}")}
       data-confirm="Are you sure?"
     >

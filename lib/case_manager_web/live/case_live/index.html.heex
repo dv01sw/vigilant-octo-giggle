@@ -2,7 +2,7 @@
   All Cases
   <:actions>
     <div class="w-full flex flex-row justify-between gap-y-2">
-      <.link :if={@current_user.role != :readonly} class="mt-2" patch={~p"/cases/new"}>
+      <.link :if={can(@current_user) |> create?(Case)} class="mt-2" patch={~p"/cases/new"}>
         <.button>Open New Case</.button>
       </.link>
     </div>

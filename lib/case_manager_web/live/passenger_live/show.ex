@@ -2,6 +2,10 @@ defmodule CaseManagerWeb.PassengerLive.Show do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.Passengers
+  alias CaseManager.Passengers.Passenger
+
+  @impl true
+  def resource_module, do: Passenger
 
   @impl true
   def mount(_params, _session, socket) do

@@ -11,7 +11,7 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
 
   @endpoint CaseManagerWeb.Endpoint
   describe "ActorSelectComponent" do
-    setup [:login]
+    setup [:login_admin]
 
     setup do
       # Create some actors with different favorite statuses

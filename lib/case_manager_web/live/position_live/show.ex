@@ -2,6 +2,10 @@ defmodule CaseManagerWeb.PositionLive.Show do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.Positions
+  alias CaseManager.Positions.Position
+
+  @impl true
+  def resource_module, do: Position
 
   @impl true
   def mount(_params, _session, socket) do

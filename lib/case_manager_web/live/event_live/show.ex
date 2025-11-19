@@ -2,6 +2,10 @@ defmodule CaseManagerWeb.EventLive.Show do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.Events
+  alias CaseManager.Events.Event
+
+  @impl true
+  def resource_module, do: Event
 
   @impl true
   def mount(_params, _session, socket) do

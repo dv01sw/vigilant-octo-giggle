@@ -5,6 +5,9 @@ defmodule CaseManagerWeb.PassengerLive.Index do
   alias CaseManager.Passengers.Passenger
 
   @impl true
+  def resource_module, do: Passenger
+
+  @impl true
   def mount(_params, _session, socket) do
     {:ok, stream(socket, :passengers, Passengers.list_passengers())}
   end

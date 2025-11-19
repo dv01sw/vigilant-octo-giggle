@@ -2,12 +2,16 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
   use CaseManagerWeb, :live_component
 
   alias CaseManager.Cases
+  alias CaseManager.Cases.Case
   alias Phoenix.LiveView.JS
+  import CaseManager.Auth.Authorization
+
+  attr :size, :atom, default: :small, doc: "The size of the card, :small or :large"
 
   def render(assigns) do
     ~H"""
-    <div>
-      <.card id={@id}>
+    <div id={@id}>
+      <.card id={"inner-card-" <> @id }>
         <:icon>
           <.status_icon status={@case.status} class="w-4 h-4" />
         </:icon>
@@ -32,11 +36,11 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
           <.timestamp timestamp={@case.occurred_at || @case.created_at} />
         </:timestamp>
         <:actions>
-          <.link :if={@current_user.role != :readonly} patch={~p"/cases/#{@case}/edit"}>
+          <.link :if={can(@current_user) |> create?(Case)} patch={~p"/cases/#{@case}/edit"}>
             {gettext("Edit Case")}
           </.link>
           <.link
-            :if={@current_user.role != :readonly}
+            :if={can(@current_user) |> delete?(Case)}
             class="block"
             phx-click={JS.push("delete", value: %{id: @case.id}) |> hide("##{@id}")}
             data-confirm="Are you sure? This will delete the case including all positions"

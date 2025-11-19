@@ -2,10 +2,11 @@ defmodule CaseManagerWeb.ActorLive.MergeComponentTest do
   use CaseManagerWeb.ConnCase, async: true
   import Phoenix.LiveViewTest
   import CaseManager.AccountsFixtures
+  import CaseManagerWeb.LoginUtils
   alias CaseManager.Actors
 
   setup do
-    %{user: user_fixture()}
+    %{user: user_fixture(%{role: :admin})}
   end
 
   describe "Merge component" do
@@ -57,6 +58,72 @@ defmodule CaseManagerWeb.ActorLive.MergeComponentTest do
     test "requires authentication", %{conn: conn, actor1: actor1} do
       assert {:error, {:redirect, %{to: path}}} = live(conn, ~p"/actors/#{actor1.id}/show/merge")
       assert path =~ ~p"/users/log_in"
+    end
+  end
+
+  describe "permissions" do
+    setup do
+      {:ok, actor1} = Actors.create_actor(%{name: "Main Actor"})
+      {:ok, actor2} = Actors.create_actor(%{name: "Actor to Merge"})
+
+      %{
+        actor1: actor1,
+        actor2: actor2
+      }
+    end
+
+    test "allows documentation user to merge actors", %{
+      conn: conn,
+      actor1: actor1,
+      actor2: actor2
+    } do
+      %{conn: conn} = login_docs(%{conn: conn})
+
+      {:ok, view, _html} =
+        conn
+        |> live(~p"/actors/#{actor1.id}/show/merge")
+
+      assert view
+             |> element("form")
+             |> render_submit(%{
+               "actor_ids" => ["#{actor2.id}"]
+             })
+
+      assert_redirected(view, ~p"/actors/#{actor1.id}")
+    end
+
+    test "allows ops_admin user to merge actors", %{conn: conn, actor1: actor1, actor2: actor2} do
+      %{conn: conn} = login_ops_admin(%{conn: conn})
+
+      {:ok, view, _html} =
+        conn
+        |> live(~p"/actors/#{actor1.id}/show/merge")
+
+      assert view
+             |> element("form")
+             |> render_submit(%{
+               "actor_ids" => ["#{actor2.id}"]
+             })
+
+      assert_redirected(view, ~p"/actors/#{actor1.id}")
+    end
+
+    test "denies user role from merging actors", %{conn: conn, actor1: actor1} do
+      user = user_fixture(%{role: :user})
+
+      assert {:error, {:live_redirect, %{to: "/", flash: %{"error" => _msg}}}} =
+               conn
+               |> log_in_user(user)
+               |> live(~p"/actors/#{actor1.id}/show/merge")
+    end
+
+    test "denies readonly role from merging actors", %{conn: conn, actor1: actor1} do
+      user = user_fixture(%{role: :readonly})
+
+      assert {:error, {:live_redirect, %{to: "/", flash: %{"error" => _msg}}}} =
+               conn
+               |> log_in_user(user)
+               |> live(~p"/actors/#{actor1.id}/show/merge")
     end
   end
 end

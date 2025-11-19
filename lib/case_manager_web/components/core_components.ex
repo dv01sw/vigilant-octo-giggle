@@ -498,24 +498,34 @@ defmodule CaseManagerWeb.CoreComponents do
   end
 
   def input(%{type: "color_palette"} = assigns) do
-    colors = [
-      "red",
-      "orange",
-      "yellow",
-      "green",
-      "emerald",
-      "blue",
-      "purple",
-      "black",
-      "gray",
-      "white"
-    ]
+    assigns =
+      assign(assigns, :colors, [
+        "red",
+        "orange",
+        "yellow",
+        "green",
+        "emerald",
+        "blue",
+        "purple",
+        "black",
+        "gray",
+        "white"
+      ])
 
     ~H"""
     <div class={["flex items-center gap-4 break-inside-avoid", @wrapper_class]} {@rest}>
       <.label :if={@label} for={@id} class={@label_class}>{@label}</.label>
       <div class="flex flex-wrap gap-2">
-        <div :for={color <- colors} class="relative">
+        <input
+          type="radio"
+          name={@name}
+          id={"#{@id}_none"}
+          value=""
+          checked={@value == ""}
+          class="sr-only peer"
+          hidden
+        />
+        <div :for={color <- @colors} class="relative">
           <input
             type="radio"
             name={@name}

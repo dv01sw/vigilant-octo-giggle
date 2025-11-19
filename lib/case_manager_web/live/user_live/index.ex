@@ -5,6 +5,9 @@ defmodule CaseManagerWeb.UserLive.Index do
   alias CaseManager.Accounts.User
 
   @impl true
+  def resource_module, do: User
+
+  @impl true
   def mount(_params, _session, socket) do
     {:ok, stream(socket, :users, Accounts.list_users())}
   end

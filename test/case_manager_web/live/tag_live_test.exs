@@ -3,18 +3,37 @@ defmodule CaseManagerWeb.TagLiveTest do
 
   import Phoenix.LiveViewTest
   import CaseManager.TagsFixtures
+  import CaseManagerWeb.LoginUtils
 
-  @create_attrs %{name: "some name", comment: "some comment", color: "some color"}
-  @update_attrs %{name: "some updated name", comment: "some updated comment", color: "some updated color"}
-  @invalid_attrs %{name: nil, comment: nil, color: nil}
+  @create_attrs %{
+    name: "some name",
+    comment: "some comment",
+    color: "gray"
+  }
+  @update_attrs %{
+    name: "some updated name",
+    comment: "some updated comment",
+    color: "red"
+  }
+  @invalid_attrs %{
+    name: nil,
+    comment: nil,
+    color: nil
+  }
 
   defp create_tag(_) do
     tag = tag_fixture()
     %{tag: tag}
   end
 
+  describe "Anonymous user" do
+    test "cannot lists tags", %{conn: conn} do
+      {:error, _} = live(conn, ~p"/tags")
+    end
+  end
+
   describe "Index" do
-    setup [:create_tag]
+    setup [:create_tag, :login_admin]
 
     test "lists all tags", %{conn: conn, tag: tag} do
       {:ok, _index_live, html} = live(conn, ~p"/tags")
@@ -77,8 +96,24 @@ defmodule CaseManagerWeb.TagLiveTest do
     end
   end
 
+  describe "Unpriviledged Show" do
+    setup [:create_tag, :login]
+
+    test "displays tag", %{conn: conn, tag: tag} do
+      {:ok, _show_live, html} = live(conn, ~p"/tags/#{tag}")
+
+      assert html =~ "Show Tag"
+      assert html =~ tag.name
+    end
+
+    test "cannot edit tag", %{conn: conn, tag: tag} do
+      {:error, {:live_redirect, _details}} =
+        live(conn, ~p"/tags/#{tag}/show/edit")
+    end
+  end
+
   describe "Show" do
-    setup [:create_tag]
+    setup [:create_tag, :login_admin]
 
     test "displays tag", %{conn: conn, tag: tag} do
       {:ok, _show_live, html} = live(conn, ~p"/tags/#{tag}")

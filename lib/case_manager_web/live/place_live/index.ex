@@ -5,6 +5,9 @@ defmodule CaseManagerWeb.PlaceLive.Index do
   alias CaseManager.Places.Place
 
   @impl true
+  def resource_module, do: Place
+
+  @impl true
   def mount(_params, _session, socket) do
     socket =
       socket

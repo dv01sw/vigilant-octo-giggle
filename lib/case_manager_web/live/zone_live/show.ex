@@ -2,6 +2,10 @@ defmodule CaseManagerWeb.ZoneLive.Show do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.Zones
+  alias CaseManager.Zones.Zone
+
+  @impl true
+  def resource_module, do: Zone
 
   @impl true
   def mount(_params, _session, socket) do

@@ -2,6 +2,10 @@ defmodule CaseManagerWeb.PlaceLive.Show do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.Places
+  alias CaseManager.Places.Place
+
+  @impl true
+  def resource_module, do: Place
 
   @impl true
   def mount(_params, _session, socket) do
