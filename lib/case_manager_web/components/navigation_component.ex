@@ -77,7 +77,9 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
   end
 
   def nav_items(%User{role: :admin}) do
-    main_nav() ++
+    open_cases() ++
+      all_cases() ++
+      places_actors() ++
       [
         %{type: :link, label: "Live Map", to: ~p"/live-map"},
         %{
@@ -94,7 +96,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
   end
 
   def nav_items(%User{role: :documentation}) do
-    main_nav() ++
+    all_cases() ++
+      places_actors() ++
       [
         %{type: :link, label: "Live Map", to: ~p"/live-map"},
         %{
@@ -111,7 +114,9 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
 
   def nav_items(%User{role: role})
       when role in [:user, :readonly] do
-    main_nav() ++
+    open_cases() ++
+      all_cases() ++
+      places_actors() ++
       [
         %{type: :link, label: "Live Map", to: ~p"/live-map"}
       ]
@@ -119,7 +124,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
 
   def nav_items(%User{role: role})
       when role in [:ops, :ops_admin] do
-    main_nav() ++
+    open_cases() ++
+      places_actors() ++
       [
         %{type: :link, label: "Live Map", to: ~p"/live-map"},
         %{
@@ -140,9 +146,20 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
     ]
   end
 
-  defp main_nav do
+  defp open_cases do
     [
-      %{type: :link, label: "Cases", to: ~p"/cases"},
+      %{type: :link, label: "Open Cases", to: ~p"/dashboard"}
+    ]
+  end
+
+  defp all_cases do
+    [
+      %{type: :link, label: "Cases", to: ~p"/cases"}
+    ]
+  end
+
+  defp places_actors do
+    [
       %{type: :link, label: "Places", to: ~p"/places"},
       %{type: :link, label: "Actors", to: ~p"/actors"}
     ]

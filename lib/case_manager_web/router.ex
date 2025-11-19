@@ -128,6 +128,10 @@ defmodule CaseManagerWeb.Router do
 
       live "/tags/:id", TagLive.Show, :show
       live "/tags/:id/show/edit", TagLive.Show, :edit
+
+      live "/dashboard", CaseLive.Dashboard, :index
+      live "/dashboard/new", CaseLive.Dashboard, :new
+      live "/dashboard/:id/edit", CaseLive.Dashboard, :edit
     end
   end
 

@@ -31,6 +31,11 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
               {Cases.get_year(@case)}
             </.tag_badge>
           <% end %>
+          <%= if @size == :large and @case.sar_zone do %>
+            <.tag_badge small={true} color={:blue}>
+              {@case.sar_zone}
+            </.tag_badge>
+          <% end %>
         </:tag>
         <:timestamp>
           <.timestamp timestamp={@case.occurred_at || @case.created_at} />
@@ -48,6 +53,33 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
             {gettext("Delete Case")}
           </.link>
         </:actions>
+        <%= if @size == :large do %>
+          <% details = get_details(@case)
+          lkp = get_lkp(@case) %>
+          <div class="mt-2 space-y-0.5 text-sm text-zinc-600 dark:text-zinc-400">
+            <div class="min-h-[1.25rem]">
+              <%= if details != [] do %>
+                <div class="flex flex-wrap items-center gap-x-2">
+                  <%= for {{label, value}, index} <- Enum.with_index(details) do %>
+                    <span class="flex items-center gap-x-1 whitespace-nowrap">
+                      <span :if={index > 0} class="text-zinc-400">|</span>
+                      <strong class="font-semibold">{label}:</strong>
+                      <span>{value}</span>
+                    </span>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+            <div class="min-h-[1.25rem]">
+              <%= if lkp do %>
+                <span class="flex items-center gap-x-1 whitespace-nowrap">
+                  <strong class="font-semibold">LKP:</strong>
+                  <span>{lkp.short_code}</span>
+                </span>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
         <%= if @case.notes != nil do %>
           {String.slice(@case.notes, 0, 400) <>
             if String.length(@case.notes) > 400, do: "...", else: ""}
@@ -55,6 +87,27 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
       </.card>
     </div>
     """
+  end
+
+  def get_details(case) do
+    colors =
+      (Map.get(case, :boat_colors) || [])
+      |> Enum.map_join(", ", &to_string/1)
+
+    boat_details =
+      [colors, case.boat_type]
+      |> Enum.reject(&is_nil/1)
+      |> Enum.map_join(" ", &to_string/1)
+
+    [
+      {"POB", case.pob_total},
+      {"Boat", if(String.trim(boat_details) == "", do: nil, else: boat_details)}
+    ]
+    |> Enum.filter(fn {_, val} -> val end)
+  end
+
+  defp get_lkp(case) do
+    Cases.get_lkp_of_case(case) |> CaseManager.Positions.add_shortcode()
   end
 
   defp get_color_for_year_tag(case) do

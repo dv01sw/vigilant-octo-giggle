@@ -46,6 +46,19 @@ defmodule CaseManager.Cases do
     Flop.validate_and_run(base_query, params, for: Case)
   end
 
+  @doc """
+  Returns the list of open cases.
+
+  ## Examples
+
+      iex> list_open_cases()
+      [%Case{}, ...]
+
+  """
+  def list_open_cases do
+    Repo.all(from c in Case, where: c.status == :open, order_by: [desc: c.created_at])
+  end
+
   defp queue_order_by(), do: [:chat_date, :occurred_at]
 
   defp base_query_document() do
@@ -172,19 +185,6 @@ defmodule CaseManager.Cases do
         order_by: [desc: c.occurred_at]
     )
     |> Enum.uniq()
-  end
-
-  @doc """
-  Returns the list of open cases.
-
-  ## Examples
-
-  iex> list_open_cases()
-  [%Case{},...]
-
-  """
-  def list_open_cases do
-    Repo.all(from c in Case, where: c.status == :open, order_by: [desc: c.created_at])
   end
 
   @doc """
