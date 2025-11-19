@@ -168,9 +168,9 @@ defmodule CaseManager.MailTemplates do
 
       lkp = CaseManager.GeoTools.point_to_dms_string(position.pos_geo)
 
-      speed = position.speed || "Unknown"
+      speed = if position.speed, do: position.speed <> " kt", else: "Engine not running"
 
-      course = position.course || "Unknown"
+      course = if position.course, do: position.course <> " °", else: "Unknown"
 
       timestamp = position.timestamp
 
