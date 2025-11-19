@@ -590,9 +590,26 @@ defmodule CaseManager.Cases do
     Ecto.Enum.values(CaseManager.Cases.Case, :status) |> Enum.filter(&(&1 != :queued))
   end
 
-  # credo:disable-for-lines:90 Credo.Check.Refactor.CyclomaticComplexity
-  def fill_template_with_case(_case) do
-    ""
+  @doc """
+  Gets the last known position (LKP) of a case.
+  This is assumed to be the first position in the list of positions associated with the case.
+  The positions are sorted by timestamp when fetched in `get_case!/2`.
+
+  Returns a `Position` struct or `nil` if the case has no positions.
+
+  ## Examples
+
+      iex> get_lkp_of_case(case_with_positions)
+      %CaseManager.Positions.Position{}
+
+      iex> get_lkp_of_case(case_without_positions)
+      nil
+  """
+  def get_lkp_of_case(%Case{} = case) do
+    Repo.preload(case, :positions)
+    |> Map.get(:positions, [])
+    |> Enum.sort_by(& &1.timestamp)
+    |> List.last()
   end
 
   @doc """

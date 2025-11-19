@@ -1,0 +1,46 @@
+<.header>
+  Listing Zones (FIR, SAR, etc)
+  <:subtitle>
+    These Zones are currently only used for email templates. Changes will not be reflected in the Live Map automatically.
+  </:subtitle>
+  <:actions>
+    <.link patch={~p"/zones/new"}>
+      <.button>New Zone</.button>
+    </.link>
+  </:actions>
+</.header>
+
+<.table
+  id="zones"
+  rows={@streams.zones}
+  row_click={fn {_id, zone} -> JS.navigate(~p"/zones/#{zone}") end}
+>
+  <:col :let={{_id, zone}} label="Name">{zone.name}</:col>
+  <:col :let={{_id, zone}} label="Active">{zone.active}</:col>
+  <:col :let={{_id, zone}} label="Primary contacts">{zone.primary_contacts}</:col>
+  <:action :let={{_id, zone}}>
+    <div class="sr-only">
+      <.link navigate={~p"/zones/#{zone}"}>Show</.link>
+    </div>
+    <.link patch={~p"/zones/#{zone}/edit"}>Edit</.link>
+  </:action>
+  <:action :let={{id, zone}}>
+    <.link
+      phx-click={JS.push("delete", value: %{id: zone.id}) |> hide("##{id}")}
+      data-confirm="Are you sure?"
+    >
+      Delete
+    </.link>
+  </:action>
+</.table>
+
+<.modal :if={@live_action in [:new, :edit]} id="zone-modal" show on_cancel={JS.patch(~p"/zones")}>
+  <.live_component
+    module={CaseManagerWeb.ZoneLive.FormComponent}
+    id={@zone.id || :new}
+    title={@page_title}
+    action={@live_action}
+    zone={@zone}
+    patch={~p"/zones"}
+  />
+</.modal>

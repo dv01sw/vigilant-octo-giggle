@@ -1,0 +1,30 @@
+<.header>
+  Zone {@zone.id}
+  <:subtitle>This is a zone record from your database.</:subtitle>
+  <:actions>
+    <.link patch={~p"/zones/#{@zone}/show/edit"} phx-click={JS.push_focus()}>
+      <.button>Edit zone</.button>
+    </.link>
+  </:actions>
+</.header>
+
+<.list>
+  <:item title="Name">{@zone.name}</:item>
+  <:item title="Primary contacts">{@zone.primary_contacts}</:item>
+  <:item title="Secondary contacts">{@zone.secondary_contacts}</:item>
+  <:item title="Polygon">{@zone.wkt_string}</:item>
+  <:item title="Active">{@zone.active}</:item>
+</.list>
+
+<.back navigate={~p"/zones"}>Back to zones</.back>
+
+<.modal :if={@live_action == :edit} id="zone-modal" show on_cancel={JS.patch(~p"/zones/#{@zone}")}>
+  <.live_component
+    module={CaseManagerWeb.ZoneLive.FormComponent}
+    id={@zone.id}
+    title={@page_title}
+    action={@live_action}
+    zone={@zone}
+    patch={~p"/zones/#{@zone}"}
+  />
+</.modal>

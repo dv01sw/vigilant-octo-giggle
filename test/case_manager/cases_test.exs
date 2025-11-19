@@ -748,4 +748,35 @@ defmodule CaseManager.CasesTest do
     #   assert Cases.get_next_case(case3, :documentation, 2024, 3) == nil
     # end
   end
+
+  describe "get_lkp_of_case/1" do
+    test "returns nil for a case with no positions" do
+      case_without_positions = case_fixture()
+      assert Cases.get_lkp_of_case(case_without_positions) == nil
+    end
+
+    test "returns the position for a case with one position" do
+      case_with_one_position = case_fixture()
+      position = position_fixture(%{case_id: case_with_one_position.id})
+      assert Cases.get_lkp_of_case(case_with_one_position).id == position.id
+    end
+
+    test "returns the latest position for a case with multiple positions" do
+      case_with_positions = case_fixture()
+
+      _position1 =
+        position_fixture(%{
+          case_id: case_with_positions.id,
+          timestamp: ~N[2023-01-01 10:00:00]
+        })
+
+      position2 =
+        position_fixture(%{
+          case_id: case_with_positions.id,
+          timestamp: ~N[2023-01-01 12:00:00]
+        })
+
+      assert Cases.get_lkp_of_case(case_with_positions).id == position2.id
+    end
+  end
 end

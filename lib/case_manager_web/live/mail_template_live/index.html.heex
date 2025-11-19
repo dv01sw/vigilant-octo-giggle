@@ -1,0 +1,47 @@
+<.header>
+  Listing Mail templates
+  <:actions>
+    <.link patch={~p"/mail_templates/new"}>
+      <.button>New Mail template</.button>
+    </.link>
+  </:actions>
+</.header>
+
+<.table
+  id="mail_templates"
+  rows={@streams.mail_templates}
+  row_click={fn {_id, mail_template} -> JS.navigate(~p"/mail_templates/#{mail_template}") end}
+>
+  <:col :let={{_id, mail_template}} label="Name">{mail_template.name}</:col>
+  <:col :let={{_id, mail_template}} label="Subject">{mail_template.subject}</:col>
+  <:action :let={{_id, mail_template}}>
+    <div class="sr-only">
+      <.link navigate={~p"/mail_templates/#{mail_template}"}>Show</.link>
+    </div>
+    <.link patch={~p"/mail_templates/#{mail_template}/edit"}>Edit</.link>
+  </:action>
+  <:action :let={{id, mail_template}}>
+    <.link
+      phx-click={JS.push("delete", value: %{id: mail_template.id}) |> hide("##{id}")}
+      data-confirm="Are you sure?"
+    >
+      Delete
+    </.link>
+  </:action>
+</.table>
+
+<.modal
+  :if={@live_action in [:new, :edit]}
+  id="mail_template-modal"
+  show
+  on_cancel={JS.patch(~p"/mail_templates")}
+>
+  <.live_component
+    module={CaseManagerWeb.MailTemplateLive.FormComponent}
+    id={@mail_template.id || :new}
+    title={@page_title}
+    action={@live_action}
+    mail_template={@mail_template}
+    patch={~p"/mail_templates"}
+  />
+</.modal>

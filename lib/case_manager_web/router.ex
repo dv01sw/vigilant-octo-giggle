@@ -102,6 +102,20 @@ defmodule CaseManagerWeb.Router do
       live "/places/:id", PlaceLive.Show, :show
       live "/places/:id/show/edit", PlaceLive.Show, :edit
 
+      live "/mail_templates", MailTemplateLive.Index, :index
+      live "/mail_templates/new", MailTemplateLive.Index, :new
+      live "/mail_templates/:id/edit", MailTemplateLive.Index, :edit
+
+      live "/mail_templates/:id", MailTemplateLive.Show, :show
+      live "/mail_templates/:id/show/edit", MailTemplateLive.Show, :edit
+
+      live "/zones", ZoneLive.Index, :index
+      live "/zones/new", ZoneLive.Index, :new
+      live "/zones/:id/edit", ZoneLive.Index, :edit
+
+      live "/zones/:id", ZoneLive.Show, :show
+      live "/zones/:id/show/edit", ZoneLive.Show, :edit
+
       live "/users/settings", UserLive.Settings, :show
       live "/users/settings/confirm_email/:token", UserLive.Settings, :confirm_email
     end

@@ -20,10 +20,16 @@ defmodule CaseManagerWeb.CaseLive.Show do
     events = case.events |> Enum.sort_by(& &1.received_at, DateTime)
     positions = case.positions |> Enum.sort_by(& &1.timestamp, DateTime)
 
+    active_templates = CaseManager.MailTemplates.get_active_templates()
+
+    mailto_links =
+      Enum.map(active_templates, &CaseManager.MailTemplates.get_mailto_link(case, &1))
+
     {:noreply,
      socket
      |> assign(:page_title, page_title(socket.assigns.live_action))
      |> assign(:case, case)
+     |> assign(:mailto_links, mailto_links)
      |> stream(:assoc_events, events)
      |> stream(:assoc_positions, positions)}
   end
@@ -85,12 +91,6 @@ defmodule CaseManagerWeb.CaseLive.Show do
   end
 
   defp page_title(:show), do: "Show Case"
-
-  # Get a mailto link with the body using fill_template_with_case()
-  defp get_mailto_link(case) do
-    "mailto: ?subject=#{URI.encode("Distress Case #{case.name} in SRR")}
-    &body=#{URI.encode(Cases.fill_template_with_case(case))}"
-  end
 
   # Add handler for keyboard shortcuts
   @impl true

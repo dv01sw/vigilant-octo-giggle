@@ -12,7 +12,8 @@
             >
               <.button>Edit case</.button>
             </.link>
-            <a class="mx-1" href={get_mailto_link(@case)}>
+
+            <a :for={link <- @mailto_links} class="mx-1" href={link}>
               <.button>Create email</.button>
             </a>
           </:actions>
