@@ -17,7 +17,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         phx-change="validate"
         phx-submit="save"
       >
-        <.input field={@form[:type]} type="hidden" value="manual" />
+        <.input field={@form[:type]} type="hidden" value="log_entry" />
         <.input field={@form[:title]} type="hidden" value={@case.name} />
         <.input field={@form[:from]} type="hidden" value={@current_user.name} />
         <.input field={@form[:cases]} type="hidden" value={@case.id} />

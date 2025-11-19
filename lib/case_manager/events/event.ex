@@ -15,7 +15,7 @@ defmodule CaseManager.Events.Event do
     field :from, :string
     field :received_at, :utc_datetime
     field :title, :string
-    field :type, :string, default: "manual"
+    field :type, :string, default: "log_entry"
     field :metadata, :map
     field :deleted_at, :utc_datetime
     field :source_id, :string
