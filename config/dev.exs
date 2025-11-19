@@ -103,11 +103,3 @@ config :phoenix_live_view, :debug_heex_annotations, true
 
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
-
-# Add longer receive timeouts for selfhosted LLMs
-config :instructor,
-  adapter: Instructor.Adapters.Ollama,
-  ollama: [
-    http_options: [receive_timeout: 600_000]
-  ],
-  http_options: [receive_timeout: 600_000]
