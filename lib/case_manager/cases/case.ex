@@ -25,6 +25,7 @@ defmodule CaseManager.Cases.Case do
       :actors_authorities,
       :actors_disembarked,
       :actors_assisted,
+      :tags,
       positions: pos_query
     ]
   end
@@ -234,6 +235,11 @@ defmodule CaseManager.Cases.Case do
 
     many_to_many :actors_assisted, CaseManager.Actors.Actor,
       join_through: "cases_actors_assisted",
+      unique: true,
+      on_replace: :delete
+
+    many_to_many :tags, CaseManager.Tags.Tag,
+      join_through: "cases_tags",
       unique: true,
       on_replace: :delete
 

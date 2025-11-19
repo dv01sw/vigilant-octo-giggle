@@ -118,6 +118,13 @@ defmodule CaseManagerWeb.Router do
 
       live "/users/settings", UserLive.Settings, :show
       live "/users/settings/confirm_email/:token", UserLive.Settings, :confirm_email
+
+      live "/tags", TagLive.Index, :index
+      live "/tags/new", TagLive.Index, :new
+      live "/tags/:id/edit", TagLive.Index, :edit
+
+      live "/tags/:id", TagLive.Show, :show
+      live "/tags/:id/show/edit", TagLive.Show, :edit
     end
   end
 

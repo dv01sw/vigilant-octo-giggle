@@ -378,7 +378,8 @@ defmodule CaseManagerWeb.CoreComponents do
 
   attr :type, :string,
     default: "text",
-    values: ~w(checkbox color date datetime-local email file hidden month number password
+    values:
+      ~w(checkbox color color_palette date datetime-local email file hidden month number password
                range radio search select tel text textarea time url week radiogroup)
 
   attr :field, Phoenix.HTML.FormField,
@@ -492,6 +493,50 @@ defmodule CaseManagerWeb.CoreComponents do
           checked={@value == value}
         />
       </div>
+    </div>
+    """
+  end
+
+  def input(%{type: "color_palette"} = assigns) do
+    colors = [
+      "red",
+      "orange",
+      "yellow",
+      "green",
+      "emerald",
+      "blue",
+      "purple",
+      "black",
+      "gray",
+      "white"
+    ]
+
+    ~H"""
+    <div class={["flex items-center gap-4 break-inside-avoid", @wrapper_class]} {@rest}>
+      <.label :if={@label} for={@id} class={@label_class}>{@label}</.label>
+      <div class="flex flex-wrap gap-2">
+        <div :for={color <- colors} class="relative">
+          <input
+            type="radio"
+            name={@name}
+            id={"#{@id}_#{color}"}
+            value={color}
+            checked={@value == color}
+            class="sr-only peer"
+          />
+          <label
+            for={"#{@id}_#{color}"}
+            class={[
+              "w-8 h-8 rounded-md cursor-pointer border-2 border-transparent block",
+              color_class(color),
+              "peer-checked:ring-2 peer-checked:ring-offset-2 dark:peer-checked:ring-offset-zinc-800 peer-checked:ring-blue-500"
+            ]}
+            aria-label={color}
+          >
+          </label>
+        </div>
+      </div>
+      <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
   end
@@ -679,7 +724,7 @@ defmodule CaseManagerWeb.CoreComponents do
 
   def header(assigns) do
     ~H"""
-    <header class={[@actions != [] && "flex items-center justify-between gap-6", @class]}>
+    <header class={[@actions != [] && "flex items-center justify-between gap-6", "mb-4", @class]}>
       <div>
         <.h1>
           {render_slot(@inner_block)}
@@ -1331,4 +1376,16 @@ defmodule CaseManagerWeb.CoreComponents do
     <% end %>
     """
   end
+
+  defp color_class("white"), do: "bg-white-200 border-gray-300"
+  defp color_class("black"), do: "bg-black"
+  defp color_class("red"), do: "bg-red-600"
+  defp color_class("orange"), do: "bg-orange-500"
+  defp color_class("yellow"), do: "bg-yellow-600"
+  defp color_class("green"), do: "bg-green-600"
+  defp color_class("emerald"), do: "bg-emerald-600"
+  defp color_class("blue"), do: "bg-blue-600"
+  defp color_class("purple"), do: "bg-purple-600"
+  defp color_class("brown"), do: "bg-chestnut-500"
+  defp color_class("gray"), do: "bg-gray-600"
 end
