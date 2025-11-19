@@ -147,8 +147,16 @@ defmodule CaseManager.MailTemplates do
       nil
 
   """
-  # credo:disable-for-lines:90 Credo.Check.Refactor.CyclomaticComplexity
   def get_mailto_link(%Case{} = case, %MailTemplate{} = template) do
+    try do
+      unsafe_get_mailto_link(case, template)
+    rescue
+      _ -> "mailto: ?subject=ERROR&body=CHECK%20TEMPLATE!"
+    end
+  end
+
+  # credo:disable-for-lines:90 Credo.Check.Refactor.CyclomaticComplexity
+  defp unsafe_get_mailto_link(%Case{} = case, %MailTemplate{} = template) do
     with %Position{} = position <- Cases.get_lkp_of_case(case),
          matching_zones <- Zones.get_zones_containing_point(position.pos_geo),
          to <- Zones.get_addresses_for_zones(matching_zones, :to),
