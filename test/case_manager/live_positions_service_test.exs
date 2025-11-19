@@ -3,7 +3,7 @@ defmodule CaseManager.LivePositionsServiceTest do
 
   alias CaseManager.Repo
   alias CaseManager.LivePositionsRepo
-  alias CaseManager.LivePositions.{ADSBPosition, AISPosition, AISShip, ADSBAsset}
+  alias CaseManager.LivePositions.{ADSBPosition, AISPosition, AISShip}
   alias CaseManager.LivePositionsService
   import CaseManager.LivePositionsFixtures
   import CaseManager.ActorsFixtures
@@ -61,14 +61,17 @@ defmodule CaseManager.LivePositionsServiceTest do
 
     # Create test aircraft using fixtures
     aircraft1 =
-      adsb_asset_fixture(%{
+      actor_fixture(%{
         icao: "ABCDEF",
-        source_id: 1
+        name: "ABCDEF",
+        asset_of_interest: true
       })
 
     aircraft2 =
-      adsb_asset_fixture(%{
-        icao: "GHIJKL"
+      actor_fixture(%{
+        asset_of_interest: true,
+        name: "A0A0A0",
+        icao: "A0A0A0"
       })
 
     on_exit(fn ->
@@ -87,7 +90,6 @@ defmodule CaseManager.LivePositionsServiceTest do
     LivePositionsRepo.delete_all(ADSBPosition)
     LivePositionsRepo.delete_all(AISPosition)
     LivePositionsRepo.delete_all(AISShip)
-    LivePositionsRepo.delete_all(ADSBAsset)
   end
 
   defp restart_service() do

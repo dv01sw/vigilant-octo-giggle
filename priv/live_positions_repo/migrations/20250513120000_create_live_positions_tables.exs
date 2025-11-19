@@ -4,16 +4,6 @@ defmodule CaseManager.Repo.Migrations.CreateLivePositionsTables do
   def change do
     execute "CREATE EXTENSION IF NOT EXISTS postgis"
 
-    create_if_not_exists table(:adsb_assets) do
-      add :icao_code, :string
-      add :registration, :string
-      add :name, :string
-      add :first_seen, :date
-      add :last_seen, :date
-      add :actor, :string
-      add :notes, :string
-    end
-
     create_if_not_exists table(:adsb_positions, primary_key: false) do
       add :icao, :string, primary_key: true
       add :timestamp, :utc_datetime, primary_key: true

@@ -11,11 +11,7 @@ defmodule CaseManager.LivePositions.ADSBPosition do
     field :registration, :string
     field :course, :integer
     field :pos_geo, Geo.PostGIS.Geometry
-
-    belongs_to :asset, CaseManager.LivePositions.ADSBAsset,
-      foreign_key: :icao,
-      references: :icao_code,
-      type: :string
+    field :icao, :string
   end
 
   @doc false

@@ -25,26 +25,6 @@ defmodule CaseManager.LivePositionsFixtures do
   end
 
   @doc """
-  Generate a adsb_asset.
-  """
-  def adsb_asset_fixture(attrs \\ %{}) do
-    {:ok, adsb_asset} =
-      attrs
-      |> Enum.into(%{
-        actor: "some actor",
-        first_seen: ~D[2025-05-08],
-        icao_code: "ICAO#{System.unique_integer([:positive])}",
-        last_seen: ~D[2025-05-08],
-        name: "some name",
-        notes: "some notes",
-        registration: "some registration"
-      })
-      |> CaseManager.LivePositions.create_adsb_asset()
-
-    adsb_asset
-  end
-
-  @doc """
   Generate a ais_ship.
   """
   def ais_ship_fixture(attrs \\ %{}) do
