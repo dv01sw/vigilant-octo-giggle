@@ -22,7 +22,7 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
         <.input field={@form[:name]} type="text" label="Name" required />
         <.input field={@form[:email]} type="email" label="Email" required />
         <.input field={@form[:color]} type="color" label="Color" />
-        <.input field={@form[:password]} type="password" label="Password" />
+        <.input field={@form[:password]} type="password" label="New Password" />
 
         <.input
           field={@form[:role]}
