@@ -133,5 +133,206 @@ defmodule CaseManager.MailTemplatesTest do
       assert link =~ "to=test@example.com"
       assert link =~ "cc=a@example.com,b@example.com"
     end
+
+    test "get_mailto_link/2 generates a mailto link with all metadata" do
+      # Setup zones
+      wkt = "POLYGON((0 0, 0 10, 10 10, 10 0, 0 0))"
+      dc = "DC0010-2025 / AP0123-2025"
+
+      zone_fixture(%{
+        wkt_string: wkt,
+        primary_contacts: "test@example.com",
+        secondary_contacts: "a@example.com\n b@example.com",
+        type: :srr,
+        name: "TEST SRR",
+        active: true
+      })
+
+      zone_fixture(%{
+        wkt_string: wkt,
+        type: :fir,
+        name: "TEST FIR",
+        active: true
+      })
+
+      # Setup case and position
+      case_struct =
+        case_fixture(%{
+          name: dc,
+          boat_colors: ["red", "white"],
+          boat_type: :sailing,
+          pob_total: 4,
+          boat_number_of_engines_running: 1
+        })
+
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      pos_attrs = %{
+        case_id: case_struct.id,
+        pos_geo: %Geo.Point{coordinates: {5, 5}, srid: 4326},
+        timestamp: now,
+        speed: 10.0,
+        course: 180.0
+      }
+
+      {:ok, _position} = Positions.create_position(pos_attrs)
+      case_struct = Cases.get_case!(case_struct.id)
+
+      # Setup template
+      template =
+        mail_template_fixture(%{
+          subject: "Case {DC_ID}/{AP_ID}",
+          body:
+            "LKP: {LKP}\nSOG: {SOG} ({ENGINE_STATUS})\nCOG: {COG}\nPOB: {POB}\nType: {BOAT_TYPE}\nColors: {COLORS}\nZones: {ZONES}\nTimestamp: {TIMESTAMP}"
+        })
+
+      link = MailTemplates.get_mailto_link(case_struct, template)
+
+      [_, query] = String.split(link, "?", parts: 2)
+      params = URI.query_decoder(query) |> Enum.into(%{})
+
+      assert params["to"] == "test@example.com"
+      assert params["cc"] == "a@example.com,b@example.com"
+      assert params["subject"] == "Case DC0010-2025 / AP0123-2025"
+
+      body = params["body"]
+      assert body =~ "LKP: 05° 00' 00\" N, 05° 00' 00\" E"
+      assert body =~ "SOG: 10.0 kt"
+      assert body =~ "COG: 180.0 °"
+      assert body =~ "POB: 4"
+      assert body =~ "Type: SAILING"
+      assert body =~ "Colors: red, white"
+      assert body =~ "Zones: TEST SRR (TEST FIR)"
+      assert body =~ "Timestamp: #{now}"
+      refute body =~ "Engine: Engine not running"
+    end
+
+    defp setup_for_mailto_test(pos_attrs_override) do
+      # Setup zone
+      wkt = "POLYGON((0 0, 0 10, 10 10, 10 0, 0 0))"
+      dc = "DC0010-2025"
+
+      zone_fixture(%{
+        wkt_string: wkt,
+        primary_contacts: "test@example.com",
+        type: :srr,
+        name: "TEST SRR",
+        active: true
+      })
+
+      # Setup case
+      case_struct = case_fixture(%{name: dc})
+
+      pos_attrs =
+        %{
+          case_id: case_struct.id,
+          pos_geo: %Geo.Point{coordinates: {5, 5}, srid: 4326},
+          timestamp: DateTime.utc_now()
+        }
+        |> Map.merge(pos_attrs_override)
+
+      {:ok, _position} = Positions.create_position(pos_attrs)
+      reloaded_case = Cases.get_case!(case_struct.id)
+
+      template =
+        mail_template_fixture(%{
+          subject: "Case {DC_ID}",
+          body: "SOG: {SOG}\nCOG: {COG}"
+        })
+
+      %{case_struct: reloaded_case, template: template}
+    end
+
+    test "get_mailto_link/2 with nil speed" do
+      %{case_struct: case_struct, template: template} =
+        setup_for_mailto_test(%{speed: nil, course: 180})
+
+      link = MailTemplates.get_mailto_link(case_struct, template)
+      [_, query] = String.split(link, "?", parts: 2)
+      params = URI.query_decoder(query) |> Enum.into(%{})
+      body = params["body"]
+
+      assert body =~ "SOG: Unknown"
+      assert body =~ "COG: 180 °"
+    end
+
+    test "get_mailto_link/2 with 0 speed" do
+      %{case_struct: case_struct, template: template} =
+        setup_for_mailto_test(%{speed: 0, course: 180})
+
+      link = MailTemplates.get_mailto_link(case_struct, template)
+      [_, query] = String.split(link, "?", parts: 2)
+      params = URI.query_decoder(query) |> Enum.into(%{})
+      body = params["body"]
+
+      assert body =~ "SOG: 0 kt"
+      assert body =~ "COG: 180 °"
+    end
+
+    test "get_mailto_link/2 with nil course" do
+      %{case_struct: case_struct, template: template} =
+        setup_for_mailto_test(%{speed: 10, course: nil})
+
+      link = MailTemplates.get_mailto_link(case_struct, template)
+      [_, query] = String.split(link, "?", parts: 2)
+      params = URI.query_decoder(query) |> Enum.into(%{})
+      body = params["body"]
+
+      assert body =~ "SOG: 10 kt"
+      assert body =~ "COG: "
+    end
+
+    test "get_mailto_link/2 with 0 course" do
+      %{case_struct: case_struct, template: template} =
+        setup_for_mailto_test(%{speed: 10, course: 0})
+
+      link = MailTemplates.get_mailto_link(case_struct, template)
+      [_, query] = String.split(link, "?", parts: 2)
+      params = URI.query_decoder(query) |> Enum.into(%{})
+      body = params["body"]
+
+      assert body =~ "SOG: 10 kt"
+      assert body =~ "COG: 0 °"
+    end
+
+    test "get_mailto_link/2 with 0 boat_number_of_engines_running" do
+      %{case_struct: case_struct, template: template} =
+        setup_for_mailto_test(%{speed: 0.5, course: 180})
+
+      # Update case to have 0 engines running
+      {:ok, updated_case} = Cases.update_case(case_struct, %{boat_number_of_engines_running: 0})
+
+      # Update template to include engine status
+      template = %{template | body: "SOG: {SOG} ({ENGINE_STATUS})\nCOG: {COG}"}
+
+      link = MailTemplates.get_mailto_link(updated_case, template)
+      [_, query] = String.split(link, "?", parts: 2)
+      params = URI.query_decoder(query) |> Enum.into(%{})
+      body = params["body"]
+
+      assert body =~ "SOG: 0.5 kt"
+      assert body =~ "COG: 180 °"
+      assert body =~ "Engine not running"
+    end
+
+    test "get_mailto_link/2 with 0 speed and engines running" do
+      %{case_struct: case_struct, template: template} =
+        setup_for_mailto_test(%{speed: 0.0, course: 180.0})
+
+      # Ensure engines are running
+      {:ok, updated_case} = Cases.update_case(case_struct, %{boat_number_of_engines_running: 1})
+
+      # Update template to include engine status
+      template = %{template | body: "SOG: {SOG} ({ENGINE_STATUS})\nCOG: {COG}"}
+
+      link = MailTemplates.get_mailto_link(updated_case, template)
+      [_, query] = String.split(link, "?", parts: 2)
+      params = URI.query_decoder(query) |> Enum.into(%{})
+      body = params["body"]
+
+      assert body =~ "SOG: 0.0 kt"
+      assert body =~ "COG: 180.0 °"
+      refute body =~ "Engine: Engine not running"
+    end
   end
 end

@@ -168,11 +168,15 @@ defmodule CaseManager.MailTemplates do
 
       lkp = CaseManager.GeoTools.point_to_dms_string(position.pos_geo)
 
-      speed =
-        if position.speed, do: to_string(position.speed) <> " kt", else: "Engine not running"
+      speed = if position.speed, do: to_string(position.speed) <> " kt", else: "Unknown"
 
-      course =
-        if position.course, do: to_string(position.course) <> " °", else: "Unknown"
+      course = if position.course, do: to_string(position.course) <> " °", else: "Unknown"
+
+      # Engine status
+      engine_status =
+        if case.boat_number_of_engines_running == 0,
+          do: "Engine not running",
+          else: ""
 
       timestamp = position.timestamp
 
@@ -197,6 +201,7 @@ defmodule CaseManager.MailTemplates do
         "TIMESTAMP" => timestamp,
         "COG" => course,
         "SOG" => speed,
+        "ENGINE_STATUS" => engine_status,
         "BOAT_TYPE" => boat_type,
         "POB" => case.pob_total,
         "ZONES" => srr_string <> " " <> fir_string
