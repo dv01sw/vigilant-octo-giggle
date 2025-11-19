@@ -11,6 +11,15 @@ defmodule CaseManagerWeb.CaseLive.Index do
   @impl true
   def resource_module, do: Case
 
+  # TODO: We are reusing the results from Permit, but currently
+  # not as a stream yet, because we need to transform the list of cases to
+  # insert the date seperators. Coming up with a way to insert the date seperators INTO a stream would reduce memory consumption (maybe not a prio)
+  @impl true
+  def base_query(res_context) do
+    params = convert_date_filters(res_context.params)
+    CaseManager.Cases.get_cases_list_query(params)
+  end
+
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Cases.subscribe()
@@ -42,13 +51,19 @@ defmodule CaseManagerWeb.CaseLive.Index do
   defp apply_action(socket, :index, params) do
     params = convert_date_filters(params)
 
-    case Cases.list_cases(params) do
-      {:ok, {cases, meta}} ->
+    flop = Flop.validate(params)
+    query = CaseManager.Cases.get_cases_list_base_query()
+    results = socket.assigns.loaded_resources
+
+    case flop do
+      {:ok, flop_struct} ->
         grouped_cases =
-          cases
+          results
           |> Enum.group_by(&get_key_from_date(&1.occurred_at))
           |> Enum.map(fn {date, case_list} -> %{id: date, case_list: case_list} end)
           |> Enum.sort_by(fn %{id: date} -> date_to_compare_value(date) end, {:desc, Date})
+
+        meta = Flop.meta(query, flop_struct)
 
         socket
         |> assign(:meta, meta)

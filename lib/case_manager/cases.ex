@@ -42,8 +42,21 @@ defmodule CaseManager.Cases do
   end
 
   def list_cases(params) do
-    base_query = from c in Case, where: c.status != :queued
+    base_query = get_cases_list_base_query()
     Flop.validate_and_run(base_query, params, for: Case)
+  end
+
+  def get_cases_list_base_query() do
+    from c in Case, where: c.status != :queued, order_by: [{:desc, :occurred_at}]
+  end
+
+  def get_cases_list_query(params) do
+    base_query = from c in Case, where: c.status != :queued, order_by: [{:desc, :occurred_at}]
+
+    case Flop.validate(params) do
+      {:ok, flop} -> Flop.query(base_query, flop)
+      {:error, error} -> {:error, error}
+    end
   end
 
   @doc """
