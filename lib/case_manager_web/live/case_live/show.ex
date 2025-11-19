@@ -23,7 +23,10 @@ defmodule CaseManagerWeb.CaseLive.Show do
     active_templates = CaseManager.MailTemplates.get_active_templates()
 
     mailto_links =
-      Enum.map(active_templates, &CaseManager.MailTemplates.get_mailto_link(case, &1))
+      Enum.map(
+        active_templates,
+        &{&1.name, CaseManager.MailTemplates.get_mailto_link(case, &1)}
+      )
 
     {:noreply,
      socket

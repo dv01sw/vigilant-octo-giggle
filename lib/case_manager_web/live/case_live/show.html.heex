@@ -12,10 +12,7 @@
             >
               <.button>Edit case</.button>
             </.link>
-
-            <a :for={link <- @mailto_links} class="mx-1" href={link}>
-              <.button>Create email</.button>
-            </a>
+            <.split_button actions={@mailto_links} id="mail_button" title="Prefill email" />
           </:actions>
         </.header>
         <div class="pb-8 pr-4 [&_a]:text-indigo-600">

@@ -252,6 +252,93 @@ defmodule CaseManagerWeb.CoreComponents do
   end
 
   @doc """
+  Renders a split button with a primary action and dropdown for secondary actions.
+
+  ## Examples
+
+      <.split_button id="save-button" actions={[
+        {"Save", "#save"},
+        {"Save as draft", "#save_draft"},
+        {"Save and new", "#save_new"}
+      ]} />
+
+      <.split_button id="email-button" actions={@mailto_links} title="Create email" />
+  """
+  attr :id, :string, required: true, doc: "Unique ID for the button group"
+  attr :actions, :list, required: true, doc: "List of {name, link} tuples"
+  attr :title, :string, default: nil, doc: "Override the main button title"
+  attr :class, :string, default: nil
+  attr :primary_class, :string, default: nil
+  attr :dropdown_class, :string, default: nil
+  attr :rest, :global, include: ~w(disabled form name value)
+
+  slot :inner_block
+
+  def split_button(assigns) do
+    assigns =
+      assign(assigns, :main_title, assigns.title || assigns.actions |> List.first() |> elem(0))
+
+    assigns = assign(assigns, :multiple?, length(assigns.actions) > 1)
+    assigns = assign(assigns, :secondary, Enum.slice(assigns.actions, 1, 1000))
+
+    ~H"""
+    <%= if @multiple? do %>
+      <div
+        id={@id}
+        class={["inline-flex relative", @class]}
+        phx-click-away={JS.hide(to: "##{@id}-menu", transition: "fade-out")}
+      >
+        <!-- Primary button -->
+        <button
+          type="button"
+          class={[
+            "rounded-l-lg bg-zinc-900 dark:bg-zinc-600 hover:bg-zinc-700 py-2 px-3",
+            "text-sm font-semibold leading-5 text-white active:text-white/80",
+            @primary_class
+          ]}
+          {@rest}
+        >
+          {@main_title}
+        </button>
+        
+    <!-- Dropdown toggle -->
+        <button
+          type="button"
+          class={[
+            "rounded-r-lg bg-zinc-900 dark:bg-zinc-600 hover:bg-zinc-700 px-2",
+            "text-sm font-semibold leading-5 text-white active:text-white/80 border-l border-zinc-700",
+            @dropdown_class
+          ]}
+          phx-click={JS.toggle(to: "##{@id}-menu", in: "fade-in", out: "fade-out")}
+          phx-mouseenter={JS.show(to: "##{@id}-menu", transition: "fade-in")}
+        >
+          <.icon name="hero-chevron-down-solid" class="h-4 mt-1 w-3" />
+        </button>
+        
+    <!-- Dropdown menu -->
+        <div
+          id={"#{@id}-menu"}
+          class="hidden absolute left-0 top-full mt-1 w-full rounded-lg bg-zinc-900 dark:bg-zinc-700 shadow-lg z-50"
+        >
+          <ul class="py-1 text-sm text-white">
+            <%= for {name, link} <- @secondary do %>
+              <li>
+                <a href={link} class="text-sm block px-4 py-2 hover:bg-zinc-700 rounded-lg">
+                  {name}
+                </a>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    <% else %>
+      <!-- Single action → use normal button -->
+      <.button class={@class} {@rest}>{@main_title}</.button>
+    <% end %>
+    """
+  end
+
+  @doc """
   Renders an input with label and error messages.
 
   A `Phoenix.HTML.FormField` may be passed as argument,
