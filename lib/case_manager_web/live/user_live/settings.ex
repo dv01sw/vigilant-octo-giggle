@@ -32,7 +32,8 @@ defmodule CaseManagerWeb.UserLive.Settings do
           phx-submit="update_generic"
           phx-change="validate_generic"
         >
-          <.input field={@email_form[:name]} type="text" label="Name" required />
+          <.input field={@generic_form[:name]} type="text" label="Name" required />
+          <.input field={@generic_form[:color]} type="color" label="Color" />
           <:actions>
             <.button phx-disable-with="Changing...">Save Changes</.button>
           </:actions>

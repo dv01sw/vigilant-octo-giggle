@@ -11,7 +11,7 @@ defmodule CaseManager.Accounts.UserToken do
   @reset_password_validity_in_days 1
   @confirm_validity_in_days 7
   @change_email_validity_in_days 7
-  @session_validity_in_days 60
+  @session_validity_in_days 21
   @api_token_validity_in_days 30
 
   @schema_prefix "private"

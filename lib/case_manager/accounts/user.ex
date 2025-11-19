@@ -11,6 +11,9 @@ defmodule CaseManager.Accounts.User do
     field :current_password, :string, virtual: true, redact: true
     field :confirmed_at, :naive_datetime
 
+    field :last_login_date, :utc_datetime
+    field :color, :string
+
     field :role, Ecto.Enum,
       values: [:readonly, :user, :admin, :ops, :ops_admin, :documentation, :map_only]
 
@@ -56,7 +59,7 @@ defmodule CaseManager.Accounts.User do
   """
   def creation_changeset(user, attrs, opts \\ []) do
     user
-    |> cast(attrs, [:email, :password, :name, :role, :permissions])
+    |> cast(attrs, [:email, :password, :name, :role, :permissions, :color, :last_login_date])
     |> validate_required([:email, :role])
     |> validate_email(opts)
     |> validate_password(opts)
@@ -113,7 +116,7 @@ defmodule CaseManager.Accounts.User do
   """
   def generic_changeset(user, attrs, _opts \\ []) do
     user
-    |> cast(attrs, [:name, :email])
+    |> cast(attrs, [:name, :email, :color])
     |> validate_required([:name, :email])
   end
 
@@ -122,7 +125,7 @@ defmodule CaseManager.Accounts.User do
   """
   def admin_changeset(user, attrs, opts \\ []) do
     user
-    |> cast(attrs, [:name, :role, :email, :password, :role, :permissions])
+    |> cast(attrs, [:name, :role, :email, :password, :role, :permissions, :color])
     |> validate_required([:name, :role, :email])
     |> maybe_validate_password(opts)
   end

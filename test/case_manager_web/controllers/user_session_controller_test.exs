@@ -1,7 +1,9 @@
 defmodule CaseManagerWeb.UserLive.SessionControllerTest do
   use CaseManagerWeb.ConnCase, async: true
 
+  alias CaseManager.Accounts
   import CaseManager.AccountsFixtures
+  alias CaseManager.Repo
 
   setup do
     %{user: user_fixture()}
@@ -9,10 +11,16 @@ defmodule CaseManagerWeb.UserLive.SessionControllerTest do
 
   describe "POST /users/log_in" do
     test "logs the user in", %{conn: conn, user: user} do
+      initial_date = user.last_login_date
+      Process.sleep(1100)
+
       conn =
         post(conn, ~p"/users/log_in", %{
           "user" => %{"email" => user.email, "password" => valid_user_password()}
         })
+
+      updated_user = Accounts.get_user!(user.id)
+      assert DateTime.compare(updated_user.last_login_date, initial_date) == :gt
 
       assert get_session(conn, :user_token)
       # First redirect is to "/"
@@ -102,6 +110,23 @@ defmodule CaseManagerWeb.UserLive.SessionControllerTest do
 
       assert Phoenix.Flash.get(conn.assigns.flash, :error) == "Invalid email or password"
       assert redirected_to(conn) == ~p"/users/log_in"
+    end
+
+    test "refuses to log in user with last login older than 90 days", %{conn: conn} do
+      user = user_fixture()
+      old_date = DateTime.add(DateTime.utc_now(), -91, :day) |> DateTime.truncate(:second)
+      Ecto.Changeset.change(user, last_login_date: old_date) |> Repo.update!()
+
+      conn =
+        post(conn, ~p"/users/log_in", %{
+          "user" => %{"email" => user.email, "password" => valid_user_password()}
+        })
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+               "Your account has been deactivated, contact an admin"
+
+      assert redirected_to(conn) == ~p"/users/log_in"
+      refute get_session(conn, :user_token)
     end
   end
 

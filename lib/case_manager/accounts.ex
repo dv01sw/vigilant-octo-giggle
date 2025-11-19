@@ -60,6 +60,17 @@ defmodule CaseManager.Accounts do
   """
   def get_user!(id), do: Repo.get!(User, id)
 
+  def update_last_login(%User{} = user) do
+    user
+    |> Ecto.Changeset.change(%{last_login_date: DateTime.utc_now() |> DateTime.truncate(:second)})
+    |> Repo.update()
+  end
+
+  def active?(%User{last_login_date: last_login_date}) do
+    ninety_days_ago = DateTime.add(DateTime.utc_now(), -90, :day)
+    DateTime.compare(last_login_date, ninety_days_ago) in [:gt, :eq]
+  end
+
   ## User registration
 
   @doc """

@@ -42,7 +42,7 @@ defmodule CaseManagerWeb.UserLive.AuthTest do
 
       assert %{value: signed_token, max_age: max_age} = conn.resp_cookies[@remember_me_cookie]
       assert signed_token != get_session(conn, :user_token)
-      assert max_age == 5_184_000
+      assert max_age == 1_814_400
     end
   end
 

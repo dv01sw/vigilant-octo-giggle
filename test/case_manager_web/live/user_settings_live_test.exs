@@ -158,6 +158,34 @@ defmodule CaseManagerWeb.UserLive.SettingsTest do
     end
   end
 
+  describe "update generic form" do
+    setup %{conn: conn} do
+      password = valid_user_password()
+      user = user_fixture(%{password: password})
+      %{conn: log_in_user(conn, user), user: user, password: password}
+    end
+
+    test "updates the user name and color", %{conn: conn, user: user} do
+      new_name = "New Name"
+      new_color = "#ff0000"
+
+      {:ok, lv, _html} = live(conn, ~p"/users/settings")
+
+      result =
+        lv
+        |> form("#generic_form", %{
+          "user" => %{"name" => new_name, "color" => new_color}
+        })
+        |> render_submit()
+
+      assert result =~ "New Name"
+
+      updated_user = Accounts.get_user!(user.id)
+      assert updated_user.name == new_name
+      assert updated_user.color == new_color
+    end
+  end
+
   describe "confirm email" do
     setup %{conn: conn} do
       user = user_fixture()

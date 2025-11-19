@@ -22,9 +22,15 @@ defmodule CaseManagerWeb.UserLive.SessionController do
     %{"email" => email, "password" => password} = user_params
 
     if user = Accounts.get_user_by_email_and_password(email, password) do
-      conn
-      |> put_flash(:info, info)
-      |> Auth.log_in_user(user, user_params)
+      if Accounts.active?(user) do
+        conn
+        |> put_flash(:info, info)
+        |> Auth.log_in_user(user, user_params)
+      else
+        conn
+        |> put_flash(:error, "Your account has been deactivated, contact an admin")
+        |> redirect(to: ~p"/users/log_in")
+      end
     else
       # In order to prevent user enumeration attacks, don't disclose whether the email is registered.
       conn

@@ -14,7 +14,8 @@ defmodule CaseManager.AccountsFixtures do
       email: unique_user_email(),
       password: valid_user_password(),
       name: unique_user_name(),
-      role: :readonly
+      role: :readonly,
+      last_login_date: DateTime.add(DateTime.utc_now(), -1, :day) |> DateTime.truncate(:second)
     })
   end
 
