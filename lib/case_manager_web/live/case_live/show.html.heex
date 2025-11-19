@@ -12,7 +12,12 @@
             >
               <.button>Edit case</.button>
             </.link>
-            <.split_button actions={@mailto_links} id="mail_button" title="Prefill email" />
+            <.split_button
+              :if={@mailto_links != []}
+              actions={@mailto_links}
+              id="mail_button"
+              title="Prefill email"
+            />
           </:actions>
         </.header>
         <div class="pb-8 pr-4 [&_a]:text-indigo-600">

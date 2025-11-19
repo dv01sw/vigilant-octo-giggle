@@ -279,6 +279,10 @@ defmodule CaseManagerWeb.CoreComponents do
       assign(assigns, :main_title, assigns.title || assigns.actions |> List.first() |> elem(0))
 
     assigns = assign(assigns, :multiple?, length(assigns.actions) > 1)
+
+    assigns =
+      assign(assigns, :primary_link, assigns.actions |> List.first() |> elem(1))
+
     assigns = assign(assigns, :secondary, Enum.slice(assigns.actions, 1, 1000))
 
     ~H"""
@@ -289,17 +293,19 @@ defmodule CaseManagerWeb.CoreComponents do
         phx-click-away={JS.hide(to: "##{@id}-menu", transition: "fade-out")}
       >
         <!-- Primary button -->
-        <button
-          type="button"
-          class={[
-            "rounded-l-lg bg-zinc-900 dark:bg-zinc-600 hover:bg-zinc-700 py-2 px-3",
-            "text-sm font-semibold leading-5 text-white active:text-white/80",
-            @primary_class
-          ]}
-          {@rest}
-        >
-          {@main_title}
-        </button>
+        <a href={@primary_link}>
+          <button
+            type="button"
+            class={[
+              "rounded-l-lg bg-zinc-900 dark:bg-zinc-600 hover:bg-zinc-700 py-2 px-3",
+              "text-sm font-semibold leading-5 text-white active:text-white/80",
+              @primary_class
+            ]}
+            {@rest}
+          >
+            {@main_title}
+          </button>
+        </a>
         
     <!-- Dropdown toggle -->
         <button
@@ -333,7 +339,9 @@ defmodule CaseManagerWeb.CoreComponents do
       </div>
     <% else %>
       <!-- Single action → use normal button -->
-      <.button class={@class} {@rest}>{@main_title}</.button>
+      <a href={@primary_link}>
+        <.button class={@class} {@rest}>{@main_title}</.button>
+      </a>
     <% end %>
     """
   end

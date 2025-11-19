@@ -203,7 +203,7 @@ defmodule CaseManager.MailTemplates do
       subject = template.subject |> format(context) |> URI.encode()
       body = template.body |> format(context) |> URI.encode()
 
-      "mailto: ?subject=#{subject}&body=#{body}&to=#{to}&cc=#{cc}"
+      "mailto: ?subject=#{subject}&body=#{body}&to=#{Enum.join(to, ",")}&cc=#{Enum.join(cc, ",")}"
     else
       nil -> nil
     end

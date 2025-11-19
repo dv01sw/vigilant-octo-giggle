@@ -102,6 +102,7 @@ defmodule CaseManager.MailTemplatesTest do
       zone_fixture(%{
         wkt_string: wkt,
         primary_contacts: "test@example.com",
+        secondary_contacts: "a@example.com\n b@example.com",
         type: :srr,
         name: "TEST SRR",
         active: true
@@ -130,6 +131,7 @@ defmodule CaseManager.MailTemplatesTest do
       assert link =~ "subject=Case%20DC0010-2025"
       assert link =~ "body=LKP:%2005%C2%B0%2000'%2000%22%20N,%2005%C2%B0%2000'%2000%22%20E"
       assert link =~ "to=test@example.com"
+      assert link =~ "cc=a@example.com,b@example.com"
     end
   end
 end
