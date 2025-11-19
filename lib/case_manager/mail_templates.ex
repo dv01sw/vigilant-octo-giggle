@@ -174,7 +174,7 @@ defmodule CaseManager.MailTemplates do
           nil
         end
 
-      lkp = CaseManager.GeoTools.point_to_dms_string(position.pos_geo)
+      lkp = CaseManager.GeoTools.point_to_dms_string(position.pos_geo, seconds: false)
 
       speed = if position.speed, do: to_string(position.speed) <> " kt", else: "Unknown"
 

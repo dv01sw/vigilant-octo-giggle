@@ -129,7 +129,7 @@ defmodule CaseManager.MailTemplatesTest do
       link = MailTemplates.get_mailto_link(case_struct, template)
       assert link =~ "mailto:"
       assert link =~ "subject=Case%20DC0010-2025"
-      assert link =~ "body=LKP:%2005%C2%B0%2000'%2000%22%20N,%2005%C2%B0%2000'%2000%22%20E"
+      assert link =~ "body=LKP:%2005%C2%B0%2000'%20N,%2005%C2%B0%2000'%20E"
       assert link =~ "to=test@example.com"
       assert link =~ "cc=a@example.com,b@example.com"
     end
@@ -196,7 +196,7 @@ defmodule CaseManager.MailTemplatesTest do
       assert params["subject"] == "Case DC0010-2025 / AP0123-2025"
 
       body = params["body"]
-      assert body =~ "LKP: 05° 00' 00\" N, 05° 00' 00\" E"
+      assert body =~ "LKP: 05° 00' N, 05° 00' E"
       assert body =~ "SOG: 10.0 kt"
       assert body =~ "COG: 180.0 °"
       assert body =~ "POB: 4"

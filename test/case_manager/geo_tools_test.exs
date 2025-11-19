@@ -48,6 +48,26 @@ defmodule CaseManager.GeoToolsTest do
       point = %Geo.Point{coordinates: {-12.966666666666667, -34.233333333333334}, properties: %{}}
       assert GeoTools.point_to_dms_string(point) == "34° 14' 00\" S, 12° 58' 00\" W"
     end
+
+    test "handles rounding of near-integer degrees" do
+      point = %Geo.Point{coordinates: {12.9999999999999, 34.9999999999999}, properties: %{}}
+      assert GeoTools.point_to_dms_string(point) == "35° 00' 00\" N, 13° 00' 00\" E"
+    end
+
+    test "converts Geo.Point to DMS string without seconds" do
+      point = %Geo.Point{coordinates: {12.966666666666667, 34.233333333333334}, properties: %{}}
+      assert GeoTools.point_to_dms_string(point, seconds: false) == "34° 14' N, 12° 58' E"
+    end
+
+    test "converts Geo.Point to DMS string without seconds and rounds up" do
+      point = %Geo.Point{coordinates: {12.975, 34.23888888888889}, properties: %{}}
+      assert GeoTools.point_to_dms_string(point, seconds: false) == "34° 14' N, 12° 59' E"
+    end
+
+    test "converts Geo.Point to DMS string without seconds and rounds up to next degree" do
+      point = %Geo.Point{coordinates: {12.999, 34.999}, properties: %{}}
+      assert GeoTools.point_to_dms_string(point, seconds: false) == "35° 00' N, 13° 00' E"
+    end
   end
 
   describe "number_to_dms_string/2" do

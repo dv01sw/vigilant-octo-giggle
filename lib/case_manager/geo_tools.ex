@@ -21,34 +21,50 @@ defmodule CaseManager.GeoTools do
 
   @doc """
   Converts a Geo.Point to a degree/minute/second coordinate string.
+  An option `seconds: false` can be passed to round to the nearest minute.
 
   ## Examples
 
-  iex> point = %Geo.Point{coordinates: {12.94722222222222, 34.27777777777778}, properties: %{}}
-  iex> CaseManager.Geo.point_to_dms_string(point)
+  iex> point = %Geo.Point{coordinates: {12.966666666666667, 34.233333333333334}, properties: %{}}
+  iex> CaseManager.GeoTools.point_to_dms_string(point)
   "34° 14' 00\" N, 12° 58' 00\" E"
+
+  iex> point = %Geo.Point{coordinates: {12.966666666666667, 34.233333333333334}, properties: %{}}
+  iex> CaseManager.GeoTools.point_to_dms_string(point, seconds: false)
+  "34° 14' N, 12° 58' E"
   """
-  def point_to_dms_string(%Geo.Point{coordinates: {lon, lat}}) do
-    lat_dms = number_to_dms_string(lat, :lat)
-    lon_dms = number_to_dms_string(lon, :lon)
+  def point_to_dms_string(%Geo.Point{coordinates: {lon, lat}}, opts \\ []) do
+    show_seconds = Keyword.get(opts, :seconds, true)
+    lat_dms = number_to_dms_string(lat, :lat, seconds: show_seconds)
+    lon_dms = number_to_dms_string(lon, :lon, seconds: show_seconds)
     "#{lat_dms}, #{lon_dms}"
   end
 
   @doc """
   Converts a decimal coordinate to a degree/minute/second string.
+  An option `seconds: false` can be passed to round to the nearest minute.
 
   ## Examples
 
-  iex> CaseManager.Geo.float_to_dms_string(34.27777777777778, :lat)
+  iex> CaseManager.GeoTools.number_to_dms_string(34.233333333333334, :lat)
   "34° 14' 00\" N"
 
-  iex> CaseManager.Geo.float_to_dms_string(-12.94722222222222, :lon)
+  iex> CaseManager.GeoTools.number_to_dms_string(-12.966666666666667, :lon)
   "12° 58' 00\" W"
+
+  iex> CaseManager.GeoTools.number_to_dms_string(-12.975, :lon, seconds: false)
+  "12° 59' W"
   """
-  def number_to_dms_string(decimal, directions) do
+  def number_to_dms_string(decimal, directions, opts \\ []) do
+    show_seconds = Keyword.get(opts, :seconds, true)
     {deg, min, sec, dir} = number_to_dms_with_direction(decimal, directions)
 
-    "#{String.pad_leading(Integer.to_string(deg), 2, "0")}° #{String.pad_leading(Integer.to_string(min), 2, "0")}' #{String.pad_leading(Integer.to_string(sec), 2, "0")}\" #{dir}"
+    if show_seconds do
+      "#{pad_int(deg, 2)}° #{pad_int(min, 2)}' #{pad_int(sec, 2)}\" #{dir}"
+    else
+      {deg, min} = round_dms_to_minutes(deg, min, sec)
+      "#{pad_int(deg, 2)}° #{pad_int(min, 2)}' #{dir}"
+    end
   end
 
   @doc """
@@ -78,17 +94,17 @@ defmodule CaseManager.GeoTools do
     {deg, min, sec} = number_to_dms(decimal)
     rounded_sec = round(sec)
 
-    deg =
+    deg_str =
       if compact && five do
-        String.pad_leading(Integer.to_string(deg), 3, "0")
+        pad_int(deg, 3)
       else
         Integer.to_string(deg)
       end
 
     if compact do
-      "#{deg}#{String.pad_leading(Integer.to_string(min), 2, "0")}"
+      "#{deg_str}#{pad_int(min, 2)}"
     else
-      "#{deg} #{String.pad_leading(Integer.to_string(min), 2, "0")} #{String.pad_leading(Integer.to_string(rounded_sec), 2, "0")}"
+      "#{deg_str} #{pad_int(min, 2)} #{pad_int(rounded_sec, 2)}"
     end
   end
 
@@ -336,14 +352,23 @@ defmodule CaseManager.GeoTools do
 
   defp number_to_dms_with_direction(float, direction) when is_float(float) do
     abs_float = abs(float)
-    deg = trunc(abs_float)
-    min = trunc((abs_float - deg) * 60)
-    sec = trunc(((abs_float - deg) * 60 - min) * 60)
+    total_seconds = round(abs_float * 3600)
+
+    sec = rem(total_seconds, 60)
+    total_minutes = div(total_seconds, 60)
+    min = rem(total_minutes, 60)
+    deg = div(total_minutes, 60)
 
     dir = get_dms_direction(direction, float >= 0)
 
     {deg, min, sec, dir}
   end
+
+  defp round_dms_to_minutes(deg, 59, sec) when sec >= 30, do: {deg + 1, 0}
+  defp round_dms_to_minutes(deg, min, sec) when sec >= 30, do: {deg, min + 1}
+  defp round_dms_to_minutes(deg, min, _sec), do: {deg, min}
+
+  defp pad_int(int, count), do: Integer.to_string(int) |> String.pad_leading(count, "0")
 
   defp parse_dms(dms) do
     case Regex.run(~r/(\d+)°\s*(\d+)['\‘]\s*(\d*)?\s*([NSEW])/, dms, capture: :all_but_first) do
