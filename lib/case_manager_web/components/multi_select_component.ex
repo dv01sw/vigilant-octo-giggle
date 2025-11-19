@@ -1,4 +1,36 @@
 defmodule CaseManagerWeb.Components.MultiSelectComponent do
+  @moduledoc """
+  A reusable live component for a multi-select input with autocomplete.
+
+  It allows users to select multiple values from a predefined list, and optionally add new custom values.
+
+  ## Assigns
+
+  - `id`: (required) The DOM ID for the component.
+  - `form`: (required) The form this component is part of.
+  - `field_name`: (required) The name of the field in the form.
+  - `label`: (required) The text label for the input.
+  - `all_values`: (required) A list of strings representing the available options for autocomplete.
+  - `color_function`: (required) A function that receives a selected value and returns a color for its badge.
+  - `supports_custom`: (required) A boolean indicating if custom values (not in `all_values`) are allowed.
+  - `placeholder`: (optional) The placeholder text for the text input.
+
+  ## Example Usage
+
+  ```elixir
+  <.live_component
+    module={CaseManagerWeb.Components.MultiSelectComponent}
+    id="case_tags"
+    form={@form}
+    field_name={:tags}
+    label="Tags"
+    all_values={@all_tags}
+    color_function={&get_tag_color/1}
+    supports_custom={true}
+    placeholder="Add tags..."
+  />
+  ```
+  """
   use CaseManagerWeb, :live_component
   import CaseManagerWeb.Components.FormOptions
 
@@ -128,15 +160,22 @@ defmodule CaseManagerWeb.Components.MultiSelectComponent do
 
   defp add_value(socket, value) do
     current_values = socket.assigns.current_values
+    supports_custom = socket.assigns.supports_custom
+    all_values = socket.assigns.all_values
 
-    if value in current_values || value == "" do
-      socket
-    else
-      assign(socket,
-        current_values: current_values ++ [value],
-        suggestions: [],
-        selected_index: 0
-      )
+    cond do
+      value in current_values || value == "" ->
+        socket
+
+      supports_custom || value in all_values ->
+        assign(socket,
+          current_values: current_values ++ [value],
+          suggestions: [],
+          selected_index: 0
+        )
+
+      true ->
+        socket
     end
   end
 

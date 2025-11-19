@@ -222,6 +222,7 @@ defmodule CaseManagerWeb.CaseForm do
           all_values={
             Enum.map(Ecto.Enum.values(CaseManager.Cases.Case, :boat_colors), &Atom.to_string/1)
           }
+          supports_custom={false}
           color_function={&color_for_boat/1}
         />
         <.input
