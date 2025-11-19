@@ -399,9 +399,10 @@ defmodule CaseManager.Cases do
       existing_case ->
         # Update existing case with new position
         existing_case = preload_assoc(existing_case)
+        existing_positions = Enum.map(existing_case.positions, &Map.from_struct/1)
 
         new_positions =
-          params[:positions] ++ Enum.map(existing_case.positions, &Map.from_struct/1)
+          merge_positions_by_timestamp(existing_positions, params[:positions])
 
         insert_params = Map.put(params, :positions, new_positions)
 
@@ -409,6 +410,32 @@ defmodule CaseManager.Cases do
           {:ok, case} -> {:ok, Map.put(params, :case_id, case.id)}
           error -> error
         end
+    end
+  end
+
+  def merge_positions_by_timestamp(existing, new_or_updates) do
+    # Convert existing to a map keyed by timestamp
+    existing_map = Map.new(existing, &{&1.timestamp, &1})
+
+    merged_map =
+      Enum.reduce(new_or_updates, existing_map, fn new_pos, acc ->
+        insert_or_update_position_in_map(acc, new_pos)
+      end)
+
+    Map.values(merged_map)
+  end
+
+  defp insert_or_update_position_in_map(position_map, new_pos) do
+    case Map.get(position_map, new_pos.timestamp) do
+      nil ->
+        Map.put(position_map, new_pos.timestamp, new_pos)
+
+      existing_pos ->
+        updated_pos =
+          new_pos
+          |> Map.put(:id, existing_pos.id)
+
+        Map.put(position_map, new_pos.timestamp, updated_pos)
     end
   end
 
