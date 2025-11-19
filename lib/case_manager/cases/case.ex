@@ -75,7 +75,6 @@ defmodule CaseManager.Cases.Case do
     ### You need to create a migration to update them if adding new values
     field :sar_zone, Ecto.Enum,
       values: [
-        :unknown,
         :sar1,
         :sar2,
         :sar3

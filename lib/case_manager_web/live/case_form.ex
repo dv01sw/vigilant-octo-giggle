@@ -111,6 +111,7 @@ defmodule CaseManagerWeb.CaseForm do
             field={@form[:sar_zone]}
             type="select"
             label="SAR Zone"
+            prompt="unknown"
             options={Ecto.Enum.values(CaseManager.Cases.Case, :sar_zone)}
           />
         </div>

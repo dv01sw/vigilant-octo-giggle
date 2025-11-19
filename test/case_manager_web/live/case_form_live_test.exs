@@ -85,7 +85,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       params = %{
         "case" => %{
           "boat_type" => "unknown",
-          "sar_zone" => "unknown",
+          "sar_zone" => "",
           "outcome" => "unknown",
           "boat_number_of_engines" => "",
           "pob_total" => ""
@@ -99,7 +99,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       updated_case = CaseManager.Cases.get_case!(case.id)
 
       assert updated_case.boat_type == :unknown
-      assert updated_case.sar_zone == :unknown
+      assert updated_case.sar_zone == nil
       assert updated_case.outcome == :unknown
       assert updated_case.boat_number_of_engines == nil
       assert updated_case.pob_total == nil
