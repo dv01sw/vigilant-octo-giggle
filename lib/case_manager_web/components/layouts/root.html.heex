@@ -84,13 +84,47 @@
                 <.link href={~p"/live-map"} class="font-medium hover:text-zinc-300">
                   Live Map
                 </.link>
-                <a
-                  :if={@current_user.role == :admin}
-                  href={~p"/users"}
-                  class="font-medium hover:text-zinc-300"
-                >
-                  Users
-                </a>
+                <%= if @current_user.role == :admin do %>
+                  <div class="relative group">
+                    <button class="font-medium hover:text-zinc-300 flex items-center focus:outline-none">
+                      Advanced
+                      <svg
+                        class="w-4 h-4 ml-1 transition-transform duration-200 group-hover:rotate-180"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M19 9l-7 7-7-7"
+                        >
+                        </path>
+                      </svg>
+                    </button>
+                    <div class="absolute right-0 mt-2 w-48 bg-indigo-600 dark:bg-indigo-800 rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 z-50 border border-indigo-500 dark:border-indigo-700">
+                      <.link
+                        href={~p"/users"}
+                        class="block px-4 py-2 text-sm text-white hover:bg-indigo-500 dark:hover:bg-indigo-700 rounded-t-md"
+                      >
+                        Users
+                      </.link>
+                      <.link
+                        href={~p"/zones"}
+                        class="block px-4 py-2 text-sm text-white hover:bg-indigo-500 dark:hover:bg-indigo-700"
+                      >
+                        Zones
+                      </.link>
+                      <.link
+                        href={~p"/mail_templates"}
+                        class="block px-4 py-2 text-sm text-white hover:bg-indigo-500 dark:hover:bg-indigo-700 rounded-b-md"
+                      >
+                        Mail Templates
+                      </.link>
+                    </div>
+                  </div>
+                <% end %>
               </div>
               <ul class="relative z-10 flex items-center gap-4 justify-end">
                 <%= if @current_user.role != :map_only  do %>
