@@ -21,7 +21,6 @@ defmodule CaseManager.MixProject do
         ignore_modules: [
           CaseManager.FetchEvent,
           CaseManager.Release,
-          CaseManager.SentryFinchHTTPClient,
           ## False positives
           CaseManager.Repo,
           CaseManager.PostgresTypes,
@@ -95,7 +94,6 @@ defmodule CaseManager.MixProject do
       {:csv, "~> 3.2.1"},
       {:phoenix_live_dashboard, "~> 0.8.7"},
       {:phoenix_html_sanitizer, "~> 1.2"},
-      {:sentry, "~> 11.0"},
       {:tz, "~> 0.28.1"},
       {:emojix, "~> 0.4.0"},
       {:mock, "~> 0.3.0", only: :test},

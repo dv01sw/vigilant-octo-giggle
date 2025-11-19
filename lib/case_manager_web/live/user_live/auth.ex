@@ -281,15 +281,10 @@ defmodule CaseManagerWeb.UserLive.Auth do
     run_if_user_meets_condition(socket, type, fn user -> user.role == :admin end, func)
   end
 
-  def run_if_user_meets_condition(socket, type, condition?, func) do
+  def run_if_user_meets_condition(socket, _type, condition?, func) do
     if condition?.(socket.assigns.current_user) do
       func.()
     else
-      Sentry.capture_exception(%RuntimeError{
-        message:
-          "User #{socket.assigns.current_user.email} tried to modify a #{type}, but doesn't have the required permissions"
-      })
-
       {:noreply,
        socket
        |> Phoenix.LiveView.put_flash(:error, "Method not allowed")}
