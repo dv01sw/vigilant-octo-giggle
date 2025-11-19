@@ -22,10 +22,15 @@ defmodule CaseManagerWeb.CaseLive.Index do
     {:noreply, apply_action(socket, socket.assigns.live_action, params)}
   end
 
-  defp apply_action(socket, :edit, %{"id" => id}) do
+  defp apply_action(socket, :edit, %{"id" => _id}) do
+    case =
+      socket.assigns.loaded_resource
+      |> Cases.preload_assoc()
+      |> Cases.populate_shortcodes()
+
     socket
     |> assign(:page_title, "Edit Case")
-    |> assign(:case, Cases.get_case!(id))
+    |> assign(:case, case)
   end
 
   defp apply_action(socket, :new, _params) do

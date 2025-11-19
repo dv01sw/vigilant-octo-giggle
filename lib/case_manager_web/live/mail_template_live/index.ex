@@ -9,7 +9,7 @@ defmodule CaseManagerWeb.MailTemplateLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :mail_templates, MailTemplates.list_mail_templates())}
+    {:ok, stream(socket, :mail_templates, socket.assigns.loaded_resources)}
   end
 
   @impl true
@@ -17,10 +17,10 @@ defmodule CaseManagerWeb.MailTemplateLive.Index do
     {:noreply, apply_action(socket, socket.assigns.live_action, params)}
   end
 
-  defp apply_action(socket, :edit, %{"id" => id}) do
+  defp apply_action(socket, :edit, %{"id" => _id}) do
     socket
     |> assign(:page_title, "Edit Mail template")
-    |> assign(:mail_template, MailTemplates.get_mail_template!(id))
+    |> assign(:mail_template, socket.assigns.loaded_resource)
   end
 
   defp apply_action(socket, :new, _params) do

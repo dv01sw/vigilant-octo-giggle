@@ -215,7 +215,9 @@ defmodule CaseManager.Cases do
             )
       )
 
-    if preload, do: populate_shortcodes(case), else: case
+    if preload,
+      do: populate_shortcodes(case),
+      else: case
   end
 
   def preload_assoc(case_or_cases) do
@@ -228,7 +230,7 @@ defmodule CaseManager.Cases do
     |> Enum.map(&add_shortcode/1)
   end
 
-  defp populate_shortcodes(%Case{} = case) do
+  def populate_shortcodes(%Case{} = case) do
     positions = Enum.map(case.positions, &add_shortcode/1)
     Map.put(case, :positions, positions)
   end

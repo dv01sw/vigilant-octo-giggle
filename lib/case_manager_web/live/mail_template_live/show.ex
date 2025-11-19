@@ -1,7 +1,6 @@
 defmodule CaseManagerWeb.MailTemplateLive.Show do
   use CaseManagerWeb, :live_view
 
-  alias CaseManager.MailTemplates
   alias CaseManager.MailTemplates.MailTemplate
 
   @impl true
@@ -13,11 +12,11 @@ defmodule CaseManagerWeb.MailTemplateLive.Show do
   end
 
   @impl true
-  def handle_params(%{"id" => id}, _, socket) do
+  def handle_params(%{"id" => _id}, _, socket) do
     {:noreply,
      socket
      |> assign(:page_title, page_title(socket.assigns.live_action))
-     |> assign(:mail_template, MailTemplates.get_mail_template!(id))}
+     |> assign(:mail_template, socket.assigns.loaded_resource)}
   end
 
   defp page_title(:show), do: "Show Mail template"

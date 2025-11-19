@@ -22,10 +22,10 @@ defmodule CaseManagerWeb.PlaceLive.Index do
     {:noreply, apply_action(socket, socket.assigns.live_action, params)}
   end
 
-  defp apply_action(socket, :edit, %{"id" => id}) do
+  defp apply_action(socket, :edit, %{"id" => _id}) do
     socket
     |> assign(:page_title, "Edit Place")
-    |> assign(:place, Places.get_place!(id))
+    |> assign(:place, socket.assigns.loaded_resource)
   end
 
   defp apply_action(socket, :new, _params) do

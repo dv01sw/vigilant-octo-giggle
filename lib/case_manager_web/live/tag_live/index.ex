@@ -9,7 +9,7 @@ defmodule CaseManagerWeb.TagLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :tags, Tags.list_tags())}
+    {:ok, stream(socket, :tags, socket.assigns.loaded_resources)}
   end
 
   @impl true

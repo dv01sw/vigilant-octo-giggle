@@ -21,8 +21,12 @@ defmodule CaseManagerWeb.CaseLive.Show do
   end
 
   @impl true
-  def handle_params(%{"id" => id}, _, socket) do
-    case = Cases.get_case!(id)
+  def handle_params(%{"id" => _id}, _, socket) do
+    case =
+      socket.assigns.loaded_resource
+      |> Cases.preload_assoc()
+      |> Cases.populate_shortcodes()
+
     events = case.events |> Enum.sort_by(& &1.received_at, DateTime)
     positions = case.positions |> Enum.sort_by(& &1.timestamp, DateTime)
 

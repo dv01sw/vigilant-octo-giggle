@@ -1,7 +1,6 @@
 defmodule CaseManagerWeb.PassengerLive.Show do
   use CaseManagerWeb, :live_view
 
-  alias CaseManager.Passengers
   alias CaseManager.Passengers.Passenger
 
   @impl true
@@ -13,11 +12,11 @@ defmodule CaseManagerWeb.PassengerLive.Show do
   end
 
   @impl true
-  def handle_params(%{"id" => id}, _, socket) do
+  def handle_params(%{"id" => _id}, _, socket) do
     {:noreply,
      socket
      |> assign(:page_title, page_title(socket.assigns.live_action))
-     |> assign(:passenger, Passengers.get_passenger!(id))}
+     |> assign(:passenger, socket.assigns.loaded_resource)}
   end
 
   defp page_title(:show), do: "Show Passenger"

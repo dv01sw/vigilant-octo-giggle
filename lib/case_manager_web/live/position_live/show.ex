@@ -13,11 +13,15 @@ defmodule CaseManagerWeb.PositionLive.Show do
   end
 
   @impl true
-  def handle_params(%{"id" => id}, _, socket) do
+  def handle_params(%{"id" => _id}, _, socket) do
+    position =
+      socket.assigns.loaded_resource
+      |> Positions.add_shortcode()
+
     {:noreply,
      socket
      |> assign(:page_title, page_title(socket.assigns.live_action))
-     |> assign(:position, Positions.get_position!(id))}
+     |> assign(:position, position)}
   end
 
   defp page_title(:show), do: "Show Position"
