@@ -1276,18 +1276,9 @@ defmodule CaseManagerWeb.CoreComponents do
 
     assigns = assign(assigns, :processed_text, text)
 
-    # Contains a bunch of Markdown prestylings.. If this gets longer maybe move to main.css
     ~H"""
     <%= if @processed_text do %>
-      <div class={[
-        "[&_a]:text-indigo-600",
-        "[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-zinc-900 dark:[&_h2]:text-zinc-100",
-        "[&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-zinc-900 dark:[&_h3]:text-zinc-100",
-        "[&_ul]:list-disc [&_ul]:pl-6",
-        "[&_ol]:list-decimal [&_ol]:pl-6",
-        "[&_li]:mt-1",
-        @class
-      ]}>
+      <div class={["markdown", @class]}>
         {sanitize(Earmark.as_html!(@processed_text, breaks: true), :basic_html)}
       </div>
     <% end %>
