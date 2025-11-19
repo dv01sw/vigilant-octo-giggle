@@ -104,7 +104,7 @@ defmodule CaseManagerWeb.CaseForm do
         />
 
         <div class={[
-          Ecto.Changeset.get_field(@form.source, :sar_zone) == :unknown &&
+          Ecto.Changeset.get_field(@form.source, :sar_zone) == nil &&
             Ecto.Changeset.get_field(@form.source, :departure_id) && "hidden"
         ]}>
           <.input
