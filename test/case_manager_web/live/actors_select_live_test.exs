@@ -93,7 +93,7 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
 
       # Remove the actor
       view
-      |> element("button[phx-click='autocomplete_remove']")
+      |> element("button[phx-click='remove_value']")
       |> render_click()
 
       # Verify actor is removed from view
@@ -168,7 +168,7 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
       # Add actors to both fields
       view
       |> element("#case_new_actors_other")
-      |> render_keyup(%{key: "a", value: "NGO"})
+      |> render_keyup(%{key: "N", value: "NGO"})
 
       view
       |> element("#case_new_actors_other")
@@ -207,11 +207,11 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
 
       # Remove actors one by one using their specific indices
       view
-      |> element("button[phx-click='autocomplete_remove'][phx-value-index='1']")
+      |> element("button[phx-click='remove_value'][phx-value-index='1']")
       |> render_click()
 
       view
-      |> element("button[phx-click='autocomplete_remove'][phx-value-index='0']")
+      |> element("button[phx-click='remove_value'][phx-value-index='0']")
       |> render_click()
 
       # Submit the form
@@ -238,11 +238,11 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
 
       # Remove actors one by one using their specific indices
       view
-      |> element("button[phx-click='autocomplete_remove'][phx-value-index='1']")
+      |> element("button[phx-click='remove_value'][phx-value-index='1']")
       |> render_click()
 
       view
-      |> element("button[phx-click='autocomplete_remove'][phx-value-index='0']")
+      |> element("button[phx-click='remove_value'][phx-value-index='0']")
       |> render_click()
 
       # Verify no actors are displayed in the form

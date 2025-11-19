@@ -167,7 +167,7 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_authorities"
           form={@form}
-          phx-target={@myself}
+          owner={@myself}
           field_name={:actors_authorities}
           label="Authorities alerted"
           placeholder="Add authorities..."
@@ -181,7 +181,7 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_alerted"
           form={@form}
-          phx-target={@myself}
+          owner={@myself}
           field_name={:actors_alerted}
           label="Alerted by whom"
           placeholder="Add alerting actor..."
@@ -191,7 +191,7 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_other"
           form={@form}
-          phx-target={@myself}
+          owner={@myself}
           field_name={:actors_other}
           label="Other actors (non outcome)"
           placeholder="Add other actors (no need to add outcome actors again)..."
@@ -214,16 +214,18 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
         />
         <.live_component
-          module={CaseManagerWeb.Components.MultiSelectComponent}
+          module={CaseManagerWeb.Components.SelectComponent}
           id="boat_colors"
           form={@form}
+          owner={@myself}
           field_name={:boat_colors}
           label="Boat Colors"
           placeholder="Add colors..."
           all_values={
             Enum.map(Ecto.Enum.values(CaseManager.Cases.Case, :boat_colors), &Atom.to_string/1)
           }
-          supports_custom={false}
+          allow_custom={false}
+          mode={:list}
           color_function={&color_for_boat/1}
         />
         <.input
@@ -446,7 +448,7 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_disembarked"
           form={@form}
-          phx-target={@myself}
+          owner={@myself}
           field_name={:actors_disembarked}
           label="Disembarked by"
           placeholder="Add disembarked actor..."
@@ -455,7 +457,7 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_outcome"
           form={@form}
-          phx-target={@myself}
+          owner={@myself}
           field_name={:actors_outcome}
           label="Outcome actors"
           placeholder="Add outcome actor..."
@@ -464,7 +466,7 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_assisted"
           form={@form}
-          phx-target={@myself}
+          owner={@myself}
           field_name={:actors_assisted}
           label="Assisted by"
           placeholder="Add assisting actor..."

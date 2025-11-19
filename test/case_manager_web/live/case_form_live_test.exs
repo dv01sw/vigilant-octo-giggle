@@ -120,7 +120,11 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
 
       # Add first color
       view
-      |> element("#boat_colors input[type='text']")
+      |> element("input#case_new_boat_colors")
+      |> render_keyup(%{key: "e", value: "blue"})
+
+      view
+      |> element("input#case_new_boat_colors")
       |> render_keyup(%{key: "Enter", value: "blue"})
 
       # Verify exactly one color tag is displayed
@@ -134,25 +138,33 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       # Add first color
       view
       |> element("#boat_colors input[type='text']")
+      |> render_keyup(%{key: "r", value: "red"})
+
+      view
+      |> element("#boat_colors input[type='text']")
       |> render_keyup(%{key: "Enter", value: "red"})
 
       # Add second color
       view
       |> element("#boat_colors input[type='text']")
+      |> render_keyup(%{key: "b", value: "blue"})
+
+      view
+      |> element("#boat_colors input[type='text']")
       |> render_keyup(%{key: "Enter", value: "blue"})
 
       # Verify both colors are displayed
-      assert has_element?(view, "#boat_colors", "red")
-      assert has_element?(view, "#boat_colors", "blue")
+      assert has_element?(view, "#boat_colors .tag-badge", "red")
+      assert has_element?(view, "#boat_colors .tag-badge", "blue")
 
-      # Remove first color
+      # Find the tag badge containing "red" and click its remove button
       view
-      |> element("#boat_colors button[phx-value-to-remove='red']")
+      |> element("#boat_colors button[phx-click='remove_value'][phx-value-index='0']")
       |> render_click()
 
       # Verify first color is removed but second remains
-      refute has_element?(view, "#boat_colors", "red")
-      assert has_element?(view, "#boat_colors", "blue")
+      refute has_element?(view, "#boat_colors .tag-badge", "red")
+      assert has_element?(view, "#boat_colors .tag-badge", "blue")
 
       # Submit the form with remaining color
       attrs = %{
@@ -176,12 +188,12 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
 
       # Verify both initial colors are displayed
-      assert has_element?(view, "#boat_colors", "red")
-      assert has_element?(view, "#boat_colors", "blue")
+      assert has_element?(view, "#boat_colors .tag-badge", "red")
+      assert has_element?(view, "#boat_colors .tag-badge", "blue")
 
-      # Remove one color
+      # Find the remove button for the first color and click it
       view
-      |> element("#boat_colors button[phx-value-to-remove='red']")
+      |> element("#boat_colors button[phx-click='remove_value'][phx-value-index='0']")
       |> render_click()
 
       # Add a new color
@@ -189,11 +201,9 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       |> element("#boat_colors input[type='text']")
       |> render_keyup(%{key: "n", value: "green"})
 
-      # Select the new color with a click
+      # Select the new color with a click (it should be at index 0 in suggestions)
       view
-      |> element(
-        "#boat_colors .suggestion.bg-indigo-200[phx-click='select_value'][phx-value-value='green']"
-      )
+      |> element("#boat_colors .suggestion[phx-click='select_value'][phx-value-index='0']")
       |> render_click()
 
       # Submit the form
@@ -216,17 +226,17 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       assert has_element?(view, "#boat_colors", "blue")
       assert has_element?(view, "#boat_colors", "green")
 
-      # Remove all colors one by one
-      for color <- ["red", "blue", "green"] do
+      # Remove all colors by clicking their remove buttons (from last to first to keep indexes stable)
+      for idx <- [2, 1, 0] do
         view
-        |> element("#boat_colors button[phx-value-to-remove='#{color}']")
+        |> element("#boat_colors button[phx-click='remove_value'][phx-value-index='#{idx}']")
         |> render_click()
       end
 
       # Verify no colors remain in the view
-      refute has_element?(view, "#boat_colors", "red")
-      refute has_element?(view, "#boat_colors", "blue")
-      refute has_element?(view, "#boat_colors", "green")
+      refute has_element?(view, "#boat_colors .tag-badge", "red")
+      refute has_element?(view, "#boat_colors .tag-badge", "blue")
+      refute has_element?(view, "#boat_colors .tag-badge", "green")
 
       # Submit the form
       view

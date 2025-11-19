@@ -324,12 +324,12 @@ defmodule CaseManager.Cases.Case do
     |> validate_change(:departed_at, &validate_date/2)
     |> validate_change(:arrived_at, &validate_date/2)
     |> validate_date_differences()
-    |> maybe_put_assoc(:actors_other, attrs, with: &get_actors_from_form/1)
-    |> maybe_put_assoc(:actors_alerted, attrs, with: &get_actors_from_form/1)
-    |> maybe_put_assoc(:actors_outcome, attrs, with: &get_actors_from_form/1)
-    |> maybe_put_assoc(:actors_authorities, attrs, with: &get_actors_from_form/1)
-    |> maybe_put_assoc(:actors_disembarked, attrs, with: &get_actors_from_form/1)
-    |> maybe_put_assoc(:actors_assisted, attrs, with: &get_actors_from_form/1)
+    |> put_assoc_from_form(:actors_other, attrs, Actor)
+    |> put_assoc_from_form(:actors_alerted, attrs, Actor)
+    |> put_assoc_from_form(:actors_outcome, attrs, Actor)
+    |> put_assoc_from_form(:actors_authorities, attrs, Actor)
+    |> put_assoc_from_form(:actors_disembarked, attrs, Actor)
+    |> put_assoc_from_form(:actors_assisted, attrs, Actor)
   end
 
   def api_changeset(case, attrs) do
@@ -342,30 +342,6 @@ defmodule CaseManager.Cases.Case do
     |> cast_assoc(:events)
     |> validate_required([:base_updated_at])
     |> validate_base_updated_at()
-  end
-
-  defp get_actors_from_form([""]), do: []
-
-  defp get_actors_from_form(params) do
-    Enum.map(params, fn
-      %CaseManager.Actors.Actor{} = actor ->
-        actor
-
-      {_, actor} when is_map(actor) ->
-        case actor["id"] do
-          "" -> %{name: actor["name"]}
-          id -> Repo.get(Actor, String.to_integer(id)) || %{name: actor["name"]}
-        end
-    end)
-  end
-
-  defp maybe_put_assoc(changeset, assoc, attrs, opts) do
-    if resource = attrs[to_string(assoc)] || attrs[assoc] do
-      with_fn = Keyword.get(opts, :with, & &1)
-      put_assoc(changeset, assoc, with_fn.(resource))
-    else
-      changeset
-    end
   end
 
   defp validate_date(field, date) do

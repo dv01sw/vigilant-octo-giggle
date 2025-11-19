@@ -60,6 +60,8 @@ defmodule CaseManager.Positions do
       %Position{short_code: "ABC123"}
 
   """
+  def add_shortcode(nil), do: nil
+
   def add_shortcode(%Position{} = position) do
     {lon, lat} = position.pos_geo.coordinates
 

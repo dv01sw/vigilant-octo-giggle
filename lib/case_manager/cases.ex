@@ -57,6 +57,7 @@ defmodule CaseManager.Cases do
   """
   def list_open_cases do
     Repo.all(from c in Case, where: c.status == :open, order_by: [desc: c.created_at])
+    |> preload_assoc()
   end
 
   defp queue_order_by(), do: [:chat_date, :occurred_at]
