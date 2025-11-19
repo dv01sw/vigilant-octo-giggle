@@ -15,23 +15,7 @@
       phx-hook="FadeIn"
       class="p-3 w-full"
     >
-      <.card id={"#{id}-card"}>
-        <:icon>
-          <.icon name={CaseManager.FetchSupervisor.get_icon_for(event.type)} class="h-4 w-4" />
-        </:icon>
-        <:title>
-          <a href={~p"/events/#{event}"} class="">
-            {event.title}
-          </a>
-        </:title>
-        <:tag>
-          <.tag_badge small={true} color={CaseManager.FetchSupervisor.get_color_for(event.type)}>
-            {event.type}
-          </.tag_badge>
-        </:tag>
-        <:timestamp>
-          <.timestamp timestamp={event.received_at} />
-        </:timestamp>
+      <.event_card event={event} navigate_to={~p"/events/#{event}"}>
         <:actions>
           <.link :if={can(@current_user) |> create?(Event)} patch={~p"/events/#{event}/edit"}>
             {gettext("Edit Event")}
@@ -45,8 +29,7 @@
             {gettext("Delete Event")}
           </.link>
         </:actions>
-        <.markdown text={event.body} />
-      </.card>
+      </.event_card>
     </div>
   <% end %>
 </div>

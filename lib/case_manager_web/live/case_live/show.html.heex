@@ -179,28 +179,7 @@
     <div phx-update="stream" id="assoc_events">
       <%= for {id, event} <- @streams.assoc_events do %>
         <div id={id} phx-hook="FadeIn" class="py-3">
-          <.card id={"#{id}-card"}>
-            <:icon>
-              <.icon name={CaseManager.FetchSupervisor.get_icon_for(event.type)} class="h-4 w-4" />
-            </:icon>
-            <:title>
-              {event.title}
-            </:title>
-            <:tag>
-              <a href={~p"/events/#{event}"} class="">
-                <.tag_badge
-                  small={true}
-                  color={CaseManager.FetchSupervisor.get_color_for(event.type)}
-                >
-                  {event.type}
-                </.tag_badge>
-              </a>
-            </:tag>
-            <:timestamp>
-              <.timestamp display_time={true} timestamp={event.received_at} />
-            </:timestamp>
-            <.markdown text={event.body} />
-          </.card>
+          <.event_card event={event} display_time={true} navigate_to={~p"/events/#{event}"} />
         </div>
       <% end %>
     </div>

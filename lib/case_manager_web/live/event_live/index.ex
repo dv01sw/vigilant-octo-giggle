@@ -4,6 +4,8 @@ defmodule CaseManagerWeb.EventLive.Index do
   alias CaseManager.Events
   alias CaseManager.Events.Event
 
+  import CaseManagerWeb.EventCardComponent
+
   @impl true
   def resource_module, do: Event
 
