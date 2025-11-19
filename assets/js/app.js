@@ -29,6 +29,9 @@ import { LiveSocket } from "phoenix_live_view";
 import topbar from "../vendor/topbar";
 import { Mapbox, LayerToggle } from "./map_hooks";
 
+// Formatting buttons
+import "@github/markdown-toolbar-element";
+
 window.addEventListener("phx:live_reload:attached", ({ detail: reloader }) => {
   // Enable server log streaming to client.
   // Disable with reloader.disableServerLogs()

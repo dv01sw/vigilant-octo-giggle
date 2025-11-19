@@ -19,13 +19,56 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
       >
         <.input field={@form[:type]} type="hidden" value="manual" />
         <.input field={@form[:title]} type="hidden" value={@case.name} />
-        <.input field={@form[:body]} type="textarea" placeholder={gettext("Add a new comment")} />
         <.input field={@form[:from]} type="hidden" value={@current_user.name} />
         <.input field={@form[:cases]} type="hidden" value={@case.id} />
+        <div class="shadow">
+          <.input
+            id="event_form_small_textarea"
+            field={@form[:body]}
+            type="textarea"
+            class="mb-0 !rounded-b-none rounded-t-md"
+            wrapper_class="flex-col-reverse !items-start"
+            placeholder={gettext("Add a new comment")}
+          />
+
+          <markdown-toolbar
+            for="event_form_small_textarea"
+            class="flex !mt-0 items-center space-x-1 p-1 bg-gray-100 border-b border-x rounded-b-md"
+          >
+            <md-bold class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
+              <.icon name="hero-bold" class="h-5 w-5" />
+              <span class="sr-only">Bold</span>
+            </md-bold>
+            <md-italic class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
+              <.icon name="hero-italic" class="h-5 w-5" />
+              <span class="sr-only">Italic</span>
+            </md-italic>
+            <md-quote class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
+              <.icon name="hero-chat-bubble-left-ellipsis" class="h-5 w-5" />
+              <span class="sr-only">Quote</span>
+            </md-quote>
+            <md-code class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
+              <.icon name="hero-code-bracket" class="h-5 w-5" />
+              <span class="sr-only">Code</span>
+            </md-code>
+            <md-link class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
+              <.icon name="hero-link" class="h-5 w-5" />
+              <span class="sr-only">Link</span>
+            </md-link>
+            <md-strikethrough class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
+              <.icon name="hero-strikethrough" class="h-5 w-5" />
+              <span class="sr-only">Strikethrough</span>
+            </md-strikethrough>
+            <md-unordered-list class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
+              <.icon name="hero-list-bullet" class="h-5 w-5" />
+              <span class="sr-only">Unordered List</span>
+            </md-unordered-list>
+          </markdown-toolbar>
+        </div>
         <:actions>
           <.button
             phx-disable-with="Saving..."
-            class="text-white !bg-indigo-600 rounded-md !hover:bg-indigo-500 ml-auto"
+            class="!-mt-2 text-white !bg-indigo-600 rounded-md !hover:bg-indigo-500 ml-auto"
           >
             Submit
           </.button>
