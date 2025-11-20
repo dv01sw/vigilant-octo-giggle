@@ -1,6 +1,7 @@
 defmodule CaseManagerWeb.ZoneLive.Show do
   use CaseManagerWeb, :live_view
 
+  alias CaseManager.Zones
   alias CaseManager.Zones.Zone
 
   @impl true
@@ -13,10 +14,14 @@ defmodule CaseManagerWeb.ZoneLive.Show do
 
   @impl true
   def handle_params(%{"id" => _id}, _, socket) do
+    zone =
+      socket.assigns.loaded_resource
+      |> Zones.populate_wkt_text()
+
     {:noreply,
      socket
      |> assign(:page_title, page_title(socket.assigns.live_action))
-     |> assign(:zone, socket.assigns.loaded_resource)}
+     |> assign(:zone, zone)}
   end
 
   defp page_title(:show), do: "Show Zone"
