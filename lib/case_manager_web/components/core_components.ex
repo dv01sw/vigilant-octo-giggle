@@ -324,7 +324,7 @@ defmodule CaseManagerWeb.CoreComponents do
     <!-- Dropdown menu -->
         <div
           id={"#{@id}-menu"}
-          class="hidden absolute left-0 top-full mt-1 w-full rounded-lg bg-zinc-900 dark:bg-zinc-700 shadow-lg z-50"
+          class="hidden absolute left-0 top-full mt-1 w-full rounded-lg bg-zinc-900 dark:bg-zinc-700 shadow-lg z-1"
         >
           <ul class="py-1 text-sm text-white">
             <%= for {name, link} <- @secondary do %>
