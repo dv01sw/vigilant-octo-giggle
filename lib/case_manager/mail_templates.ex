@@ -200,8 +200,8 @@ defmodule CaseManager.MailTemplates do
       boat_type = (case.boat_type || :unknown) |> to_string() |> String.upcase()
 
       context = %{
-        "FIR" => fir,
-        "SRR" => srr,
+        "FIR" => fir_string,
+        "SRR" => srr_string,
         "AP_ID" => ap_id,
         "DC_ID" => dc_id,
         "LKP" => lkp,
