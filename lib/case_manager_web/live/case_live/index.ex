@@ -16,8 +16,12 @@ defmodule CaseManagerWeb.CaseLive.Index do
   # insert the date seperators. Coming up with a way to insert the date seperators INTO a stream would reduce memory consumption (maybe not a prio)
   @impl true
   def base_query(res_context) do
-    params = convert_date_filters(res_context.params)
-    CaseManager.Cases.get_cases_list_query(params)
+    if id = res_context.params["id"] do
+      CaseManager.Cases.get_query(id)
+    else
+      params = convert_date_filters(res_context.params)
+      CaseManager.Cases.get_cases_list_query(params)
+    end
   end
 
   @impl true

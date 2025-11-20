@@ -218,19 +218,21 @@ defmodule CaseManager.Cases do
   """
   def get_case!(id, preload \\ true) do
     case =
-      Repo.one!(
-        from c in Case,
-          where: c.id == ^id,
-          preload:
-            ^if(preload,
-              do: Case.get_preload_keys(),
-              else: []
-            )
-      )
+      Repo.one!(get_query(id, preload))
 
     if preload,
       do: populate_shortcodes(case),
       else: case
+  end
+
+  def get_query(id, preload \\ true) do
+    from c in Case,
+      where: c.id == ^id,
+      preload:
+        ^if(preload,
+          do: Case.get_preload_keys(),
+          else: []
+        )
   end
 
   def preload_assoc(case_or_cases) do
