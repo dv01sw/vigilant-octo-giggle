@@ -13,6 +13,7 @@ defmodule CaseManager.Auth.Permissions do
   def can(%{role: :admin}) do
     permit()
     |> all(CaseManager.Cases.Case)
+    |> all(CaseManager.Attachments.Attachment)
     |> all(CaseManager.Places.Place)
     |> all(CaseManager.Actors.Actor)
     |> all(CaseManager.Zones.Zone)

@@ -34,6 +34,9 @@ defmodule CaseManagerWeb.EventCardComponent do
       <:actions :if={@actions != []}>
         {render_slot(@actions)}
       </:actions>
+      <section :for={event <- @event.attachments}>
+        <img src={"/priv/static/" <> event.path} />
+      </section>
       <.render_body event={@event} />
     </.card>
     """

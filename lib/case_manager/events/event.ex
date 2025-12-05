@@ -27,18 +27,38 @@ defmodule CaseManager.Events.Event do
       join_through: "cases_events",
       on_replace: :delete
 
+    many_to_many :attachments, CaseManager.Attachments.Attachment,
+      join_through: "events_attachments",
+      on_replace: :delete
+
     timestamps(type: :utc_datetime)
   end
 
   @doc false
   def changeset(event, attrs) do
     event
-    |> cast(attrs, [:type, :received_at, :body, :title, :from, :metadata, :source_id, :timestamp])
+    |> source_changeset(attrs)
     |> assign_cases(attrs[:cases] || attrs["cases"])
-    |> validate_required([:type, :body])
+    |> cast_assoc(:attachments)
+    |> validate_body_not_empty_if_no_attachment()
+  end
+
+  @doc false
+  def source_changeset(event, attrs) do
+    event
+    |> cast(attrs, [:type, :received_at, :body, :title, :from, :metadata, :source_id, :timestamp])
+    |> validate_required([:type])
     |> truncate_field(:body, 65_535)
     |> put_timestamp_if_nil(:received_at)
     |> unique_constraint([:type, :source_id], name: :events_type_source_id_index)
+  end
+
+  defp validate_body_not_empty_if_no_attachment(changeset) do
+    if Enum.empty?(get_field(changeset, :attachments)) do
+      validate_required(changeset, :body)
+    else
+      changeset
+    end
   end
 
   defp assign_cases(changeset, nil), do: changeset

@@ -1,5 +1,7 @@
 import Config
 
+config :case_manager, :local_uploads_dir, Path.expand("../priv/static/uploads", __DIR__)
+
 # Configure your database
 config :case_manager, CaseManager.Repo,
   username: "casemanager",

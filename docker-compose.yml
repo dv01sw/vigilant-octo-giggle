@@ -38,12 +38,16 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - uploads:/priv/static/uploads
     labels:
       traefik.enable: "true"
       traefik.http.routers.core.rule: Host(`$DOMAIN`)
       traefik.http.routers.core.entrypoints: websecure
       traefik.http.routers.core.tls.certresolver: le
 # Here is an example traefik setup, adapt as needed.
+volumes:
+  uploads:
+
 # traefik:
 #   image: "traefik:latest"
 #   restart: unless-stopped

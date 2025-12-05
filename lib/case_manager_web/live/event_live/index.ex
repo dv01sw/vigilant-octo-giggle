@@ -1,6 +1,8 @@
 defmodule CaseManagerWeb.EventLive.Index do
   use CaseManagerWeb, :live_view
 
+  import Ecto.Query, only: [preload: 2]
+
   alias CaseManager.Events
   alias CaseManager.Events.Event
 
@@ -11,6 +13,12 @@ defmodule CaseManagerWeb.EventLive.Index do
 
   @impl true
   def use_stream?(_socket), do: [reset: true, dom_id: &"events-#{&1.id}"]
+
+  @impl true
+  def base_query(context) do
+    super(context)
+    |> preload([:user, :attachments])
+  end
 
   @impl true
   def mount(_params, _session, socket) do

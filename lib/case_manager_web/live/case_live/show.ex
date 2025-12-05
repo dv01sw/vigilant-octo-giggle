@@ -29,7 +29,11 @@ defmodule CaseManagerWeb.CaseLive.Show do
       |> Cases.preload_assoc()
       |> Cases.populate_shortcodes()
 
-    events = case.events |> Enum.sort_by(& &1.received_at, DateTime)
+    events =
+      case.events
+      |> Enum.sort_by(& &1.received_at, DateTime)
+      |> CaseManager.Repo.preload(:attachments)
+
     positions = case.positions |> Enum.sort_by(& &1.timestamp, DateTime)
 
     active_templates = CaseManager.MailTemplates.get_active_templates()

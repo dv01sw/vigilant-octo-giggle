@@ -1,11 +1,11 @@
 <Layouts.app flash={@flash}>
   <.header>
-    Event {@event.id}
+    Event {@loaded_resource.id}
     <:subtitle>This is a event record from your database.</:subtitle>
     <:actions>
       <.link
         :if={can(@current_scope.user) |> update?(Event)}
-        patch={~p"/events/#{@event}/show/edit"}
+        patch={~p"/events/#{@loaded_resource}/show/edit"}
         phx-click={JS.push_focus()}
       >
         <.button>Edit event</.button>
@@ -14,15 +14,15 @@
   </.header>
 
   <.list>
-    <:item title="Type">{@event.type}</:item>
-    <:item title="Time">{@event.received_at}</:item>
-    <:item title="Title">{@event.title}</:item>
+    <:item title="Type">{@loaded_resource.type}</:item>
+    <:item title="Time">{@loaded_resource.received_at}</:item>
+    <:item title="Title">{@loaded_resource.title}</:item>
     <:item title="Body">
-      <.markdown text={@event.body} />
+      <.markdown text={@loaded_resource.body} />
     </:item>
-    <:item title="From">{@event.from}</:item>
+    <:item title="From">{@loaded_resource.from}</:item>
     <:item title="Cases">
-      <%= for case <- @event.cases do %>
+      <%= for case <- @loaded_resource.cases do %>
         <div class={"#{if case.status == :open, do: "bg-emerald-200 border-emerald-300", else: "bg-gray-200 border-gray-300" } border rounded-md px-2 py-1"}>
           <a href={~p"/cases/#{case}"}>{case.name}</a>
         </div>
@@ -36,16 +36,16 @@
     :if={@live_action == :edit}
     id="event-modal"
     show
-    on_cancel={JS.patch(~p"/events/#{@event}")}
+    on_cancel={JS.patch(~p"/events/#{@loaded_resource}")}
   >
     <.live_component
       module={CaseManagerWeb.EventLive.FormComponent}
-      id={@event.id}
+      id={@loaded_resource.id}
       title={@page_title}
       action={@live_action}
-      event={@event}
+      event={@loaded_resource}
       current_scope={@current_scope}
-      patch={~p"/events/#{@event}"}
+      patch={~p"/events/#{@loaded_resource}"}
     />
   </.modal>
 </Layouts.app>

@@ -29,7 +29,10 @@ defmodule CaseManagerWeb.CaseLive.Edit do
       |> Cases.preload_assoc()
       |> Cases.populate_shortcodes()
 
-    events = case.events |> Enum.sort_by(& &1.received_at, DateTime)
+    events =
+      case.events
+      |> Enum.sort_by(& &1.received_at, DateTime)
+      |> CaseManager.Repo.preload(:attachments)
 
     events_count = Enum.count(events)
 

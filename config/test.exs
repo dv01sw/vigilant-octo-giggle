@@ -1,5 +1,7 @@
 import Config
 
+config :case_manager, :local_uploads_dir, Path.expand("../priv/static/uploads", __DIR__)
+
 # Only in tests, remove the complexity from the password hashing algorithm
 config :bcrypt_elixir, :log_rounds, 1
 

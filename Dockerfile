@@ -89,6 +89,7 @@ ENV LC_ALL=en_US.UTF-8
 
 WORKDIR "/app"
 RUN chown nobody /app
+RUN mkdir -p /priv/static/uploads && chown -R nobody:root /priv/static/uploads
 
 # set runner ENV
 ENV MIX_ENV="prod"

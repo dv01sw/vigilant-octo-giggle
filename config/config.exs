@@ -26,6 +26,9 @@ config :case_manager,
   ecto_repos: [CaseManager.Repo, CaseManager.LivePositionsRepo],
   generators: [timestamp_type: :utc_datetime]
 
+config :case_manager, :service_configs, []
+config :case_manager, :local_uploads_dir, "/priv/static/uploads"
+
 # Configures the endpoint
 config :case_manager, CaseManagerWeb.Endpoint,
   url: [host: "localhost"],

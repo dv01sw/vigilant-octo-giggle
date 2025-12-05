@@ -59,6 +59,13 @@ defmodule CaseManagerWeb.Router do
     plug :verify_api_is_enabled
   end
 
+  pipeline :fallback_static do
+    plug Plug.Static,
+      at: "/priv/static/uploads",
+      from: {CaseManager.Uploads, :local_uploads_dir, []},
+      gzip: false
+  end
+
   ## Routes that require admin users
   scope "/", CaseManagerWeb do
     pipe_through [:browser, :require_admin_user]
@@ -107,6 +114,12 @@ defmodule CaseManagerWeb.Router do
 
       live "/passengers/:id", PassengerLive.Show, :show
       live "/passengers/:id/show/edit", PassengerLive.Show, :edit
+
+      live "/attachment", AttachmentLive.Index, :index
+      live "/attachment/new", AttachmentLive.Form, :new
+      live "/attachment/:id", AttachmentLive.Show, :show
+      live "/attachment/:id/edit", AttachmentLive.Form, :edit
+
       live "/actors", ActorLive.Index, :index
       live "/actors/new", ActorLive.Index, :new
       live "/actors/similarity-merge", ActorLive.SimilarityMerge, :similarity_merge

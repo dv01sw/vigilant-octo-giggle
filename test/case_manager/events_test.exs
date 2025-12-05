@@ -43,6 +43,34 @@ defmodule CaseManager.EventsTest do
       assert {:error, %Ecto.Changeset{}} = Events.create_event()
     end
 
+    test "create_event/1 requires body when attachments are absent" do
+      assert {:error, changeset} =
+               Events.create_event(%{
+                 type: "log_entry",
+                 body: nil,
+                 cases: []
+               })
+
+      assert "can't be blank" in errors_on(changeset).body
+    end
+
+    test "create_event/1 allows empty body when attachments are present" do
+      assert {:ok, %Event{} = event} =
+               Events.create_event(%{
+                 type: "log_entry",
+                 body: nil,
+                 cases: [],
+                 attachments: [
+                   %{
+                     path: "uploads/proof.pdf",
+                     content_type: "application/pdf"
+                   }
+                 ]
+               })
+
+      assert length(event.attachments) == 1
+    end
+
     test "create_event/1 can assign cases by reference" do
       case = case_fixture()
 
@@ -112,6 +140,51 @@ defmodule CaseManager.EventsTest do
       assert event == Events.get_event!(event.id, false)
     end
 
+    test "update_event/2 rejects removing the last attachment without a body" do
+      event =
+        event_fixture(%{
+          body: nil,
+          attachments: [%{path: "uploads/remove-last.pdf", content_type: "application/pdf"}]
+        })
+
+      unloaded_event = Events.get_event!(event.id, false)
+
+      assert {:error, changeset} = Events.update_event(unloaded_event, %{attachments: []})
+      assert "can't be blank" in errors_on(changeset).body
+      assert length(Events.get_event!(event.id).attachments) == 1
+    end
+
+    test "update_event/2 permits removing the last attachment with a body" do
+      event =
+        event_fixture(%{
+          body: nil,
+          attachments: [%{path: "uploads/remove-with-body.pdf"}]
+        })
+
+      assert {:ok, updated_event} =
+               Events.update_event(Events.get_event!(event.id, false), %{
+                 body: "The file has been removed",
+                 attachments: []
+               })
+
+      assert updated_event.attachments == []
+      assert Events.get_event!(event.id).attachments == []
+    end
+
+    test "update_event/2 permits an empty body while an attachment remains" do
+      event =
+        event_fixture(%{
+          body: nil,
+          attachments: [%{path: "uploads/keep-file.pdf"}]
+        })
+
+      assert {:ok, updated_event} =
+               Events.update_event(Events.get_event!(event.id, false), %{title: "Updated"})
+
+      assert updated_event.body == nil
+      assert length(updated_event.attachments) == 1
+    end
+
     test "delete_event/1 deletes the event" do
       event = event_fixture()
       assert {:ok, %Event{}} = Events.delete_event(event)
@@ -121,6 +194,21 @@ defmodule CaseManager.EventsTest do
     test "change_event/1 returns a event changeset" do
       event = event_fixture()
       assert %Ecto.Changeset{} = Events.change_event(event)
+    end
+
+    test "change_event/2 validates attachments on loaded and unloaded events" do
+      event =
+        event_fixture(%{
+          body: nil,
+          attachments: [%{path: "uploads/edit-file.pdf"}]
+        })
+
+      for current_event <- [event, Events.get_event!(event.id, false)] do
+        assert Events.change_event(current_event).valid?
+
+        changeset = Events.change_event(current_event, %{attachments: []})
+        assert "can't be blank" in errors_on(changeset).body
+      end
     end
   end
 
@@ -203,6 +291,95 @@ defmodule CaseManager.EventsTest do
 
       event_with_cases = Events.get_event!(event.id)
       assert Enum.map(event_with_cases.cases, & &1.id) == [case_two.id]
+    end
+
+    test "source update clears omitted optional fields and associations" do
+      case_one = case_fixture()
+
+      existing =
+        event_fixture(%{
+          type: "manual",
+          source_id: "snapshot-clear",
+          title: "Old title",
+          from: "Old sender",
+          metadata: %{"old" => true},
+          cases: [case_one],
+          attachments: [%{path: "uploads/source-old.pdf"}]
+        })
+
+      assert {:ok, updated_event} =
+               Events.create_or_update_event_from_source_id(%{
+                 type: "manual",
+                 source_id: "snapshot-clear",
+                 body: "New body"
+               })
+
+      assert updated_event.id == existing.id
+      assert updated_event.title == nil
+      assert updated_event.from == nil
+      assert updated_event.metadata == nil
+      assert updated_event.cases == []
+      assert updated_event.attachments == []
+    end
+
+    test "source update rolls back when omitted body and attachments would leave an empty event" do
+      existing =
+        event_fixture(%{
+          type: "manual",
+          source_id: "snapshot-invalid",
+          body: nil,
+          attachments: [%{path: "uploads/source-required.pdf"}]
+        })
+
+      assert_raise Ecto.InvalidChangesetError, fn ->
+        Events.create_or_update_event_from_source_id(%{
+          type: "manual",
+          source_id: "snapshot-invalid"
+        })
+      end
+
+      reloaded_event = Events.get_event!(existing.id)
+      assert reloaded_event.body == nil
+      assert length(reloaded_event.attachments) == 1
+    end
+
+    test "source update accepts an attachment without a body" do
+      existing = event_fixture(%{type: "manual", source_id: "snapshot-file"})
+
+      assert {:ok, updated_event} =
+               Events.create_or_update_event_from_source_id(%{
+                 type: "manual",
+                 source_id: "snapshot-file",
+                 attachments: [%{path: "uploads/source-new.pdf"}]
+               })
+
+      assert updated_event.id == existing.id
+      assert updated_event.body == nil
+      assert length(updated_event.attachments) == 1
+    end
+
+    test "source update replaces supplied attachments" do
+      existing =
+        event_fixture(%{
+          type: "manual",
+          source_id: "snapshot-replace-file",
+          body: nil,
+          attachments: [%{path: "uploads/source-before.pdf"}]
+        })
+
+      assert {:ok, updated_event} =
+               Events.create_or_update_event_from_source_id(%{
+                 type: "manual",
+                 source_id: "snapshot-replace-file",
+                 attachments: [%{path: "uploads/source-after.pdf"}]
+               })
+
+      assert updated_event.id == existing.id
+      assert Enum.map(updated_event.attachments, & &1.path) == ["uploads/source-after.pdf"]
+
+      assert Enum.map(Events.get_event!(existing.id).attachments, & &1.path) == [
+               "uploads/source-after.pdf"
+             ]
     end
 
     test "returns error changeset when required fields are missing" do

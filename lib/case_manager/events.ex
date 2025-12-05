@@ -107,6 +107,7 @@ defmodule CaseManager.Events do
   """
   def update_event(%Event{} = event, attrs) do
     event
+    |> Repo.preload(:attachments)
     |> Event.changeset(attrs)
     |> Repo.update()
     |> broadcast(:event_updated)
@@ -138,46 +139,43 @@ defmodule CaseManager.Events do
 
   """
   def change_event(%Event{} = event, attrs \\ %{}) do
-    Event.changeset(event, attrs)
+    event
+    |> Repo.preload(:attachments)
+    |> Event.changeset(attrs)
   end
 
   @doc """
-  Creates or updates an event based on source_id and id.
+  Creates or replaces an event based on type and source_id.
 
-  If an event with the same source_id or id exists, it will be replaced with the new values.
-  If it doesn't exist, a new event will be created.
+  Omitted optional fields and associations are cleared from an existing event.
 
   ## Examples
 
-      iex> create_or_update_event(%{source_id: "source-123", id: "123", title: "New Title"})
+      iex> create_or_update_event_from_source_id(%{source_id: "source-123", type: "manual", body: "New body"})
       {:ok, %Event{}}
 
   """
-  # TODO: There is probly a more elegant way...
   def create_or_update_event_from_source_id(attrs) do
-    {case_attrs, event_attrs} = Map.split(attrs, [:cases, "cases"])
-
     result =
       Repo.transaction(fn ->
         event =
           %Event{}
-          |> Event.changeset(event_attrs)
+          |> Event.source_changeset(
+            Map.drop(attrs, [:cases, "cases", :attachments, "attachments"])
+          )
           |> Repo.insert!(
             on_conflict: {:replace_all_except, [:id, :inserted_at]},
             conflict_target: [:type, :source_id],
             returning: true
           )
 
-        if case_attrs != %{} do
-          cases = case_attrs[:cases] || case_attrs["cases"]
-
-          event
-          |> Repo.preload(:cases)
-          |> Event.changeset(%{cases: cases})
-          |> Repo.update!()
-        else
-          event
-        end
+        event
+        |> Repo.preload([:cases, :attachments])
+        |> Event.changeset(%{
+          cases: attrs[:cases] || attrs["cases"] || [],
+          attachments: attrs[:attachments] || attrs["attachments"] || []
+        })
+        |> Repo.update!()
       end)
 
     case result do
