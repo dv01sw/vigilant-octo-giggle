@@ -373,7 +373,7 @@ export const Mapbox = {
       });
 
       // Make showTrack available to popups
-      new TrackInspection(map, tracksData);
+      new TrackInspection(map, positionData);
       markerManager.loadMarkers();
 
       // Initialize marker window

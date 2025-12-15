@@ -13,9 +13,9 @@ function closestPointOnSegment(p, v, w) {
 }
 
 export class TrackInspection {
-  constructor(map, tracksData) {
+  constructor(map, positionData) {
     this.map = map;
-    this.tracksData = tracksData;
+    this.positionData = positionData;
     this.active = false;
     this.lineId = "inspection-line";
     this.pointId = "inspection-point";
@@ -24,7 +24,7 @@ export class TrackInspection {
     this.keyHandler = this.onKeyDown.bind(this);
 
     eventBus.on("track:inspect", (e) => {
-      this.start(this.tracksData[e.detail.id]);
+      this.start(this.positionData.tracks[e.detail.id]);
     });
   }
 
