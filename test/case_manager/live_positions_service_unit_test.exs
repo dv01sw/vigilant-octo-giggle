@@ -8,7 +8,7 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
           id: "TEST01",
           name: "Test Track",
           type: :aircraft,
-          positions: [[~U[2025-07-03 10:00:00Z], 10.0, 20.0, 90]],
+          positions: [[~U[2025-07-03 10:00:00Z], 10.0, 20.0]],
           actor: nil
         }
       }
@@ -28,8 +28,8 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
       assert length(updated_track.positions) == 2
 
       assert updated_track.positions == [
-               [~U[2025-07-03 11:00:00Z], 11.0, 21.0, 95],
-               [~U[2025-07-03 10:00:00Z], 10.0, 20.0, 90]
+               [~U[2025-07-03 11:00:00Z], 11.0, 21.0],
+               [~U[2025-07-03 10:00:00Z], 10.0, 20.0]
              ]
     end
 
@@ -79,7 +79,7 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
         CaseManager.LivePositionsService.add_position({:update, empty_track}, new_position)
 
       assert length(updated_track.positions) == 1
-      assert hd(updated_track.positions) == [new_position.timestamp, 11.0, 21.0, 95]
+      assert hd(updated_track.positions) == [new_position.timestamp, 11.0, 21.0]
     end
 
     test "adds a position to a new track with no positions" do
@@ -100,7 +100,7 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
 
       assert updated_track.id == "NEW01"
       assert length(updated_track.positions) == 1
-      assert hd(updated_track.positions) == [new_position.timestamp, 11.0, 21.0, 95]
+      assert hd(updated_track.positions) == [new_position.timestamp, 11.0, 21.0]
     end
 
     test "ignores position older then the head", %{track: track} do
@@ -115,7 +115,7 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
         CaseManager.LivePositionsService.add_position({:update, track}, older_position)
 
       expected_positions = [
-        [~U[2025-07-03 10:00:00Z], 10.0, 20.0, 90]
+        [~U[2025-07-03 10:00:00Z], 10.0, 20.0]
       ]
 
       assert length(updated_track.positions) == 1
@@ -126,13 +126,13 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
   describe "average_distance_over_time" do
     test "average_distance_over_time with aligned tracks" do
       positions1 = [
-        [1_735_689_660, 10.1, 10.1, nil],
-        [1_735_689_600, 10.0, 10.0, nil]
+        [1_735_689_660, 10.1, 10.1],
+        [1_735_689_600, 10.0, 10.0]
       ]
 
       positions2 = [
-        [1_735_689_660, 10.1, 10.1, nil],
-        [1_735_689_600, 10.0, 10.0, nil]
+        [1_735_689_660, 10.1, 10.1],
+        [1_735_689_600, 10.0, 10.0]
       ]
 
       # distance should be 0
@@ -140,15 +140,15 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
                0.0
 
       positions3 = [
-        [1_735_689_720, 34.502, 15.502, nil],
-        [1_735_689_660, 34.501, 15.501, nil],
-        [1_735_689_600, 34.5, 15.5, nil]
+        [1_735_689_720, 34.502, 15.502],
+        [1_735_689_660, 34.501, 15.501],
+        [1_735_689_600, 34.5, 15.5]
       ]
 
       positions4 = [
-        [1_735_689_720, 34.5021, 15.5021, nil],
-        [1_735_689_660, 34.5011, 15.5011, nil],
-        [1_735_689_600, 34.5001, 15.5001, nil]
+        [1_735_689_720, 34.5021, 15.5021],
+        [1_735_689_660, 34.5011, 15.5011],
+        [1_735_689_600, 34.5001, 15.5001]
       ]
 
       distance =
@@ -160,15 +160,15 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
     test "average_distance_over_time with gaps" do
       # pos2 has a gap
       positions1 = [
-        [1_735_689_720, 10.2, 10.2, nil],
-        [1_735_689_660, 10.1, 10.1, nil],
-        [1_735_689_600, 10.0, 10.0, nil]
+        [1_735_689_720, 10.2, 10.2],
+        [1_735_689_660, 10.1, 10.1],
+        [1_735_689_600, 10.0, 10.0]
       ]
 
       positions2 = [
-        [1_735_689_720, 10.2, 10.2, nil],
+        [1_735_689_720, 10.2, 10.2],
         # no 00:01:00 point
-        [1_735_689_600, 10.0, 10.0, nil]
+        [1_735_689_600, 10.0, 10.0]
       ]
 
       # shorter is pos2.
@@ -182,19 +182,19 @@ defmodule CaseManager.LivePositionsServiceUnitTest do
     test "average_distance_over_time with irregular, overlapping tracks" do
       # Track 1: longer, regular intervals
       positions1 = [
-        [1_735_689_900, 10.5, 10.5, nil],
-        [1_735_689_840, 10.4, 10.4, nil],
-        [1_735_689_780, 10.3, 10.3, nil],
-        [1_735_689_720, 10.2, 10.2, nil],
-        [1_735_689_660, 10.1, 10.1, nil],
-        [1_735_689_600, 10.0, 10.0, nil]
+        [1_735_689_900, 10.5, 10.5],
+        [1_735_689_840, 10.4, 10.4],
+        [1_735_689_780, 10.3, 10.3],
+        [1_735_689_720, 10.2, 10.2],
+        [1_735_689_660, 10.1, 10.1],
+        [1_735_689_600, 10.0, 10.0]
       ]
 
       # Track 2: shorter, irregular intervals, joins later
       positions2 = [
-        [1_735_689_900, 10.51, 10.51, nil],
-        [1_735_689_780, 10.31, 10.31, nil],
-        [1_735_689_720, 10.21, 10.21, nil]
+        [1_735_689_900, 10.51, 10.51],
+        [1_735_689_780, 10.31, 10.31],
+        [1_735_689_720, 10.21, 10.21]
       ]
 
       distance =

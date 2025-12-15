@@ -210,7 +210,7 @@ defmodule CaseManager.LivePositionsService do
     Enum.filter(positions, fn [ts | _] -> ts >= start_time && ts <= stop_time end)
   end
 
-  defp get_distance_of_pair({[_, lat1, lon1, _], [_, lat2, lon2, _]}) do
+  defp get_distance_of_pair({[_, lat1, lon1], [_, lat2, lon2]}) do
     GeoTools.distance_in_km(lat1, lon1, lat2, lon2)
   end
 
@@ -223,22 +223,39 @@ defmodule CaseManager.LivePositionsService do
 
   # Add Position to track: Same lat/lon as last position — ignore
   def add_position(
-        {_, %{positions: [[_prev_ts, lat, lon, _] | _]} = track},
+        {_, %{positions: [[_prev_ts, lat, lon] | _]} = track},
         %{lat: lat, lon: lon}
       ) do
     {:skipped, track}
   end
 
-  # Add Position to track: New timestamp older or equal to last one — ignore
+  # Add Position to track: New timestamp equal to last one — ignore
   def add_position(
-        {_, %{positions: [[prev_ts, _, _, _] | _]} = track},
+        {_, %{positions: [[prev_ts, _lat, _lon | _] | _]} = track},
         %{timestamp: timestamp}
       )
-      when timestamp <= prev_ts do
+      when timestamp == prev_ts do
     {:skipped, track}
   end
 
+  # Add Position to track: New timestamp older than last one — ignore but strip any trailing data
+  def add_position(
+        {_, %{positions: [[prev_ts, lat2, lon2 | _] | rest]} = track},
+        %{timestamp: timestamp}
+      )
+      when timestamp < prev_ts do
+    {:skipped, %{track | positions: [[prev_ts, lat2, lon2] | rest]}}
+  end
+
   # Add Position to track: Valid new position — prepend
+  def add_position(
+        {new_or_update, %{positions: [[prev_ts, prev_lat, prev_lon | _] | rest]} = track},
+        %{lat: lat, lon: lon, timestamp: timestamp}
+      ) do
+    {new_or_update,
+     %{track | positions: [[timestamp, lat, lon], [prev_ts, prev_lat, prev_lon] | rest]}}
+  end
+
   def add_position(
         {new_or_update, %{positions: positions} = track},
         %{lat: lat, lon: lon, timestamp: timestamp}
@@ -292,7 +309,7 @@ defmodule CaseManager.LivePositionsService do
   end
 
   defp broadcast({:update, track}) do
-    [timestamp, lat, lon, _course] = hd(track.positions)
+    [timestamp, lat, lon] = hd(track.positions)
     broadcast_position_update(track.id, timestamp, lat, lon, track.type)
   end
 

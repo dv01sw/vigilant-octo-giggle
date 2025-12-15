@@ -121,7 +121,7 @@ defmodule CaseManager.LivePositionsServiceTest do
     tracks = LivePositionsService.get_adsb_tracks()
     track = Enum.find(tracks, &(&1.id == "TEST123"))
     assert track != nil
-    assert [[unix, 56.78, 12.34, _]] = track.positions
+    assert [[unix, 56.78, 12.34]] = track.positions
     assert unix == DateTime.to_unix(now)
   end
 
@@ -144,7 +144,7 @@ defmodule CaseManager.LivePositionsServiceTest do
     [track] = LivePositionsService.get_ais_tracks()
     assert track.ship_id == 99
     unix_now = DateTime.to_unix(now)
-    assert [[^unix_now, 65.43, 9.87, 270]] = track.positions
+    assert [[^unix_now, 65.43, 9.87]] = track.positions
   end
 
   test "ignores ADSBPosition with source_id = 0" do
