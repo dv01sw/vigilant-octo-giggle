@@ -35,6 +35,7 @@ defmodule CaseManagerWeb.EventHelper do
   end
 
   defp get_user_name(nil), do: "Unknown User"
+
   defp get_user_name(user_id) do
     case Accounts.get_user(user_id) do
       nil -> "Unknown User"

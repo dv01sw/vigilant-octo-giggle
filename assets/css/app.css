@@ -107,11 +107,11 @@
     --color-info: oklch(64.7% 0.109 240);
     --color-info-content: oklch(29% 0.066 243.157);
     --color-success: oklch(78% 0.154 159.6);
-    --color-success-content: oklch(37% 0.077 168.94);
+    --color-success-content: oklch(44.6% 0.113 159.6);
     --color-warning: oklch(83.8% 0.153 84.4);
     --color-warning-content: oklch(41% 0.112 45.904);
     --color-error: oklch(57% 0.245 27.325);
-    --color-error-content: oklch(27% 0.105 12.094);
+    --color-error-content: oklch(38.5% 0.184 13.4);
     --radius-selector: 0.25rem;
     --radius-field: 0.5rem;
     --radius-box: 0.5rem;

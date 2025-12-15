@@ -23,6 +23,7 @@ export class ContextMenuTools {
             .then(() => {
               eventBus.dispatch("notification:show", {
                 message: "Decimal coordinates copied to clipboard",
+                type: "success"
               });
             })
             .catch((err) => {
@@ -42,6 +43,7 @@ export class ContextMenuTools {
             .then(() => {
               eventBus.dispatch("notification:show", {
                 message: "DMS coordinates copied to clipboard",
+                type: "success"
               });
             })
             .catch((err) => {

@@ -12,7 +12,7 @@ export class NotificationTools {
     eventBus.on("notification:hide", (e) => this.hide(e.detail.id));
   }
 
-  show({ message, duration = 2000, sticky = false, id = null }) {
+  show({ message, duration = 2000, sticky = false, id = null, type = "success" }) {
     if (sticky && !id) {
       console.error("Sticky notifications require an ID.");
       return;
@@ -23,8 +23,16 @@ export class NotificationTools {
 
     const notificationId = id || `notif-${Date.now()}-${Math.random()}`;
     const notification = document.createElement("div");
+    
+    // Set alert classes based on type
+    const alertClasses = {
+      info: "alert alert-info alert-soft text-info-content! border-info!",
+      success: "alert alert-success alert-soft text-success-content! border-success!",
+      warning: "alert alert-warning alert-soft text-warning-content! border-warning!"
+    };
+    
     notification.className =
-      "alert alert-info text-white px-4 py-2 rounded shadow-lg transform transition-all duration-300 opacity-0 translate-x-full flex items-center";
+      `${alertClasses[type] || alertClasses.success} px-4 py-2 rounded shadow-lg transform transition-all duration-300 opacity-0 translate-x-full flex items-center`;
     notification.innerHTML = message;
 
     if (sticky) {
@@ -38,10 +46,7 @@ export class NotificationTools {
     this.notificationContainer.appendChild(notification);
     this.notifications.set(notificationId, notification);
 
-    // Animate in
-    setTimeout(() => {
-      notification.classList.remove("opacity-0", "translate-x-full");
-    }, 10);
+    this.animateIn(notification);
 
     if (!sticky) {
       setTimeout(() => {
@@ -49,6 +54,15 @@ export class NotificationTools {
       }, duration);
     }
     return notificationId;
+  }
+
+  animateIn(element) {
+    // Add initial hidden state for animation
+    element.classList.add("translate-x-full", "opacity-0");
+    // Trigger animation after a brief delay
+    setTimeout(() => {
+      element.classList.remove("translate-x-full", "opacity-0");
+    }, 10);
   }
 
   hide(id) {

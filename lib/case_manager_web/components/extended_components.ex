@@ -232,7 +232,9 @@ defmodule CaseManagerWeb.ExtendedComponents do
         name="hero-chevron-right"
         class="h-5 w-5 toggle-icon transition-transform duration-300 block"
       />
-      <span class="event-count hidden text-md font-semibold whitespace-nowrap">{@count} log entries</span>
+      <span class="event-count hidden text-md font-semibold whitespace-nowrap">
+        {@count} log entries
+      </span>
     </button>
     """
   end

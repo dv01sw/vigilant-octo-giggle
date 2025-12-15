@@ -79,8 +79,9 @@ export class TrackInspection {
     this.active = true;
     eventBus.dispatch("notification:show", {
       id: "track-inspection-notification",
-      message: "Track inspection active. Press ESC to exit.",
+      message: "Track inspection active. Press <kbd class='kbd -mx-2 text-black dark:text-white'>ESC</kbd> to exit.",
       sticky: true,
+      type: "info"
     });
   }
 

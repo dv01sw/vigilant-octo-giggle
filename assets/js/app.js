@@ -93,11 +93,27 @@ Hooks.ColumnToggle = {
 
 Hooks.Flash = {
   mounted() {
+    this.animateIn();
     this.setupAutoHide();
   },
 
   updated() {
+    this.animateIn();
     this.setupAutoHide();
+  },
+
+  destroyed() {
+    // Add exit animation when element is removed
+    this.el.classList.add("translate-x-full", "opacity-0");
+  },
+
+  animateIn() {
+    // Add initial hidden state for animation
+    this.el.classList.add("translate-x-full", "opacity-0");
+    // Trigger animation after a brief delay
+    setTimeout(() => {
+      this.el.classList.remove("translate-x-full", "opacity-0");
+    }, 10);
   },
 
   setupAutoHide() {
