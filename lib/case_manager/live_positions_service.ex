@@ -241,23 +241,23 @@ defmodule CaseManager.LivePositionsService do
   # Add Position to track: Valid new position — prepend
   def add_position(
         {new_or_update, %{positions: positions} = track},
-        %{lat: lat, lon: lon, timestamp: timestamp, course: course}
+        %{lat: lat, lon: lon, timestamp: timestamp}
       ) do
-    {new_or_update, %{track | positions: [[timestamp, lat, lon, course] | positions]}}
+    {new_or_update, %{track | positions: [[timestamp, lat, lon] | positions]}}
   end
 
   def add_position(
         {:new, track},
-        %{lat: lat, lon: lon, timestamp: timestamp, course: course}
+        %{lat: lat, lon: lon, timestamp: timestamp}
       ) do
-    {:new, Map.put(track, :positions, [[timestamp, lat, lon, course]])}
+    {:new, Map.put(track, :positions, [[timestamp, lat, lon]])}
   end
 
   def add_position(
         {:new_and_merge, track},
-        %{lat: lat, lon: lon, timestamp: timestamp, course: course}
+        %{lat: lat, lon: lon, timestamp: timestamp}
       ) do
-    {:new_and_merge, Map.put(track, :positions, [[timestamp, lat, lon, course]])}
+    {:new_and_merge, Map.put(track, :positions, [[timestamp, lat, lon]])}
   end
 
   defp store_adsb_track({:skipped, track}, _all_tracks) do
@@ -302,8 +302,7 @@ defmodule CaseManager.LivePositionsService do
            timestamp: ts,
            source_id: source_id,
            pos_geo: pos_geo,
-           inside_target_area: 1,
-           course: course
+           inside_target_area: 1
          },
          state
        ) do
@@ -323,8 +322,7 @@ defmodule CaseManager.LivePositionsService do
         ship_name,
         timestamp,
         lat,
-        lon,
-        course
+        lon
       )
 
     insert(updated_tracks, :ais_tracks)
@@ -481,8 +479,7 @@ defmodule CaseManager.LivePositionsService do
     [
       DateTime.to_unix(position.timestamp),
       position.pos_geo.coordinates |> elem(1),
-      position.pos_geo.coordinates |> elem(0),
-      position.course
+      position.pos_geo.coordinates |> elem(0)
     ]
   end
 
@@ -495,7 +492,7 @@ defmodule CaseManager.LivePositionsService do
     end)
   end
 
-  defp update_ais_track(tracks, ship_id, ship_name, timestamp, lat, lon, course) do
+  defp update_ais_track(tracks, ship_id, ship_name, timestamp, lat, lon) do
     display_name = ship_name || ship_id
 
     new_track =
@@ -505,12 +502,12 @@ defmodule CaseManager.LivePositionsService do
             type: :ship,
             id: display_name,
             ship_id: ship_id,
-            positions: [[timestamp, lat, lon, course]]
+            positions: [[timestamp, lat, lon]]
           }
 
         track ->
           # TODO: Add same ignore dupe handling as in ADSB
-          updated_positions = [[timestamp, lat, lon, course] | track.positions]
+          updated_positions = [[timestamp, lat, lon] | track.positions]
           %{track | positions: updated_positions, id: display_name}
       end
 

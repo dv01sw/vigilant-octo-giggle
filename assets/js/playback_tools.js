@@ -225,8 +225,7 @@ export class PlaybackManager {
 
         if (!firstPos) return null;
 
-        const course =
-          calculateHeading(secondPos, firstPos) || firstPos[3] || 0;
+        const course = calculateHeading(secondPos, firstPos) || 0;
         const speed = calculateSpeed(secondPos, firstPos);
 
         return {

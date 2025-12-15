@@ -193,7 +193,7 @@ export const Mapbox = {
         const firstPos = track.positions[0];
         const secondPos = track.positions[1];
         // Calculate course from track.positions
-        let course = calculateHeading(secondPos, firstPos) || firstPos[3] || 0;
+        let course = calculateHeading(secondPos, firstPos) || 0;
         const speed = calculateSpeed(secondPos, firstPos);
         return {
           lat: firstPos[1],
