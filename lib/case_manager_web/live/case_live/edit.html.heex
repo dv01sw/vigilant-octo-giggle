@@ -16,18 +16,7 @@
     </div>
   </div>
 
-  <button
-    phx-hook="ColumnToggle"
-    id="column-toggle"
-    class="fixed top-20 right-4 z-1 p-2 rounded-full bg-web-orange-500 dark:bg-web-orange-600 text-white hover:bg-web-orange-600 dark:hover:bg-web-orange-700 transition-all duration-300 min-w-[2.5rem] flex items-center justify-center px-4 gap-2"
-  >
-    <span class="close-text text-md font-semibold whitespace-nowrap">Close messages</span>
-    <.icon
-      name="hero-chevron-right"
-      class="h-5 w-5 toggle-icon transition-transform duration-300 block"
-    />
-    <span class="event-count hidden text-md font-semibold whitespace-nowrap"></span>
-  </button>
+  <.column_toggle_button />
 
   <div class="w-1/2 overflow-y-auto pr-4" id="right-column">
     <div class="flex justify-between items-center">

@@ -53,7 +53,7 @@ defmodule CaseManagerWeb.CaseForm do
         <%= if assigns[:imported_case] do %>
           <.input field={@form[:imported_id]} type="hidden" value={@imported_case.id} />
         <% end %>
-        <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Base data</h1>
+        <h1 class="text-primary pt-8 font-semibold">Base data</h1>
         <.input
           field={@form[:name]}
           type="text"
@@ -82,7 +82,7 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
         />
 
-        <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Departure</h1>
+        <h1 class="text-primary pt-8 font-semibold">Departure</h1>
 
         <.input
           field={@form[:departure_id]}
@@ -120,7 +120,7 @@ defmodule CaseManagerWeb.CaseForm do
           />
         </div>
         <div class="flex between items-baseline justify-between">
-          <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold grow">Positions</h1>
+          <h1 class="text-primary pt-8 font-semibold grow">Positions</h1>
           <button
             type="button"
             name="case[positions_sort][]"
@@ -159,7 +159,7 @@ defmodule CaseManagerWeb.CaseForm do
 
         <input type="hidden" name="case[positions_drop][]" />
 
-        <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Involved parties</h1>
+        <h1 class="text-primary pt-8 font-semibold">Involved parties</h1>
         <.input
           field={@form[:phone_number]}
           type="text"
@@ -203,7 +203,7 @@ defmodule CaseManagerWeb.CaseForm do
 
         <.input field={@form[:alerted_at]} type="datetime-local" label="Time of first alert" />
 
-        <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">The boat</h1>
+        <h1 class="text-primary pt-8 font-semibold">The boat</h1>
         <.input
           field={@form[:boat_type]}
           type="select"
@@ -257,7 +257,7 @@ defmodule CaseManagerWeb.CaseForm do
           />
         </div>
 
-        <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">People on Board</h1>
+        <h1 class="text-primary pt-8 font-semibold">People on Board</h1>
         <div class="flex gap-4 flex-row flex-wrap">
           <.input
             field={@form[:pob_total]}
@@ -316,7 +316,7 @@ defmodule CaseManagerWeb.CaseForm do
             force_validate={true}
           />
         </div>
-        <h2 class="dark:text-indigo-300 text-indigo-600 pt-4 font-semibold">
+        <h2 class="text-primary pt-4 font-semibold">
           Nationalities on Board
         </h2>
         <div id="nationalities-container">
@@ -369,7 +369,7 @@ defmodule CaseManagerWeb.CaseForm do
         </div>
 
         <div class="flex between items-baseline justify-between">
-          <h2 class="dark:text-indigo-300 text-indigo-600 pt-4 font-semibold">
+          <h2 class="text-primary pt-4 font-semibold">
             Individual Passengers
           </h2>
           <button
@@ -413,7 +413,7 @@ defmodule CaseManagerWeb.CaseForm do
           </div>
         </.inputs_for>
 
-        <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Outcome</h1>
+        <h1 class="text-primary pt-8 font-semibold">Outcome</h1>
         <.input
           field={@form[:outcome]}
           type="select"
@@ -483,7 +483,7 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
         />
 
-        <h1 class="dark:text-indigo-300 text-indigo-600 pt-8 font-semibold">Meta</h1>
+        <h1 class="text-primary pt-8 font-semibold">Meta</h1>
         <.live_component
           module={CaseManagerWeb.Components.SelectComponent}
           id="tags"

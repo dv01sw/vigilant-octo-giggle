@@ -139,7 +139,7 @@ defmodule CaseManagerWeb.Components.SelectComponent do
     <input type="hidden" name={"case[#{@field_name}][]"} />
     <.inputs_for :let={f} field={@form[@field_name]} skip_hidden={true}>
       <% name_val = @label_fn.(f.data) || Phoenix.HTML.Form.input_value(f, :name) %>
-      <.tag_badge color={@color_function.(f.data)}>
+      <.tag_badge color={@color_function.(f.data)} class="mb-1">
         {name_val}
         <:actions>
           <button
@@ -165,7 +165,7 @@ defmodule CaseManagerWeb.Components.SelectComponent do
     ~H"""
     <% values = Phoenix.HTML.Form.input_value(@form, @field_name) || [] %>
     <%= for {value, idx} <- Enum.with_index(values) do %>
-      <.tag_badge color={@color_function.(value)}>
+      <.tag_badge color={@color_function.(value)} class="mb-1">
         {@label_fn.(value)}
         <:actions>
           <button

@@ -110,11 +110,11 @@ defmodule CaseManagerWeb.ExtendedComponents do
       ]}
       page_link_attrs={[
         class:
-          "shadow rounded-lg space-x-4 bg-primary text-primary-content hover:bg-accent dark:hover:bg-gray-950 py-2 px-2 sm:px-3"
+          "shadow rounded-lg space-x-4 bg-primary text-primary-content hover:bg-secondary dark:hover:bg-gray-950 py-2 px-2 sm:px-3"
       ]}
       current_page_link_attrs={[
         class:
-          "shadow rounded-lg space-x-4 bg-accent text-primary-content hover:bg-accent dark:hover:bg-gray-950 py-2 px-2 sm:px-3"
+          "shadow rounded-lg space-x-4 bg-secondary text-primary-content hover:bg-secondary dark:hover:bg-gray-950 py-2 px-2 sm:px-3"
       ]}
       page_links={@page_links}
     >
@@ -175,6 +175,23 @@ defmodule CaseManagerWeb.ExtendedComponents do
         </a>
       </div>
     </div>
+    """
+  end
+
+  def column_toggle_button(assigns) do
+    ~H"""
+    <button
+      phx-hook="ColumnToggle"
+      id="column-toggle"
+      class="fixed top-20 right-4 z-1 p-2 rounded-full bg-accent text-white hover:brightness-90 transition-all duration-300 min-w-10 flex items-center justify-center px-4 gap-2"
+    >
+      <span class="close-text text-md font-semibold whitespace-nowrap">Close messages</span>
+      <.icon
+        name="hero-chevron-right"
+        class="h-5 w-5 toggle-icon transition-transform duration-300 block"
+      />
+      <span class="event-count hidden text-md font-semibold whitespace-nowrap"></span>
+    </button>
     """
   end
 end

@@ -55,7 +55,7 @@
     --radius-box: 0.5rem;
     --size-selector: 0.21875rem;
     --size-field: 0.25rem;
-    --border: 1.8px;
+    --border: 1.6px;
     --depth: 1;
     --noise: 0;
 }
@@ -66,31 +66,31 @@
     prefersdark: false;
     color-scheme: "light";
     --color-base-100: oklch(100% 0 0);
-    --color-base-200: oklch(99% 0 0);
+    --color-base-200: oklch(99.5% 0 0);
     --color-base-300: oklch(95% 0 0);
     --color-base-content: oklch(21% 0.006 285.885);
-    --color-primary: oklch(43% 0.218 303.724);
+    --color-primary: oklch(43.6% 0.199 305);
     --color-primary-content: oklch(98% 0.003 247.858);
-    --color-secondary: oklch(59% 0.249 0.584);
+    --color-secondary: oklch(43.1% 0.192 3.8);
     --color-secondary-content: oklch(98% 0.003 247.858);
-    --color-accent: oklch(51% 0.253 323.949);
-    --color-accent-content: oklch(38% 0.063 188.416);
+    --color-accent: oklch(76.8% 0.223 74.6);
+    --color-accent-content: oklch(98% 0.003 247.858);
     --color-neutral: oklch(14% 0.005 285.823);
     --color-neutral-content: oklch(92% 0.004 286.32);
-    --color-info: oklch(74% 0.16 232.661);
+    --color-info: oklch(78% 0.154 211.53);
     --color-info-content: oklch(29% 0.066 243.157);
-    --color-success: oklch(76% 0.177 163.223);
+    --color-success: oklch(78% 0.154 159.6);
     --color-success-content: oklch(37% 0.077 168.94);
-    --color-warning: oklch(82% 0.189 84.429);
+    --color-warning: oklch(83.8% 0.153 84.4);
     --color-warning-content: oklch(41% 0.112 45.904);
-    --color-error: oklch(71% 0.194 13.428);
+    --color-error: oklch(71% 0.154 13.4);
     --color-error-content: oklch(27% 0.105 12.094);
     --radius-selector: 0.25rem;
     --radius-field: 0.5rem;
     --radius-box: 0.5rem;
     --size-selector: 0.21875rem;
     --size-field: 0.25rem;
-    --border: 2px;
+    --border: 1.4px;
     --depth: 1;
     --noise: 0;
 }
@@ -224,17 +224,25 @@ body.initial-mount-complete .fade-in {
 }
 
 @layer utilities {
-  .input {
-    @supports (color: color-mix(in lab, red, red)) {
-      --input-color: color-mix(in oklab, var(--color-base-content) 30%, #0000);
+    .input {
+        @supports (color: color-mix(in lab, red, red)) {
+            --input-color: color-mix(
+                in oklab,
+                var(--color-base-content) 30%,
+                #0000
+            );
+        }
     }
-  }
 }
 @layer utilities {
-  .select {
-    @supports (color: color-mix(in lab, red, red)) {
-      --input-color: color-mix(in oklab, var(--color-base-content) 30%, #0000);
-      border-color: var(--input-color);
+    .select {
+        @supports (color: color-mix(in lab, red, red)) {
+            --input-color: color-mix(
+                in oklab,
+                var(--color-base-content) 30%,
+                #0000
+            );
+            border-color: var(--input-color);
+        }
     }
-  }
 }
