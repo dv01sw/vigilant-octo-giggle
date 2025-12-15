@@ -306,7 +306,7 @@ defmodule CaseManagerWeb.CoreComponents do
             {@main_title}
           </button>
         </a>
-        
+
     <!-- Dropdown toggle -->
         <button
           type="button"
@@ -320,7 +320,7 @@ defmodule CaseManagerWeb.CoreComponents do
         >
           <.icon name="hero-chevron-down-solid" class="h-4 mt-1 w-3" />
         </button>
-        
+
     <!-- Dropdown menu -->
         <div
           id={"#{@id}-menu"}
@@ -364,7 +364,8 @@ defmodule CaseManagerWeb.CoreComponents do
     * For live file uploads, see `Phoenix.Component.live_file_input/1`
 
   See https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input
-  for more information.
+  for more information. Unsupported types, such as hidden and radio,
+  are best written directly in your templates.
 
   ## Examples
 
@@ -438,10 +439,7 @@ defmodule CaseManagerWeb.CoreComponents do
         name={@name}
         value="true"
         checked={@checked}
-        class={[
-          "rounded border-zinc-300 dark:border-zinc-500  text-zinc-900 focus:ring-0 dark:bg-zinc-900 dark:text-zinc-100 checked:dark:!bg-zinc-900 checked:dark:!border-zinc-500 box-border",
-          @class
-        ]}
+        class={["checkbox", @class]}
         {@rest}
       />
       <.error :for={msg <- @errors}>{msg}</.error>
@@ -459,9 +457,8 @@ defmodule CaseManagerWeb.CoreComponents do
         id={@id}
         name={@name}
         class={[
-          "block w-full rounded-lg text-zinc-900 focus:ring-0 sm:text-sm sm:leading-5 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-2 box-border",
-          @errors == [] && "border-zinc-300 dark:border-zinc-600 focus:border-zinc-400",
-          @errors != [] && "border-rose-400 focus:border-rose-400 has-errors",
+          "select select-bordered w-full",
+          @errors != [] && "select-error has-errors",
           @class
         ]}
         multiple={@multiple}
@@ -560,11 +557,7 @@ defmodule CaseManagerWeb.CoreComponents do
         id={@id}
         value={@value || nil}
         checked={@checked}
-        class={[
-          "border-2 rounded-full border-zinc-300 dark:border-zinc-500 text-zinc-900 focus:ring-0 dark:focus:border-2 box-border",
-          "checked:dark:!border-zinc-500",
-          @class
-        ]}
+        class={["radio", @class]}
         {@rest}
       />
       <.label for={@id} class={@label_class}>{@label || @value}</.label>
@@ -584,10 +577,9 @@ defmodule CaseManagerWeb.CoreComponents do
         id={@id}
         name={@name}
         class={[
-          "block w-full rounded-lg text-zinc-900 dark:text-zinc-100 dark:bg-zinc-900 focus:ring-0 sm:text-sm sm:leading-5",
-          "min-h-[6rem] tabular-nums slashed-zero dark:focus:border-2 box-border",
-          @errors == [] && "border-zinc-300 dark:border-zinc-500 focus:border-zinc-400",
-          @errors != [] && "border-rose-400 focus:border-rose-400 has-errors",
+          "textarea textarea-bordered w-full",
+          "min-h-[6rem]",
+          @errors != [] && "textarea-error has-errors",
           @class
         ]}
         {@rest}
@@ -625,11 +617,8 @@ defmodule CaseManagerWeb.CoreComponents do
           id={@id}
           value={Phoenix.HTML.Form.normalize_value(@type, @value)}
           class={[
-            "block w-full rounded-lg text-zinc-900 focus:ring-0 sm:text-sm sm:leading-5",
-            "tabular-nums slashed-zero dark:focus:ring-0 dark:focus:border-2 box-border",
-            "dark:bg-zinc-900 dark:text-zinc-100",
-            @errors == [] && "border-zinc-300 dark:border-zinc-500 focus:border-zinc-400",
-            @errors != [] && "border-rose-400 focus:border-rose-400 has-errors",
+            "input input-bordered w-full",
+            @errors != [] && "input-error has-errors",
             @class
           ]}
           {@rest}
@@ -928,8 +917,8 @@ defmodule CaseManagerWeb.CoreComponents do
   ## Examples
 
       <.list>
-        <:item title="Title"><%= @post.title %></:item>
-        <:item title="Views"><%= @post.views %></:item>
+        <:item title="Title">{@post.title}</:item>
+        <:item title="Views">{@post.views}</:item>
       </.list>
   """
   slot :item, required: true do
@@ -1001,6 +990,12 @@ defmodule CaseManagerWeb.CoreComponents do
     """
   end
 
+  def icon(%{name: "mdi-" <> _} = assigns) do
+    ~H"""
+    <span class={[@name, @class]} />
+    """
+  end
+
   @doc """
   Renders a card component with a title,
   an icon, a tag, a body, a timestamp, and interactive actions.
@@ -1049,7 +1044,7 @@ defmodule CaseManagerWeb.CoreComponents do
     ~H"""
     <div
       class={[
-        "flex flex-col justify-between h-full shadow rounded-lg p-3 border-2 border-calypso-50 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-950 dark:bg-zinc-800",
+        "flex flex-col justify-between h-full shadow rounded-lg p-3 border border-base-300 hover:bg-base-100 bg-base-200",
         @class
       ]}
       id={@id}
@@ -1249,8 +1244,9 @@ defmodule CaseManagerWeb.CoreComponents do
   def show(js \\ %JS{}, selector) do
     JS.show(js,
       to: selector,
+      time: 300,
       transition:
-        {"transition-all transform ease-out duration-300",
+        {"transition-all ease-out duration-300",
          "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95",
          "opacity-100 translate-y-0 sm:scale-100"}
     )
@@ -1261,8 +1257,7 @@ defmodule CaseManagerWeb.CoreComponents do
       to: selector,
       time: 200,
       transition:
-        {"transition-all transform ease-in duration-200",
-         "opacity-100 translate-y-0 sm:scale-100",
+        {"transition-all ease-in duration-200", "opacity-100 translate-y-0 sm:scale-100",
          "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"}
     )
   end

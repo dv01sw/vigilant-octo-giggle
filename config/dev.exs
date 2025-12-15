@@ -35,7 +35,7 @@ config :case_manager, CaseManager.LivePositionsRepo,
 config :case_manager, CaseManagerWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
-  http: [ip: {127, 0, 0, 1}, port: 4000],
+  http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT") || "4000")],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
@@ -84,7 +84,7 @@ config :case_manager, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger,
-       :console,
+       :default_formatter,
        format: "[$level] $message\n",
        level: :debug,
        limit: :infinity

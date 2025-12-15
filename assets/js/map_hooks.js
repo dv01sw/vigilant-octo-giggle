@@ -25,6 +25,7 @@ import { MarkerWindow } from "./marker_window.js";
 import { TrackInspection } from "./track_inspection_tools.js";
 import { PlaybackManager } from "./playback_tools.js";
 import { eventBus } from "./event_bus.js";
+import { getThemeIsDark } from "./theme.js";
 
 export const Mapbox = {
   mounted() {
@@ -105,7 +106,8 @@ export const Mapbox = {
     let pendingTracks = null;
     const lightStyle = "mapbox://styles/docsaibo/cmbunee06016101sc8rd97n9v/";
     const darkStyle = "mapbox://styles/docsaibo/cmgj2vexx003101qz9swt5c6n/";
-    const isDark = document.documentElement.classList.contains("dark");
+
+    const isDark = getThemeIsDark();
 
     const map = new mapboxgl.Map({
       container: el,
@@ -118,8 +120,8 @@ export const Mapbox = {
 
     map.getCanvas().style.cursor = "crosshair";
 
-    window.addEventListener("theme-changed", (e) => {
-      const { isDark } = e.detail;
+    window.addEventListener("phx:set-theme", (_e) => {
+      const isDark = getThemeIsDark();
       const currentStyle = map.getStyle().name;
       const targetStyleName = isDark ? "Mapbox Dark" : "Mapbox Light";
 
@@ -258,7 +260,7 @@ export const Mapbox = {
       console.log("MAP LOADED");
       window.map = map; // Assign map to window for global access
 
-      const isDark = document.documentElement.classList.contains("dark");
+      const isDark = getThemeIsDark();
 
       addBackgroundLayers(map, isDark);
       addVesselLayers(map, isDark);

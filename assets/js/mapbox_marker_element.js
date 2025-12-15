@@ -1,3 +1,5 @@
+import { getThemeIsDark } from "./theme.js";
+
 class MapboxMarker extends HTMLElement {
   constructor() {
     super();
@@ -12,19 +14,19 @@ class MapboxMarker extends HTMLElement {
     this.parserIndex = this.getAttribute("parser-index") || "0";
 
     this.render();
-    window.addEventListener("theme-changed", this.themeChangeHandler);
-    this.updateTheme(document.documentElement.classList.contains("dark"));
+    window.addEventListener("phx:set-theme", this.themeChangeHandler);
+    this.updateTheme(getThemeIsDark());
   }
 
   disconnectedCallback() {
-    window.removeEventListener("theme-changed", this.themeChangeHandler);
+    window.removeEventListener("phx:set-theme", this.themeChangeHandler);
   }
 
-  handleThemeChange(event) {
-    this.updateTheme(event.detail.isDark);
+  handleThemeChange(_event) {
+    this.updateTheme();
   }
-
-  updateTheme(isDark) {
+  updateTheme() {
+    const isDark = getThemeIsDark();
     if (this.shadowRoot) {
       const label = this.shadowRoot.querySelector(".label");
       if (label) {
@@ -99,7 +101,7 @@ class MapboxMarker extends HTMLElement {
       } else {
         this[name] = newValue;
         this.render();
-        this.updateTheme(document.documentElement.classList.contains("dark"));
+        this.updateTheme(getThemeIsDark());
       }
     }
   }

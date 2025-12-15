@@ -28,7 +28,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
                 </path>
               </svg>
             </button>
-            <div class="absolute right-0 mt-2 w-48 bg-indigo-600 dark:bg-indigo-800 rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 z-200 border border-indigo-500 dark:border-indigo-700">
+            <div class="absolute right-0 mt-2 w-48 bg-primary rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 z-200 border border-primary-focus">
               <%= for {sub_item, index} <- Enum.with_index(item.items) do %>
                 <% rounded_class =
                   cond do
@@ -39,7 +39,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
                   end %>
                 <.link
                   href={sub_item.to}
-                  class={"block px-4 py-2 text-sm text-white hover:bg-indigo-500 dark:hover:bg-indigo-700 #{rounded_class}"}
+                  class={"block px-4 py-2 text-sm text-primary-content hover:bg-accent #{rounded_class}"}
                 >
                   {sub_item.label}
                 </.link>

@@ -15,6 +15,9 @@
 //     import "some-package"
 //
 
+// If you have dependencies that try to import CSS, esbuild will generate a separate `app.css` file.
+// To load it, simply add a second `<link>` to your `root.html.heex` file.
+
 // Include phoenix_html to handle method=PUT/DELETE in forms and buttons.
 import "phoenix_html";
 
@@ -35,12 +38,6 @@ import { Mapbox, LayerToggle } from "./map_hooks";
 // Formatting buttons
 import "@github/markdown-toolbar-element";
 
-window.addEventListener("phx:live_reload:attached", ({ detail: reloader }) => {
-  // Enable server log streaming to client.
-  // Disable with reloader.disableServerLogs()
-  reloader.enableServerLogs();
-  window.liveReloader = reloader;
-});
 
 let Hooks = {};
 
@@ -78,77 +75,6 @@ Hooks.FormHelpers = {
         inline: "nearest",
       });
     }
-  },
-};
-Hooks.ThemeToggle = {
-  mounted() {
-    this.updateTheme(localStorage.theme || "system");
-    this.handleClickOutside = (event) => {
-      if (!this.el.contains(event.target)) {
-        this.hideThemeMenu();
-      }
-    };
-    document.addEventListener("click", this.handleClickOutside);
-
-    this.el.querySelectorAll("#theme-menu a").forEach((link) => {
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        const theme = event.target.getAttribute("phx-value-theme");
-        this.setTheme(theme);
-      });
-    });
-  },
-  destroyed() {
-    document.removeEventListener("click", this.handleClickOutside);
-  },
-  updated() {
-    this.updateTheme(localStorage.theme || "system");
-  },
-  updateTheme(theme) {
-    const isDark =
-      theme === "dark" ||
-      (theme === "system" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-    if (isDark) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-    this.updateIcons(theme);
-    window.dispatchEvent(
-      new CustomEvent("theme-changed", { detail: { isDark } }),
-    );
-  },
-  updateIcons(theme) {
-    const lightIcon = this.el.querySelector(".light-icon");
-    const darkIcon = this.el.querySelector(".dark-icon");
-    const systemIcon = this.el.querySelector(".system-icon");
-    if (theme === "dark") {
-      lightIcon.style.display = "none";
-      darkIcon.style.display = "block";
-      systemIcon.style.display = "none";
-    } else if (theme === "light") {
-      lightIcon.style.display = "block";
-      darkIcon.style.display = "none";
-      systemIcon.style.display = "none";
-    } else {
-      lightIcon.style.display = "none";
-      darkIcon.style.display = "none";
-      systemIcon.style.display = "block";
-    }
-  },
-  hideThemeMenu() {
-    this.el.querySelector("#theme-menu").style.display = "none";
-  },
-  toggleThemeMenu() {
-    const menu = this.el.querySelector("#theme-menu");
-    menu.style.display = menu.style.display === "none" ? "block" : "none";
-  },
-  setTheme(theme) {
-    localStorage.theme = theme;
-    this.updateTheme(theme);
-    this.hideThemeMenu();
   },
 };
 
@@ -215,10 +141,10 @@ Hooks.ColumnToggle = {
   },
 };
 
-let csrfToken = document
+const csrfToken = document
   .querySelector("meta[name='csrf-token']")
   .getAttribute("content");
-let liveSocket = new LiveSocket("/live", Socket, {
+const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: { _csrf_token: csrfToken },
   hooks: Hooks,
@@ -248,11 +174,41 @@ topbar.config({
 window.addEventListener("phx:page-loading-start", (_info) => topbar.show(300));
 window.addEventListener("phx:page-loading-stop", (_info) => topbar.hide());
 
-// Enable server log streaming to client.
-window.addEventListener("phx:live_reload:attached", ({ detail: reloader }) => {
-  reloader.enableServerLogs();
-  window.liveReloader = reloader;
-});
+// The lines below enable quality of life phoenix_live_reload
+// development features:
+//
+//     1. stream server logs to the browser console
+//     2. click on elements to jump to their definitions in your code editor
+//
+// eslint-disable-next-line no-undef
+if (process.env.NODE_ENV === "development") {
+  window.addEventListener("phx:live_reload:attached", ({detail: reloader}) => {
+    // Enable server log streaming to client.
+    // Disable with reloader.disableServerLogs()
+    reloader.enableServerLogs()
+
+    // Open configured PLUG_EDITOR at file:line of the clicked element's HEEx component
+    //
+    //   * click with "c" key pressed to open at caller location
+    //   * click with "d" key pressed to open at function component definition location
+    let keyDown
+    window.addEventListener("keydown", e => keyDown = e.key)
+    window.addEventListener("keyup", _e => keyDown = null)
+    window.addEventListener("click", e => {
+      if(keyDown === "c"){
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        reloader.openEditorAtCaller(e.target)
+      } else if(keyDown === "d"){
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        reloader.openEditorAtDef(e.target)
+      }
+    }, true)
+
+    window.liveReloader = reloader
+  })
+}
 
 // connect if there are any LiveViews on the page
 liveSocket.connect();

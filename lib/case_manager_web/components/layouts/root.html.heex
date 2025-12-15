@@ -10,15 +10,26 @@
 
     <link phx-track-static rel="stylesheet" href={~p"/assets/main.css"} />
     <!-- Activate if needing to load CSS through esbuild     <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} /> -->
-    <script defer phx-track-static type="text/javascript" src={~p"/assets/app.js"}>
+    <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
 
     <script>
-      if (localStorage.theme === 'dark' || (localStorage.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark')
-      } else {
-        document.documentElement.classList.remove('dark')
-      }
+      (() => {
+        const setTheme = (theme) => {
+          if (theme === "system") {
+            localStorage.removeItem("phx:theme");
+            document.documentElement.removeAttribute("data-theme");
+          } else {
+            localStorage.setItem("phx:theme", theme);
+            document.documentElement.setAttribute("data-theme", theme);
+          }
+        };
+        if (!document.documentElement.hasAttribute("data-theme")) {
+          setTheme(localStorage.getItem("phx:theme") || "system");
+        }
+        window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
+        window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
+      })();
 
       // Initialize column state before page render
       if (localStorage.rightColumnCollapsed === 'true') {
@@ -59,8 +70,8 @@
     <meta name="apple-mobile-web-app-title" content="CaseManager" />
     <link rel="manifest" href="/site.webmanifest" />
   </head>
-  <body class="bg-white dark:bg-black dark:text-white antialiased">
-    <header class="shadow-lg px-4 sm:px-6 lg:px-8 fixed bg-indigo-600 dark:bg-indigo-800 text-white w-full z-10">
+  <body class="bg-base-100 text-base-content antialiased">
+    <header class="shadow-lg px-4 sm:px-6 lg:px-8 fixed bg-primary text-primary-content w-full z-10">
       <div class="flex items-center justify-between py-3 text-sm gap-x-4 lg:gap-x-8">
         <div class="flex items-center gap-4">
           <img src={~p"/images/logo_white.png"} alt="Logo" class="h-9 w-9" />

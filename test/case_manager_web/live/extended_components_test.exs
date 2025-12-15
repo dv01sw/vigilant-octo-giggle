@@ -73,13 +73,14 @@ defmodule CaseManagerWeb.ExtendedComponentsTest do
     test "renders theme toggle button and menu" do
       html = render_component(&ExtendedComponents.theme_toggle/1, %{})
 
-      assert html =~ ~s(id="theme-toggle")
-      assert html =~ ~s(phx-hook="ThemeToggle")
       assert html =~ "Toggle theme"
       assert html =~ ~s(id="theme-menu")
       assert html =~ "Light"
       assert html =~ "Dark"
       assert html =~ "System"
+      assert html =~ ~s(data-phx-theme="light")
+      assert html =~ ~s(data-phx-theme="dark")
+      assert html =~ ~s(data-phx-theme="system")
     end
   end
 end
