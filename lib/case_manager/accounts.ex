@@ -60,6 +60,8 @@ defmodule CaseManager.Accounts do
   """
   def get_user!(id), do: Repo.get!(User, id)
 
+  def get_user(id), do: Repo.get(User, id)
+
   def update_last_login(%User{} = user) do
     user
     |> Ecto.Changeset.change(%{last_login_date: DateTime.utc_now() |> DateTime.truncate(:second)})

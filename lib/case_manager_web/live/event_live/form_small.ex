@@ -19,7 +19,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
       >
         <.input field={@form[:type]} type="hidden" value="log_entry" />
         <.input field={@form[:title]} type="hidden" value={@case.name} />
-        <.input field={@form[:from]} type="hidden" value={@current_user.name} />
+        <.input field={@form[:from]} type="hidden" value={@current_user.id} />
         <.input field={@form[:cases]} type="hidden" value={@case.id} />
         <div class="shadow rounded-md">
           <.input

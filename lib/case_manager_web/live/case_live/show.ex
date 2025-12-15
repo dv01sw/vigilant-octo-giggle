@@ -7,6 +7,7 @@ defmodule CaseManagerWeb.CaseLive.Show do
   alias CaseManager.Cases.Case
 
   import CaseManagerWeb.EventCardComponent
+  import CaseManagerWeb.EventHelper
 
   @impl true
   def resource_module, do: Case
@@ -50,20 +51,17 @@ defmodule CaseManagerWeb.CaseLive.Show do
      |> stream(:assoc_positions, positions)}
   end
 
-  defp increase_event_count(socket) do
-    new = socket.assigns.assoc_events_counts + 1
-
-    assign(socket, :assoc_events_counts, new)
-  end
-
   @impl true
   def handle_info({:event_created, event}, socket) do
     # We only call stream_insert if the received event has a case in cases with the same case_id as the case we are showing
     if Events.event_of_case?(event, socket.assigns.case) do
-      {:noreply,
-       socket
-       |> stream_insert(:assoc_events, event)
-       |> increase_event_count()}
+      socket =
+        socket
+        |> stream_insert(:assoc_events, event)
+        |> increase_event_count()
+        |> send_event_flash(event, socket.assigns.current_user.id)
+
+      {:noreply, socket}
     else
       {:noreply, socket}
     end
@@ -82,10 +80,10 @@ defmodule CaseManagerWeb.CaseLive.Show do
   end
 
   @impl true
-  def handle_info({CaseManagerWeb.EventLive.FormSmall, {:saved, event}}, socket) do
+  def handle_info({CaseManagerWeb.EventLive.FormSmall, {:saved, _event}}, socket) do
     {:noreply,
      socket
-     |> put_flash(:info, "Comment created successfully")}
+     |> put_flash(:info, "Log entry created successfully")}
   end
 
   @impl true

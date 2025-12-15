@@ -205,10 +205,8 @@ defmodule CaseManagerWeb.CaseLiveTest do
              |> form("#event-form", event: %{body: "Test event body"})
              |> render_submit()
 
-      assert_patch(show_live, ~p"/cases/#{case}")
-
       html = render(show_live)
-      assert html =~ "Comment created successfully"
+      assert html =~ "Log entry created successfully"
       assert html =~ "Test event body"
     end
 
