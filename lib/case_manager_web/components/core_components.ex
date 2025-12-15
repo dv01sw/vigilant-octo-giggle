@@ -80,7 +80,7 @@ defmodule CaseManagerWeb.CoreComponents do
                   class="-m-3 flex-none p-3 opacity-20 hover:opacity-40"
                   aria-label={gettext("close")}
                 >
-                  <.icon name="hero-x-mark-solid" class="h-5 w-5" />
+                  <.icon name="hero-x-mark-solid" class="h-5 w-5 cursor-pointer" />
                 </button>
               </div>
               <div id={"#{@id}-content"}>
@@ -240,8 +240,7 @@ defmodule CaseManagerWeb.CoreComponents do
     <button
       type={@type}
       class={[
-        "phx-submit-loading:opacity-75 rounded-lg bg-zinc-900 dark:bg-zinc-600 hover:bg-zinc-700 py-2 px-3",
-        "text-sm font-semibold leading-5 text-white active:text-white/80",
+        "btn btn-neutral px-2 py-0 text-sm shadow-none px-3 phx-submit-loading:opacity-75",
         @class
       ]}
       {@rest}
@@ -297,8 +296,8 @@ defmodule CaseManagerWeb.CoreComponents do
           <button
             type="button"
             class={[
-              "rounded-l-lg bg-zinc-900 dark:bg-zinc-600 hover:bg-zinc-700 py-2 px-3",
-              "text-sm font-semibold leading-5 text-white active:text-white/80",
+              "btn btn-neutral rounded-l-lg rounded-r-none",
+              "leading-5 active:translate-0! ",
               @primary_class
             ]}
             {@rest}
@@ -306,13 +305,13 @@ defmodule CaseManagerWeb.CoreComponents do
             {@main_title}
           </button>
         </a>
-        
+
     <!-- Dropdown toggle -->
         <button
           type="button"
           class={[
-            "rounded-r-lg bg-zinc-900 dark:bg-zinc-600 hover:bg-zinc-700 px-2",
-            "text-sm font-semibold leading-5 text-white active:text-white/80 border-l border-zinc-700",
+            "btn btn-neutral rounded-l-none rounded-r-lg px-2 active:translate-0! ",
+            "leading-5 text-white active:text-white/80 border-l border-zinc-700",
             @dropdown_class
           ]}
           phx-click={JS.toggle(to: "##{@id}-menu", in: "fade-in", out: "fade-out")}
@@ -320,7 +319,7 @@ defmodule CaseManagerWeb.CoreComponents do
         >
           <.icon name="hero-chevron-down-solid" class="h-4 mt-1 w-3" />
         </button>
-        
+
     <!-- Dropdown menu -->
         <div
           id={"#{@id}-menu"}
@@ -660,12 +659,12 @@ defmodule CaseManagerWeb.CoreComponents do
 
   def error(assigns) do
     ~H"""
-    <p class={["mt-1 flex gap-3 text-sm leading-5 text-rose-600", @is_warning && "!text-amber-600"]}>
+    <p class={["mt-1 flex gap-2 text-sm leading-5 text-rose-600", @is_warning && "!text-amber-600"]}>
       <.icon
         name={
           if @is_warning, do: "hero-exclamation-triangle-mini", else: "hero-exclamation-circle-mini"
         }
-        class="mt-0.5 h-5 w-5 flex-none"
+        class="mt-0.25 h-5 w-5 flex-none"
       />
       {render_slot(@inner_block)}
     </p>
@@ -1050,12 +1049,12 @@ defmodule CaseManagerWeb.CoreComponents do
       id={@id}
       {@rest}
     >
-      <div class="row-1 text-gray-900 dark:text-gray-200 leading-snug text-base flex items-start gap-x-2">
+      <div class="row-1 text-gray-900 dark:text-gray-200 leading-snug text-base items-center flex gap-x-2">
         {render_slot(@icon)}
         <strong class="text-base !leading-tight font-semibold">
           {render_slot(@title)}
         </strong>
-        <span class="ml-auto flex gap-2">
+        <span class="ml-auto flex gap-1.5">
           {render_slot(@tag)}
         </span>
         <div
@@ -1063,7 +1062,7 @@ defmodule CaseManagerWeb.CoreComponents do
           class={[@actions == [] && "hidden", "actions relative"]}
         >
           <button
-            class="hero-ellipsis-vertical-solid text-zinc-700 dark:text-zinc-200 h-5 -mr-2"
+            class="hero-ellipsis-vertical-solid text-zinc-700 dark:text-zinc-200 h-5.5 cursor-pointer -mr-2 -ml-1"
             phx-click={
               JS.toggle(
                 to: "##{@id}-menu",
@@ -1188,9 +1187,9 @@ defmodule CaseManagerWeb.CoreComponents do
 
     ~H"""
     <span class={[
-      "tag-badge border rounded-md inline-block",
-      @small && "px-1 text-xs",
-      !@small && "px-2 py-1 text-sm",
+      "tag-badge badge border rounded-md inline-block whitespace-nowrap",
+      @small && "px-1 text-xs leading-snug",
+      !@small && "px-2 py-1 badge-lg",
       @colors,
       @class
     ]}>

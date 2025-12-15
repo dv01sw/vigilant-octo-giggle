@@ -34,7 +34,7 @@ defmodule CaseManagerWeb.CaseForm do
               phx-click="delete"
               phx-target={@myself}
               data-confirm="Are you sure you want to delete this case?"
-              class="!bg-red-600 !hover:bg-red-700 text-white font-semibold py-2 px-3 rounded-lg text-sm"
+              class="!btn-error text-white font-semibold"
             >
               Delete Case
             </.button>
@@ -127,7 +127,7 @@ defmodule CaseManagerWeb.CaseForm do
             value="new"
             phx-click={JS.dispatch("change")}
             class={[
-              "phx-submit-loading:opacity-75 rounded-lg bg-emerald-600 hover:dark:bg-emerald-700 w-9 h-9 py-1 px-2",
+              "phx-submit-loading:opacity-75 btn  rounded-lg bg-emerald-600 hover:dark:bg-emerald-700 w-9 h-9 py-1 px-2",
               "text-sm font-semibold leading-5 text-white active:text-white/80"
             ]}
           >
@@ -148,7 +148,7 @@ defmodule CaseManagerWeb.CaseForm do
               type="button"
               name="case[positions_drop][]"
               value={ef.index}
-              class="w-9 h-9 mt-2 bg-rose-600 hover:bg-rose-700 rounded-lg py-1 px-2"
+              class="w-9 h-9 bg-rose-600 hover:bg-rose-700 btn rounded-lg py-1 px-2"
               phx-click={JS.dispatch("change")}
               data-confirm="Are you sure to delete this position?"
             >
@@ -378,7 +378,7 @@ defmodule CaseManagerWeb.CaseForm do
             value="new"
             phx-click={JS.dispatch("change")}
             class={[
-              "phx-submit-loading:opacity-75 rounded-lg bg-emerald-600 hover:dark:bg-emerald-700 w-9 h-9 py-1 px-2",
+              "phx-submit-loading:opacity-75 btn rounded-lg bg-emerald-600 hover:dark:bg-emerald-700 w-9 h-9 py-1 px-2",
               "text-sm font-semibold leading-5 text-white active:text-white/80"
             ]}
           >

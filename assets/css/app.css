@@ -57,21 +57,21 @@
     );
     --color-accent: oklch(60% 0.25 292.717);
     --color-accent-content: oklch(96% 0.016 293.756);
-    --color-neutral: oklch(37% 0.044 257.287);
-    --color-neutral-content: oklch(98% 0.003 247.858);
+    --color-neutral: oklch(44% 0.017 285.786);
+    --color-neutral-content: oklch(99% 0.003 247.858);
     --color-info: oklch(64.7% 0.109 240);
     --color-info-content: oklch(97% 0.013 236.62);
     --color-success: oklch(60% 0.118 184.704);
     --color-success-content: oklch(98% 0.014 180.72);
     --color-warning: oklch(66% 0.179 58.318);
     --color-warning-content: oklch(98% 0.022 95.277);
-    --color-error: oklch(58% 0.253 17.585);
+    --color-error: oklch(57% 0.245 27.325);
     --color-error-content: oklch(96% 0.015 12.422);
     --radius-selector: 0.25rem;
     --radius-field: 0.5rem;
     --radius-box: 0.5rem;
     --size-selector: 0.21875rem;
-    --size-field: 0.25rem;
+    --size-field: 0.225rem;
     --border: 1.6px;
     --depth: 1;
     --noise: 0;
@@ -103,20 +103,20 @@
     --color-accent: oklch(76.8% 0.223 74.6);
     --color-accent-content: oklch(98% 0.003 247.858);
     --color-neutral: oklch(14% 0.005 285.823);
-    --color-neutral-content: oklch(92% 0.004 286.32);
+    --color-neutral-content: oklch(99% 0.004 286.32);
     --color-info: oklch(64.7% 0.109 240);
     --color-info-content: oklch(29% 0.066 243.157);
     --color-success: oklch(78% 0.154 159.6);
     --color-success-content: oklch(37% 0.077 168.94);
     --color-warning: oklch(83.8% 0.153 84.4);
     --color-warning-content: oklch(41% 0.112 45.904);
-    --color-error: oklch(71% 0.154 13.4);
+    --color-error: oklch(57% 0.245 27.325);
     --color-error-content: oklch(27% 0.105 12.094);
     --radius-selector: 0.25rem;
     --radius-field: 0.5rem;
     --radius-box: 0.5rem;
     --size-selector: 0.21875rem;
-    --size-field: 0.25rem;
+    --size-field: 0.225rem;
     --border: 1.4px;
     --depth: 1;
     --noise: 0;
@@ -271,5 +271,10 @@ body.initial-mount-complete .fade-in {
             );
             border-color: var(--input-color);
         }
+    }
+}
+@layer utilities {
+    .btn {
+        @apply shadow-none;
     }
 }

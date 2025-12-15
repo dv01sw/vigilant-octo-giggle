@@ -24,17 +24,9 @@ defmodule CaseManagerWeb.EventCardComponent do
         <% end %>
       </:title>
       <:tag>
-        <%= if @navigate_to do %>
-          <a href={@navigate_to} class="">
-            <.tag_badge small={true} color={FetchSupervisor.get_color_for(@event.type)}>
-              {@event.type}
-            </.tag_badge>
-          </a>
-        <% else %>
-          <.tag_badge small={true} color={FetchSupervisor.get_color_for(@event.type)}>
-            {@event.type}
-          </.tag_badge>
-        <% end %>
+        <.tag_badge small={true} color={FetchSupervisor.get_color_for(@event.type)}>
+          {@event.type}
+        </.tag_badge>
       </:tag>
       <:timestamp>
         <.timestamp display_time={@display_time} timestamp={@event.received_at} />

@@ -22,7 +22,7 @@
       status: [
         label: "Status",
         type: "select",
-        prompt: "Status",
+        prompt: "All",
         options: Cases.get_assignable_case_statuses()
       ],
       occurred_at: [
@@ -46,7 +46,7 @@
       outcome: [
         label: "Outcome",
         type: "select",
-        prompt: "",
+        prompt: "All",
         options: Ecto.Enum.values(CaseManager.Cases.Case, :outcome)
       ],
       actors_involved_generated: [

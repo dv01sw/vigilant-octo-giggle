@@ -21,7 +21,7 @@
       type: [
         label: "Type",
         type: "select",
-        prompt: "Type",
+        prompt: "All",
         options: Ecto.Enum.values(CaseManager.Actors.Actor, :type)
       ],
       mmsi: [
@@ -43,7 +43,7 @@
       asset_of_interest: [
         label: "Asset of Interest",
         type: "select",
-        prompt: "Asset of Interest",
+        prompt: "All",
         options: [{"Yes", true}, {"No", false}]
       ]
     ]}

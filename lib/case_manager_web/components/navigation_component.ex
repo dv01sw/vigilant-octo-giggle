@@ -3,6 +3,52 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
 
   alias CaseManager.Accounts.User
 
+  attr :label, :string, required: true
+  attr :items, :list, required: true
+  attr :class, :string, default: ""
+
+  def dropdown(assigns) do
+    ~H"""
+    <div class={["relative group", @class]}>
+      <button class="font-medium hover:text-zinc-300 flex items-center focus:outline-none">
+        {@label}
+        <svg
+          class="w-4 h-4 ml-1 transition-transform duration-200 group-hover:rotate-180"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M19 9l-7 7-7-7"
+          >
+          </path>
+        </svg>
+      </button>
+      <div class="absolute right-0 mt-2 w-48 bg-primary rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 z-200 border border-primary-focus">
+        <%= for {sub_item, index} <- Enum.with_index(@items) do %>
+          <% rounded_class =
+            cond do
+              length(@items) == 1 -> "rounded-md"
+              index == 0 -> "rounded-t-md"
+              index == length(@items) - 1 -> "rounded-b-md"
+              true -> ""
+            end %>
+          <.link
+            href={sub_item.to}
+            method={Map.get(sub_item, :method, :get)}
+            class={"block px-4 py-2 text-sm text-primary-content hover:bg-primary-highlight #{rounded_class}"}
+          >
+            {sub_item.label}
+          </.link>
+        <% end %>
+      </div>
+    </div>
+    """
+  end
+
   def navigation(assigns) do
     ~H"""
     <div class="flex gap-4">
@@ -10,69 +56,28 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
         <%= if item.type == :link do %>
           <.link href={item.to} class="font-medium hover:text-zinc-300">{item.label}</.link>
         <% else %>
-          <div class="relative group">
-            <button class="font-medium hover:text-zinc-300 flex items-center focus:outline-none">
-              {item.label}
-              <svg
-                class="w-4 h-4 ml-1 transition-transform duration-200 group-hover:rotate-180"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M19 9l-7 7-7-7"
-                >
-                </path>
-              </svg>
-            </button>
-            <div class="absolute right-0 mt-2 w-48 bg-primary rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 z-200 border border-primary-focus">
-              <%= for {sub_item, index} <- Enum.with_index(item.items) do %>
-                <% rounded_class =
-                  cond do
-                    length(item.items) == 1 -> "rounded-md"
-                    index == 0 -> "rounded-t-md"
-                    index == length(item.items) - 1 -> "rounded-b-md"
-                    true -> ""
-                  end %>
-                <.link
-                  href={sub_item.to}
-                  class={"block px-4 py-2 text-sm text-primary-content hover:bg-primary-highlight #{rounded_class}"}
-                >
-                  {sub_item.label}
-                </.link>
-              <% end %>
-            </div>
-          </div>
+          <.dropdown label={item.label} items={item.items} />
         <% end %>
       <% end %>
     </div>
-    <ul class="relative z-10 flex items-center gap-4 justify-end">
-      <%= if @current_user.role != :map_only do %>
-        <li>
-          <span class="text-[0.8125rem] leading-6">{@current_user.name}</span>
-        </li>
-        <li>
-          <.link
-            href={~p"/users/settings"}
-            class="text-[0.8125rem] font-medium leading-6 hover:text-zinc-300"
-          >
-            Settings
-          </.link>
-        </li>
-      <% end %>
-      <li>
-        <.link
-          href={~p"/users/log_out"}
-          method="delete"
-          class="text-[0.8125rem] font-medium leading-6 hover:text-zinc-300"
-        >
-          Log out
-        </.link>
-      </li>
-    </ul>
+    <%= if @current_user.role != :map_only do %>
+      <.dropdown
+        label={@current_user.name}
+        items={[
+          %{label: "Settings", to: ~p"/users/settings"},
+          %{label: "Log out", to: ~p"/users/log_out", method: :delete}
+        ]}
+        class="ml-auto"
+      />
+    <% else %>
+      <.link
+        href={~p"/users/log_out"}
+        method="delete"
+        class="text-[0.8125rem] font-medium leading-6 hover:text-zinc-300 ml-auto"
+      >
+        Log out
+      </.link>
+    <% end %>
     """
   end
 

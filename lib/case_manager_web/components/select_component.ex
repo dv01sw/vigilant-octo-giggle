@@ -147,7 +147,7 @@ defmodule CaseManagerWeb.Components.SelectComponent do
             phx-click="remove_value"
             phx-target={@target}
             phx-value-index={f.index}
-            class="hover:text-red-500 pl-1"
+            class="hover:text-red-500 pl-1 cursor-pointer"
           >
             ×
           </button>
