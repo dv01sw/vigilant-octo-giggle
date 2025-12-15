@@ -8,6 +8,8 @@ class MapboxMarker extends HTMLElement {
   connectedCallback() {
     this.color = this.getAttribute("color") || "#FF0000";
     this.label = this.getAttribute("label") || "";
+    this.coordinatesString = this.getAttribute("coordinates-string") || null;
+    this.parserIndex = this.getAttribute("parser-index") || "0";
 
     this.render();
     window.addEventListener("theme-changed", this.themeChangeHandler);
@@ -46,15 +48,15 @@ class MapboxMarker extends HTMLElement {
         }
 
         .pin {
-          width: 27px;
-          height: 41px;
+          width: 21.6px;
+          height: 32.8px;
           pointer-events: all; /* Make the pin clickable */
           cursor: pointer;
         }
 
         .label {
           position: absolute;
-          bottom: -20px;
+          bottom: -16px;
           left: 50%;
           transform: translateX(-50%);
           background-color: transparent;
@@ -85,14 +87,20 @@ class MapboxMarker extends HTMLElement {
   }
 
   static get observedAttributes() {
-    return ["color", "label"];
+    return ["color", "label", "coordinates-string", "parser-index"];
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue !== newValue) {
-      this[name] = newValue;
-      this.render();
-      this.updateTheme(document.documentElement.classList.contains("dark"));
+      if (name === "coordinates-string") {
+        this.coordinatesString = newValue;
+      } else if (name === "parser-index") {
+        this.parserIndex = newValue;
+      } else {
+        this[name] = newValue;
+        this.render();
+        this.updateTheme(document.documentElement.classList.contains("dark"));
+      }
     }
   }
 }

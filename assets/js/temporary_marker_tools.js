@@ -8,7 +8,7 @@ const STORAGE_KEY = "tempMarkers";
 export class MarkerManager {
   constructor(map) {
     this.map = map;
-    this.tempMarkers = []; // holds objects { marker, color, label }
+    this.tempMarkers = []; // holds mapboxgl.Marker instances. Can be sparse.
 
     eventBus.on("marker:remove", (e) => this.removeMarker(e.detail.index));
     eventBus.on("marker:update", (e) =>
@@ -38,15 +38,26 @@ export class MarkerManager {
     }
   }
 
-  _createMapboxMarker({ lngLat, color, label, index, coordinatesString }) {
+  _createMapboxMarker({
+    lngLat,
+    color,
+    label,
+    index,
+    coordinatesString,
+    parserIndex,
+  }) {
     const el = document.createElement("mapbox-marker");
     el.setAttribute("color", color);
-    if (label) {
-      el.setAttribute("label", label);
-    }
+    if (label) el.setAttribute("label", label);
+    if (coordinatesString)
+      el.setAttribute("coordinates-string", coordinatesString);
+    if (parserIndex !== null && parserIndex !== undefined)
+      el.setAttribute("parser-index", parserIndex);
+
     const marker = new mapboxgl.Marker({
       element: el,
       anchor: "bottom",
+      offset: [0, 5],
     })
       .setLngLat(lngLat)
       .addTo(this.map);
@@ -67,8 +78,6 @@ export class MarkerManager {
     );
 
     marker.setPopup(popup);
-    marker._label = label;
-    marker._coordinatesString = coordinatesString;
     return marker;
   }
 
@@ -87,16 +96,10 @@ export class MarkerManager {
       label,
       index,
       coordinatesString,
+      parserIndex,
     });
 
-    const entry = {
-      marker,
-      color,
-      label,
-      parserIndex,
-    };
-
-    this.tempMarkers.push(entry);
+    this.tempMarkers.push(marker);
     this._saveMarkers();
   }
 
@@ -104,32 +107,38 @@ export class MarkerManager {
     index,
     { label, color, lngLat, coordinatesString, parserIndex },
   ) {
-    const entry = this.tempMarkers[index];
-    if (!entry) return;
+    const oldMarker = this.tempMarkers[index];
+    if (!oldMarker) return;
 
-    const wasOpen = entry.marker.getPopup().isOpen();
-    const newLngLat = lngLat || entry.marker.getLngLat();
-    entry.marker.remove();
+    const wasOpen = oldMarker.getPopup().isOpen();
+    const oldEl = oldMarker.getElement();
 
-    entry.label = typeof label !== "undefined" ? label : entry.label;
-    entry.color = color || entry.color;
-    entry.parserIndex =
-      typeof parserIndex !== "undefined" ? parserIndex : entry.parserIndex;
+    const newLngLat = lngLat || oldMarker.getLngLat();
 
-    const finalCoordinatesString =
+    const newLabel =
+      typeof label !== "undefined" ? label : oldEl.getAttribute("label");
+    const newColor = color || oldEl.getAttribute("color");
+    const newParserIndex =
+      typeof parserIndex !== "undefined"
+        ? parserIndex
+        : oldEl.getAttribute("parser-index");
+    const newCoordinatesString =
       typeof coordinatesString !== "undefined"
         ? coordinatesString
-        : entry.marker._coordinatesString;
+        : oldEl.getAttribute("coordinates-string");
+
+    oldMarker.remove();
 
     const newMarker = this._createMapboxMarker({
       lngLat: newLngLat,
-      color: entry.color,
-      label: entry.label,
+      color: newColor,
+      label: newLabel,
       index: index,
-      coordinatesString: finalCoordinatesString,
+      coordinatesString: newCoordinatesString,
+      parserIndex: newParserIndex,
     });
 
-    entry.marker = newMarker;
+    this.tempMarkers[index] = newMarker;
 
     if (wasOpen) {
       newMarker.togglePopup();
@@ -139,16 +148,17 @@ export class MarkerManager {
   }
 
   getMarker(index) {
-    if (this.tempMarkers[index]) {
-      const entry = this.tempMarkers[index];
-      const lngLat = entry.marker.getLngLat();
+    const marker = this.tempMarkers[index];
+    if (marker) {
+      const el = marker.getElement();
+      const lngLat = marker.getLngLat();
       return {
-        label: entry.label,
-        color: entry.color,
+        label: el.getAttribute("label"),
+        color: el.getAttribute("color"),
         lat: lngLat.lat,
         lng: lngLat.lng,
-        coordinatesString: entry.marker._coordinatesString,
-        parserIndex: entry.parserIndex,
+        coordinatesString: el.getAttribute("coordinates-string"),
+        parserIndex: parseInt(el.getAttribute("parser-index") || "0", 10),
       };
     }
     return null;
@@ -156,8 +166,9 @@ export class MarkerManager {
 
   // Remove a temporary marker by index
   removeMarker(index) {
-    if (this.tempMarkers[index]) {
-      this.tempMarkers[index].marker.remove();
+    const marker = this.tempMarkers[index];
+    if (marker) {
+      marker.remove();
       this.tempMarkers[index] = null;
     }
     this._saveMarkers();
@@ -170,9 +181,9 @@ export class MarkerManager {
         "Are you sure you want to remove all markers? This cannot be undone.",
       )
     ) {
-      this.tempMarkers.forEach((entry) => {
-        if (entry && entry.marker) {
-          entry.marker.remove();
+      this.tempMarkers.forEach((marker) => {
+        if (marker) {
+          marker.remove();
         }
       });
       this.tempMarkers = [];
@@ -220,15 +231,16 @@ export class MarkerManager {
   // Export positions to JSON format
   exportPositions() {
     const positions = this.tempMarkers
-      .map((entry, idx) => {
-        if (!entry) return null;
-        const { lng, lat } = entry.marker.getLngLat();
+      .map((marker, idx) => {
+        if (!marker) return null;
+        const el = marker.getElement();
+        const { lng, lat } = marker.getLngLat();
         return {
           id: idx.toString(),
-          color: entry.color,
-          label: entry.label,
-          coordinatesString: entry.marker._coordinatesString,
-          parserIndex: entry.parserIndex,
+          color: el.getAttribute("color"),
+          label: el.getAttribute("label"),
+          coordinatesString: el.getAttribute("coordinates-string"),
+          parserIndex: parseInt(el.getAttribute("parser-index") || "0", 10),
           selectedPossibleCoordinates: [{ latLon: [lat, lng], meta: {} }],
         };
       })

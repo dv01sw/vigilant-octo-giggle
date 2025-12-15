@@ -18,11 +18,12 @@ Object.defineProperty(window, "localStorage", { value: localStorageMock });
 // Mock createMapboxMarker (private function) by mocking mapbox-gl and its dependencies
 // For testing purposes, we only need to mock the behavior relevant to the public functions
 jest.mock("mapbox-gl", () => ({
-  Marker: jest.fn(() => ({
+  Marker: jest.fn((options) => ({
     setLngLat: jest.fn().mockReturnThis(),
     addTo: jest.fn().mockReturnThis(),
     remove: jest.fn(),
     getLngLat: jest.fn(() => ({ lat: 0, lng: 0 })), // Default mock
+    getElement: jest.fn(() => options.element),
     setPopup: jest.fn().mockReturnThis(),
     getPopup: jest.fn(() => ({
       isOpen: jest.fn(() => false),
@@ -59,22 +60,28 @@ describe("exportPositions", () => {
     const markerManager = new MarkerManager(mockMap);
     markerManager.tempMarkers = [
       {
-        marker: {
-          getLngLat: () => ({ lat: 10, lng: 20 }),
-          _coordinatesString: "10, 20",
-        },
-        color: "#FF0000",
-        label: "Marker 1",
-        parserIndex: 1,
+        getLngLat: () => ({ lat: 10, lng: 20 }),
+        getElement: () => ({
+          getAttribute: (attr) =>
+            ({
+              color: "#FF0000",
+              label: "Marker 1",
+              "coordinates-string": "10, 20",
+              "parser-index": "1",
+            })[attr],
+        }),
       },
       {
-        marker: {
-          getLngLat: () => ({ lat: 30, lng: 40 }),
-          _coordinatesString: "30, 40",
-        },
-        color: "#00FF00",
-        label: "Marker 2",
-        parserIndex: 0,
+        getLngLat: () => ({ lat: 30, lng: 40 }),
+        getElement: () => ({
+          getAttribute: (attr) =>
+            ({
+              color: "#00FF00",
+              label: "Marker 2",
+              "coordinates-string": "30, 40",
+              "parser-index": "0",
+            })[attr],
+        }),
       },
     ];
 
@@ -115,23 +122,29 @@ describe("exportPositions", () => {
     const markerManager = new MarkerManager(mockMap);
     markerManager.tempMarkers = [
       {
-        marker: {
-          getLngLat: () => ({ lat: 10, lng: 20 }),
-          _coordinatesString: "10, 20",
-        },
-        color: "#FF0000",
-        label: "Marker 1",
-        parserIndex: 0,
+        getLngLat: () => ({ lat: 10, lng: 20 }),
+        getElement: () => ({
+          getAttribute: (attr) =>
+            ({
+              color: "#FF0000",
+              label: "Marker 1",
+              "coordinates-string": "10, 20",
+              "parser-index": "0",
+            })[attr],
+        }),
       },
       null,
       {
-        marker: {
-          getLngLat: () => ({ lat: 30, lng: 40 }),
-          _coordinatesString: "30, 40",
-        },
-        color: "#00FF00",
-        label: "Marker 2",
-        parserIndex: 1,
+        getLngLat: () => ({ lat: 30, lng: 40 }),
+        getElement: () => ({
+          getAttribute: (attr) =>
+            ({
+              color: "#00FF00",
+              label: "Marker 2",
+              "coordinates-string": "30, 40",
+              "parser-index": "1",
+            })[attr],
+        }),
       },
     ];
 
@@ -161,17 +174,30 @@ describe("importPositions", () => {
       ],
     });
 
+    const mockSetAttribute = jest.fn();
+    const originalCreateElement = document.createElement;
+    document.createElement = jest.fn(() => ({
+      setAttribute: mockSetAttribute,
+    }));
+
     const markerManager = new MarkerManager(mockMap);
     markerManager.importPositions(jsonString);
 
-    expect(markerManager.tempMarkers[0].parserIndex).toBe(2);
+    expect(markerManager.tempMarkers).toHaveLength(1);
     expect(Marker).toHaveBeenCalledTimes(1);
-    expect(Marker).toHaveBeenCalledWith({ color: "#FF0000" });
-    expect(Marker.mock.results[0].value.setLngLat).toHaveBeenCalledWith({
+
+    expect(mockSetAttribute).toHaveBeenCalledWith("color", "#FF0000");
+    expect(mockSetAttribute).toHaveBeenCalledWith("label", "Test Marker 1");
+    expect(mockSetAttribute).toHaveBeenCalledWith("coordinates-string", "10,20");
+    expect(mockSetAttribute).toHaveBeenCalledWith("parser-index", 2);
+
+    const markerInstance = Marker.mock.results[0].value;
+    expect(markerInstance.setLngLat).toHaveBeenCalledWith({
       lng: 20,
       lat: 10,
     });
-    expect(Marker.mock.results[0].value.addTo).toHaveBeenCalledWith(mockMap);
+    expect(markerInstance.addTo).toHaveBeenCalledWith(mockMap);
+    document.createElement = originalCreateElement;
   });
 
   it("should import multiple markers from a valid JSON string", () => {
@@ -197,24 +223,42 @@ describe("importPositions", () => {
       ],
     });
 
+    const originalCreateElement = document.createElement;
+    const createdElements = [];
+    document.createElement = jest.fn((tag) => {
+      if (tag === "mapbox-marker") {
+        const attributes = {};
+        const el = {
+          setAttribute: (key, value) => {
+            attributes[key] = value;
+          },
+          getAttribute: (key) => attributes[key],
+        };
+        createdElements.push(el);
+        return el;
+      }
+      return originalCreateElement(tag);
+    });
+
     const markerManager = new MarkerManager(mockMap);
     markerManager.importPositions(jsonString);
 
-    expect(markerManager.tempMarkers[0].parserIndex).toBe(0);
-    expect(markerManager.tempMarkers[1].parserIndex).toBe(1);
+    expect(markerManager.tempMarkers).toHaveLength(2);
     expect(Marker).toHaveBeenCalledTimes(2);
 
-    expect(Marker).toHaveBeenCalledWith({ color: "#FF0000" });
+    expect(createdElements[0].getAttribute("parser-index")).toBe(0);
+    expect(createdElements[1].getAttribute("parser-index")).toBe(1);
+
     expect(Marker.mock.results[0].value.setLngLat).toHaveBeenCalledWith({
       lng: 20,
       lat: 10,
     });
 
-    expect(Marker).toHaveBeenCalledWith({ color: "#00FF00" });
     expect(Marker.mock.results[1].value.setLngLat).toHaveBeenCalledWith({
       lng: 40,
       lat: 30,
     });
+    document.createElement = originalCreateElement;
   });
 
   it("should handle an empty positions array gracefully", () => {
@@ -262,17 +306,26 @@ describe("importPositions", () => {
     });
     localStorage.setItem("tempMarkers", storedJson);
 
+    const mockSetAttribute = jest.fn();
+    const originalCreateElement = document.createElement;
+    document.createElement = jest.fn(() => ({
+      setAttribute: mockSetAttribute,
+    }));
+
     const markerManager = new MarkerManager(mockMap);
     markerManager.loadMarkers();
 
-    expect(markerManager.tempMarkers[0].parserIndex).toBe(3);
     expect(localStorage.getItem).toHaveBeenCalledWith("tempMarkers");
     expect(Marker).toHaveBeenCalledTimes(1);
-    expect(Marker).toHaveBeenCalledWith({ color: "#ABCDEF" });
+    expect(mockSetAttribute).toHaveBeenCalledWith("color", "#ABCDEF");
+    expect(mockSetAttribute).toHaveBeenCalledWith("label", "Loaded Marker");
+    expect(mockSetAttribute).toHaveBeenCalledWith("parser-index", 3);
+
     expect(Marker.mock.results[0].value.setLngLat).toHaveBeenCalledWith({
       lng: 60,
       lat: 50,
     });
+    document.createElement = originalCreateElement;
   });
 
   it("should do nothing if no markers are in localStorage", () => {
