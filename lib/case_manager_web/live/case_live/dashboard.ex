@@ -10,6 +10,15 @@ defmodule CaseManagerWeb.CaseLive.Dashboard do
   def resource_module, do: Case
 
   @impl true
+  def base_query(res_context) do
+    if id = res_context.params["id"] do
+      CaseManager.Cases.get_query(id)
+    else
+      CaseManager.Cases.open_cases_query()
+    end
+  end
+
+  @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Cases.subscribe()
     {:ok, stream(socket, :cases, [])}
@@ -38,7 +47,9 @@ defmodule CaseManagerWeb.CaseLive.Dashboard do
   end
 
   defp apply_action(socket, :index, _params) do
-    cases = Cases.list_open_cases()
+    cases =
+      socket.assigns.loaded_resources
+      |> Cases.preload_assoc()
 
     socket
     |> stream(:cases, cases, reset: true)

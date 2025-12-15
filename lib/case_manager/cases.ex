@@ -59,6 +59,10 @@ defmodule CaseManager.Cases do
     end
   end
 
+  def open_cases_query do
+    from c in Case, where: c.status == :open, order_by: [desc: c.created_at]
+  end
+
   @doc """
   Returns the list of open cases.
 
@@ -69,7 +73,7 @@ defmodule CaseManager.Cases do
 
   """
   def list_open_cases do
-    Repo.all(from c in Case, where: c.status == :open, order_by: [desc: c.created_at])
+    Repo.all(open_cases_query())
     |> preload_assoc()
   end
 
