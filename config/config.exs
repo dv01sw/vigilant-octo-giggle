@@ -73,7 +73,15 @@ config :phoenix, :json_library, Jason
 config :flop, repo: CaseManager.Repo
 
 config :appsignal, :config,
-  filter_session_data: ["name", "email", "api_token", "token", "user_token"]
+  filter_session_data: [
+    "name",
+    "email",
+    "api_token",
+    "token",
+    "user_token",
+    "_csrf_token",
+    "password"
+  ]
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

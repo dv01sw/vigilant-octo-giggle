@@ -9,6 +9,7 @@ defmodule CaseManager.Zones.Zone do
     field :polygon, Geo.PostGIS.Geometry
     field :active, :boolean
     field :wkt_string, :string, virtual: true
+    field :priority, :integer
 
     field :type, Ecto.Enum,
       values: [
@@ -29,7 +30,8 @@ defmodule CaseManager.Zones.Zone do
       :active,
       :type,
       :primary_contacts,
-      :secondary_contacts
+      :secondary_contacts,
+      :priority
     ])
     |> validate_required([:name, :wkt_string])
     |> put_polygon_from_wkt()

@@ -21,6 +21,7 @@ defmodule CaseManagerWeb.ZoneLive.FormComponent do
       >
         <.input field={@form[:name]} type="text" label="Name" />
         <.input field={@form[:active]} type="checkbox" label="Active" />
+        <.input field={@form[:priority]} type="number" label="Priority" />
         <.input
           field={@form[:type]}
           type="select"

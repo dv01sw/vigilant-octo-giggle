@@ -105,6 +105,15 @@ defmodule CaseManager.MailTemplatesTest do
         secondary_contacts: "a@example.com\n b@example.com",
         type: :srr,
         name: "TEST SRR",
+        priority: 10,
+        active: true
+      })
+
+      zone_fixture(%{
+        wkt_string: wkt,
+        type: :srr,
+        name: "TEST2",
+        priority: 1,
         active: true
       })
 
@@ -124,11 +133,11 @@ defmodule CaseManager.MailTemplatesTest do
       case_struct = Cases.get_case!(case_struct.id)
 
       # Setup template
-      template = mail_template_fixture(%{subject: "Case {DC_ID}", body: "LKP: {LKP}"})
+      template = mail_template_fixture(%{subject: "Case {DC_ID} {SRR}", body: "LKP: {LKP}"})
 
       link = MailTemplates.get_mailto_link(case_struct, template)
       assert link =~ "mailto:"
-      assert link =~ "subject=Case%20DC0010-2025"
+      assert link =~ "subject=Case%20DC0010-2025%20TEST2"
       assert link =~ "body=LKP:%2005%C2%B0%2000'%20N,%2005%C2%B0%2000'%20E"
       assert link =~ "to=test@example.com"
       assert link =~ "cc=a@example.com,b@example.com"

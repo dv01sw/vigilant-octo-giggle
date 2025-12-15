@@ -161,8 +161,8 @@ defmodule CaseManager.MailTemplates do
          matching_zones <- Zones.get_zones_containing_point(position.pos_geo),
          to <- Zones.get_addresses_for_zones(matching_zones, :to),
          cc <- Zones.get_addresses_for_zones(matching_zones, :cc),
-         fir <- Enum.find(matching_zones, &(&1.type == :fir)),
-         srr <- Enum.find(matching_zones, &(&1.type == :srr)) do
+         fir <- get_main_zone(matching_zones, :fir),
+         srr <- get_main_zone(matching_zones, :srr) do
       # Prepare variables for substitution
       [dc_id | rest] = String.split(case.name, "/")
       potential_ap_id = List.first(rest)
@@ -222,5 +222,11 @@ defmodule CaseManager.MailTemplates do
     else
       nil -> nil
     end
+  end
+
+  defp get_main_zone(all_zones, type) do
+    all_zones
+    |> Enum.sort_by(& &1.priority)
+    |> Enum.find(&(&1.type == type))
   end
 end
