@@ -24,8 +24,8 @@ export class NotificationTools {
     const notificationId = id || `notif-${Date.now()}-${Math.random()}`;
     const notification = document.createElement("div");
     notification.className =
-      "bg-lime-700 text-white px-4 py-2 rounded shadow-lg transform transition-all duration-300 opacity-0 translate-x-full flex items-center";
-    notification.textContent = message;
+      "alert alert-info text-white px-4 py-2 rounded shadow-lg transform transition-all duration-300 opacity-0 translate-x-full flex items-center";
+    notification.innerHTML = message;
 
     if (sticky) {
       const closeButton = document.createElement("button");

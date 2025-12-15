@@ -92,7 +92,7 @@ export class PlaybackManager {
       eventBus.dispatch("notification:show", {
         id: "playback-notification",
         message:
-          "History replay active. Click the button again or press ESC to exit.",
+          "History replay active. Click the button again or press <kbd class='kbd text-black dark:text-white'>ESC</kbd> to exit.",
         sticky: true,
       });
       this.playbackToggleBtn.classList.remove("bg-gray-600");
