@@ -62,13 +62,13 @@ class MapboxMarker extends HTMLElement {
           background-color: transparent;
           color: black;
           padding: 2px 5px;
-          font-size: 11px;
+          font-size: 10px;
           white-space: nowrap;
-          text-shadow: 1px 1px 1px white, -1px -1px 1px white, 1px -1px 1px white, -1px 1px 1px white;
+          text-shadow: 1px 1px 0.2px white, -1px -1px 0.2px white, 1px -1px 0.2px white, -1px 1px 0.2px white;
         }
         .label.dark {
-          color: white;
-          text-shadow: 1px 1px 1px black, -1px -1px 1px black, 1px -1px 1px black, -1px 1px 1px black;
+          color: black;
+          text-shadow: 1px 1px 0.2px white, -1px -1px 0.2px white, 1px -1px 0.2px white, -1px 1px 0.2px white;
         }
       </style>
       <svg class="pin" viewBox="0 0 27 41" xmlns="http://www.w3.org/2000/svg">

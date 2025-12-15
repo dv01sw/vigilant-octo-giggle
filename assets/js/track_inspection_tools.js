@@ -24,11 +24,9 @@ export class TrackInspection {
     this.keyHandler = this.onKeyDown.bind(this);
 
     eventBus.on("track:inspect", (e) => {
-      console.log("HEERE");
       this.start(this.tracksData[e.detail.id]);
     });
   }
-
 
   start(track) {
     if (!track) {
