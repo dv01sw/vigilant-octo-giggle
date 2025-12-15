@@ -110,11 +110,11 @@ defmodule CaseManagerWeb.ExtendedComponents do
       ]}
       page_link_attrs={[
         class:
-          "shadow rounded-lg space-x-4 bg-primary text-primary-content hover:bg-secondary dark:hover:bg-gray-950 py-2 px-2 sm:px-3"
+          "shadow rounded-lg space-x-4 bg-primary text-primary-content hover:bg-primary-highlight py-2 px-2 sm:px-3"
       ]}
       current_page_link_attrs={[
         class:
-          "shadow rounded-lg space-x-4 bg-secondary text-primary-content hover:bg-secondary dark:hover:bg-gray-950 py-2 px-2 sm:px-3"
+          "shadow rounded-lg space-x-4 bg-secondary text-secondary-content hover:bg-secondary-highlight py-2 px-2 sm:px-3"
       ]}
       page_links={@page_links}
     >

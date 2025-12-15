@@ -306,7 +306,7 @@ defmodule CaseManagerWeb.CoreComponents do
             {@main_title}
           </button>
         </a>
-
+        
     <!-- Dropdown toggle -->
         <button
           type="button"
@@ -320,7 +320,7 @@ defmodule CaseManagerWeb.CoreComponents do
         >
           <.icon name="hero-chevron-down-solid" class="h-4 mt-1 w-3" />
         </button>
-
+        
     <!-- Dropdown menu -->
         <div
           id={"#{@id}-menu"}
@@ -723,7 +723,7 @@ defmodule CaseManagerWeb.CoreComponents do
 
   def header(assigns) do
     ~H"""
-    <header class={[@actions != [] && "flex items-center justify-between gap-6", "mb-4", @class]}>
+    <header class={[@actions != [] && "flex items-center justify-between gap-6 mb-4", @class]}>
       <div>
         <.h1>
           {render_slot(@inner_block)}

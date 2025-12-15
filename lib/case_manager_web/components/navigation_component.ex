@@ -39,7 +39,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
                   end %>
                 <.link
                   href={sub_item.to}
-                  class={"block px-4 py-2 text-sm text-primary-content hover:bg-secondary #{rounded_class}"}
+                  class={"block px-4 py-2 text-sm text-primary-content hover:bg-primary-highlight #{rounded_class}"}
                 >
                   {sub_item.label}
                 </.link>

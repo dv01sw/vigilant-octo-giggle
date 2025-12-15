@@ -18,7 +18,14 @@
    curl -sLO https://github.com/saadeghi/daisyui/releases/latest/download/daisyui.js
    Make sure to look at the daisyUI changelog: https://daisyui.com/docs/changelog/ */
 @plugin "../vendor/daisyui" {
-    themes: false;
+    themes:
+        light --default,
+        dark --prefersdark;
+}
+
+@theme {
+    --color-primary-highlight: rgb(0 0 0);
+    --color-secondary-highlight: rgb(0 0 0);
 }
 
 /* daisyUI theme plugin. You can update this file by fetching the latest version with:
@@ -35,9 +42,19 @@
     --color-base-300: oklch(40.5% 0.014 253.1);
     --color-base-content: oklch(97.807% 0.029 256.847);
     --color-primary: oklch(38% 0.176 304.987);
+    --color-primary-highlight: color-mix(
+        in oklab,
+        var(--color-primary),
+        white 20%
+    );
     --color-primary-content: oklch(98% 0.003 247.858);
     --color-secondary: oklch(58% 0.233 277.117);
     --color-secondary-content: oklch(96% 0.018 272.314);
+    --color-secondary-highlight: color-mix(
+        in oklab,
+        var(--color-secondary),
+        white 20%
+    );
     --color-accent: oklch(60% 0.25 292.717);
     --color-accent-content: oklch(96% 0.016 293.756);
     --color-neutral: oklch(37% 0.044 257.287);
@@ -70,9 +87,19 @@
     --color-base-300: oklch(95% 0 0);
     --color-base-content: oklch(21% 0.006 285.885);
     --color-primary: oklch(43.6% 0.199 305);
+    --color-primary-highlight: color-mix(
+        in oklab,
+        var(--color-primary),
+        white 20%
+    );
     --color-primary-content: oklch(98% 0.003 247.858);
     --color-secondary: oklch(43.1% 0.192 3.8);
     --color-secondary-content: oklch(98% 0.003 247.858);
+    --color-secondary-highlight: color-mix(
+        in oklab,
+        var(--color-secondary),
+        white 20%
+    );
     --color-accent: oklch(76.8% 0.223 74.6);
     --color-accent-content: oklch(98% 0.003 247.858);
     --color-neutral: oklch(14% 0.005 285.823);

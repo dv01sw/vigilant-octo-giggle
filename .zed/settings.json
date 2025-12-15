@@ -19,5 +19,6 @@
     "CSS": {
       "language_servers": ["tailwindcss-language-server"]
     }
-  }
+  },
+  "file_scan_inclusions": [".env", "config/dynamic/runtime.exs"]
 }
