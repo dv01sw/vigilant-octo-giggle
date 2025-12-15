@@ -63,7 +63,7 @@ export const Mapbox = {
         }
       } else {
         console.warn(
-          `Received update for position without having a track: ${id}. Requesting from server.`,
+          `Received update for position without having a track: ${id}. Requesting full set from server.`,
         );
         eventBus.dispatch("tracks:request_all", {});
       }
@@ -143,7 +143,11 @@ export const Mapbox = {
     eventBus.on("track:update", (e) => {
       if (isPlaybackActive) return;
       const payload = e.detail;
-      console.log("TRACK UPDATE ARRIVED", payload.track.id, new Date().toISOString());
+      console.log(
+        "TRACK UPDATE ARRIVED",
+        payload.track.id,
+        new Date().toISOString(),
+      );
       processTrackUpdate(payload, tracksData);
       updateTrackSources(tracksData);
     });
