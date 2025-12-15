@@ -20,7 +20,7 @@ defmodule CaseManagerWeb.LiveMapLive do
         data-case-positions={JSON.encode!(@case_positions)}
       >
       </div>
-    <!-- Layer controls -->
+      <!-- Layer controls -->
       <div class="fixed top-20 left-4 z-10">
         <button
           id="add-marker-btn"
