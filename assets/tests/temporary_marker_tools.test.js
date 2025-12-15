@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 
-import { MarkerManager } from "../js/temporary_marker_tools";
+import { MarkerManager } from "../js/marker_manager.js";
 import { Marker } from "mapbox-gl"; // Import Marker directly
 
 // Mock localStorage
@@ -188,7 +188,10 @@ describe("importPositions", () => {
 
     expect(mockSetAttribute).toHaveBeenCalledWith("color", "#FF0000");
     expect(mockSetAttribute).toHaveBeenCalledWith("label", "Test Marker 1");
-    expect(mockSetAttribute).toHaveBeenCalledWith("coordinates-string", "10,20");
+    expect(mockSetAttribute).toHaveBeenCalledWith(
+      "coordinates-string",
+      "10,20",
+    );
     expect(mockSetAttribute).toHaveBeenCalledWith("parser-index", 2);
 
     const markerInstance = Marker.mock.results[0].value;

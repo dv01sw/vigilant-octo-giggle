@@ -20,7 +20,7 @@ import {
   loadLayerVisibility,
   initializeLayerTogglesUI,
 } from "./map_layer_manager.js";
-import { MarkerManager } from "./temporary_marker_tools.js";
+import { MarkerManager } from "./marker_manager.js";
 import { MarkerWindow } from "./marker_window.js";
 import { TrackInspection } from "./track_inspection_tools.js";
 import { PlaybackManager } from "./playback_tools.js";
