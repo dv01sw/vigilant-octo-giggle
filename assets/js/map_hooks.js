@@ -26,6 +26,8 @@ import { TrackInspection } from "./track_inspection_tools.js";
 import { PlaybackManager } from "./playback_tools.js";
 import { eventBus } from "./event_bus.js";
 import { getThemeIsDark } from "./theme.js";
+import { parseFPL } from "./fpl_parser.js";
+import { getLayerStyles } from "./map_layer_styles.js";
 
 export const Mapbox = {
   mounted() {
@@ -256,6 +258,59 @@ export const Mapbox = {
       }
     }
 
+    function loadFile(callback, accept) {
+      const input = document.createElement("input");
+      input.type = "file";
+      if (accept) input.accept = accept;
+      input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          callback(event.target.result);
+        };
+        reader.readAsText(file);
+      };
+      input.click();
+    }
+
+    function addFplLayer(isDark) {
+      if (!map.getSource("fpl-track")) {
+        map.addSource("fpl-track", {
+          type: "geojson",
+          data: {
+            type: "FeatureCollection",
+            features: [],
+          },
+        });
+      }
+
+      if (!map.getLayer("fpl-track-layer")) {
+        const { fplLayer } = getLayerStyles(isDark, window.layerStates);
+        map.addLayer(fplLayer);
+      }
+    }
+
+    function updateFplLayer(feature) {
+      if (map.getSource("fpl-track")) {
+        map.getSource("fpl-track").setData({
+          type: "FeatureCollection",
+          features: [feature],
+        });
+        document.getElementById("clear-fpl-btn").classList.remove("hidden");
+      }
+    }
+
+    function clearFplLayer() {
+      if (map.getSource("fpl-track")) {
+        map.getSource("fpl-track").setData({
+          type: "FeatureCollection",
+          features: [],
+        });
+        document.getElementById("clear-fpl-btn").classList.add("hidden");
+      }
+    }
+
     function initializeMap() {
       console.log("MAP LOADED");
       window.map = map; // Assign map to window for global access
@@ -266,6 +321,7 @@ export const Mapbox = {
       addVesselLayers(map, isDark);
       const caseFeatures = casePositionsToFeatures(casePositions);
       addCaseLayers(map, caseFeatures, isDark);
+      addFplLayer(isDark);
 
       if (pendingTracks) {
         console.log("Has pending tracks");
@@ -381,6 +437,25 @@ export const Mapbox = {
         removeAllBtn.addEventListener("click", () =>
           markerManager.removeAllMarkers(),
         );
+
+      const importFplBtn = document.getElementById("import-fpl-btn");
+      if (importFplBtn) {
+        importFplBtn.addEventListener("click", () => {
+          loadFile((content) => {
+            const feature = parseFPL(content);
+            if (feature) {
+              updateFplLayer(feature);
+            } else {
+              alert("Could not parse FPL file.");
+            }
+          }, ".fpl, .xml");
+        });
+      }
+
+      const clearFplBtn = document.getElementById("clear-fpl-btn");
+      if (clearFplBtn) {
+        clearFplBtn.addEventListener("click", () => clearFplLayer());
+      }
       const baseLayersBtn = document.getElementById("base-layers-btn");
       const baseLayersMenu = document.getElementById("base-layers-menu");
       const importExportBtn = document.getElementById("import-export-btn");

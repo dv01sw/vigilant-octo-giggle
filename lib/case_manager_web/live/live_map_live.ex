@@ -166,6 +166,13 @@ defmodule CaseManagerWeb.LiveMapLive do
             <span>Import Markers</span>
           </button>
           <button
+            id="import-fpl-btn"
+            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi-file-import"></span>
+            <span>Import FPL</span>
+          </button>
+          <button
             id="export-btn"
             class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
           >
@@ -178,6 +185,13 @@ defmodule CaseManagerWeb.LiveMapLive do
           >
             <span class="mr-2 w-4 h-4 mdi mdi-delete-sweep"></span>
             <span>Remove all markers</span>
+          </button>
+          <button
+            id="clear-fpl-btn"
+            class="hidden flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded text-red-700 hover:bg-red-100"
+          >
+            <span class="mr-2 w-4 h-4 mdi mdi-delete"></span>
+            <span>Clear FPL</span>
           </button>
         </div>
         <button

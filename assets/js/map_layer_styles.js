@@ -16,6 +16,7 @@ const lightColors = {
   caseTrack: "#d900ff",
   casePoint: "#d900ff",
   casePointOld: "#a67fad",
+  fplTrack: "#ff69b4",
 };
 
 const darkColors = {
@@ -34,6 +35,7 @@ const darkColors = {
   caseTrack: "#e680ff",
   casePoint: "#e680ff",
   casePointOld: "#c2a2d9",
+  fplTrack: "#ff69b4",
 };
 
 export const getLayerStyles = (isDark, layerStates) => {
@@ -405,5 +407,15 @@ export const getLayerStyles = (isDark, layerStates) => {
         },
       },
     ],
+    fplLayer: {
+      id: "fpl-track-layer",
+      type: "line",
+      source: "fpl-track",
+      paint: {
+        "line-color": colors.fplTrack,
+        "line-width": 3,
+        "line-dasharray": [2, 2],
+      },
+    },
   };
 };
