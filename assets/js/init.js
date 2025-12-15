@@ -44,10 +44,7 @@ if (localStorage.rightColumnCollapsed === "true") {
       toggleIcon.classList.add("rotate-180", "hidden");
       closeText.classList.add("hidden");
 
-      // Set and show the event count
       if (countElement) {
-        const eventElements = document.querySelectorAll("#assoc_events > div");
-        countElement.textContent = `${eventElements.length} log entries`;
         countElement.classList.remove("hidden");
       }
 

@@ -218,6 +218,8 @@ defmodule CaseManagerWeb.ExtendedComponents do
     """
   end
 
+  attr :count, :integer, default: 0
+
   def column_toggle_button(assigns) do
     ~H"""
     <button
@@ -230,7 +232,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
         name="hero-chevron-right"
         class="h-5 w-5 toggle-icon transition-transform duration-300 block"
       />
-      <span class="event-count hidden text-md font-semibold whitespace-nowrap"></span>
+      <span class="event-count hidden text-md font-semibold whitespace-nowrap">{@count} log entries</span>
     </button>
     """
   end

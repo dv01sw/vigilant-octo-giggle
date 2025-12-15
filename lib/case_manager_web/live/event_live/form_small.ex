@@ -105,12 +105,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         {:ok, event} ->
           notify_parent({:saved, event})
 
-          {
-            :noreply,
-            socket
-            |> put_flash(:info, "Comment created successfully")
-            |> push_patch(to: ~p"/cases/#{event_params["cases"]}")
-          }
+          {:noreply, socket}
 
         {:error, %Ecto.Changeset{} = changeset} ->
           {:noreply, assign_form(socket, changeset)}

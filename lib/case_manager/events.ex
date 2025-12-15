@@ -196,4 +196,19 @@ defmodule CaseManager.Events do
     Phoenix.PubSub.broadcast(CaseManager.PubSub, "events", {change_type, event})
     {:ok, event}
   end
+
+  @doc """
+  Checks if an event is associated with a specific case.
+
+  ## Examples
+
+      iex> event_of_case?(event, case)
+      true
+
+  """
+  def event_of_case?(%Event{cases: cases}, case) when is_list(cases) do
+    Enum.any?(cases, fn e_case -> e_case.id == case.id end)
+  end
+
+  def event_of_case?(_event, _case), do: false
 end

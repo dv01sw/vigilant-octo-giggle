@@ -2,6 +2,7 @@ defmodule CaseManagerWeb.CaseLive.Show do
   use CaseManagerWeb, :live_view
 
   alias CaseManager.Cases
+  alias CaseManager.Events
   alias CaseManager.Events.Event
   alias CaseManager.Cases.Case
 
@@ -45,17 +46,24 @@ defmodule CaseManagerWeb.CaseLive.Show do
      |> assign(:case, case)
      |> assign(:mailto_links, mailto_links)
      |> stream(:assoc_events, events)
+     |> assign(:assoc_events_counts, Enum.count(events))
      |> stream(:assoc_positions, positions)}
+  end
+
+  defp increase_event_count(socket) do
+    new = socket.assigns.assoc_events_counts + 1
+
+    assign(socket, :assoc_events_counts, new)
   end
 
   @impl true
   def handle_info({:event_created, event}, socket) do
     # We only call stream_insert if the received event has a case in cases with the same case_id as the case we are showing
-    case = socket.assigns.case
-    # Event.cases is a list of cases that the event is associated with
-    if is_list(event.cases) &&
-         Enum.any?(event.cases, fn assoc_case -> assoc_case.id == case.id end) do
-      {:noreply, stream_insert(socket, :assoc_events, event, at: 0)}
+    if Events.event_of_case?(event, socket.assigns.case) do
+      {:noreply,
+       socket
+       |> stream_insert(:assoc_events, event)
+       |> increase_event_count()}
     else
       {:noreply, socket}
     end
@@ -75,7 +83,9 @@ defmodule CaseManagerWeb.CaseLive.Show do
 
   @impl true
   def handle_info({CaseManagerWeb.EventLive.FormSmall, {:saved, event}}, socket) do
-    {:noreply, stream_insert(socket, :assoc_events, event)}
+    {:noreply,
+     socket
+     |> put_flash(:info, "Comment created successfully")}
   end
 
   @impl true
