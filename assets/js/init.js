@@ -22,33 +22,12 @@
   );
 })();
 
+import { ColumnToggleHelper } from "./column_toggle.js";
+
 // Initialize column state before page render
 // This is not in app.js because that script is being deferred
 if (localStorage.rightColumnCollapsed === "true") {
   document.addEventListener("DOMContentLoaded", function () {
-    const leftColumn = document.getElementById("left-column");
-    const rightColumn = document.getElementById("right-column");
-    const toggleButton = document.getElementById("column-toggle");
-    const toggleIcon =
-      toggleButton && toggleButton.querySelector(".toggle-icon");
-    const countElement =
-      toggleButton && toggleButton.querySelector(".event-count");
-    const closeText = toggleButton && toggleButton.querySelector(".close-text");
-    const leftColumnContent =
-      leftColumn && leftColumn.querySelector(".left-column-content");
-
-    if (leftColumn && rightColumn && toggleButton && toggleIcon) {
-      leftColumn.classList.remove("w-1/2");
-      leftColumn.classList.add("w-full");
-      rightColumn.classList.add("hidden");
-      toggleIcon.classList.add("rotate-180", "hidden");
-      closeText.classList.add("hidden");
-
-      if (countElement) {
-        countElement.classList.remove("hidden");
-      }
-
-      leftColumnContent?.classList.add("md:columns-2", "gap-8");
-    }
+    ColumnToggleHelper.updateColumnState(true);
   });
 }

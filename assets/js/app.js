@@ -27,6 +27,7 @@ import { plugin } from "@appsignal/plugin-window-events";
 appsignal.use(plugin());
 
 import { eventBus } from "./event_bus.js";
+import { ColumnToggleHelper } from "./column_toggle.js";
 window.eventBus = eventBus;
 
 // Establish Phoenix Socket and LiveView configuration.
@@ -80,55 +81,14 @@ Hooks.FormHelpers = {
 Hooks.ColumnToggle = {
   mounted() {
     // Initialize column state from localStorage
-    const isCollapsed = localStorage.getItem("rightColumnCollapsed") === "true";
-    this.updateColumnState(isCollapsed);
+    ColumnToggleHelper.initializeFromStorage();
 
     this.el.addEventListener("click", () => {
       const isCurrentlyCollapsed =
         localStorage.getItem("rightColumnCollapsed") === "true";
-      this.updateColumnState(!isCurrentlyCollapsed);
+      ColumnToggleHelper.updateColumnState(!isCurrentlyCollapsed);
     });
 
-    // Set initial event count
-    this.updateEventCount();
-  },
-
-  updateEventCount() {
-    const eventElements = document.querySelectorAll("#assoc_events > div");
-    const countElement = this.el.querySelector(".event-count");
-    if (countElement) {
-      countElement.textContent = `${eventElements.length} log entries`;
-    }
-  },
-
-  updateColumnState(collapsed) {
-    const leftColumn = document.getElementById("left-column");
-    const rightColumn = document.getElementById("right-column");
-    const toggleIcon = this.el.querySelector(".toggle-icon");
-    const toggleButton = this.el;
-    const leftColumnContent = leftColumn.querySelector(".left-column-content");
-    const countElement = toggleButton.querySelector(".event-count");
-    const closeText = toggleButton.querySelector(".close-text");
-
-    localStorage.setItem("rightColumnCollapsed", collapsed);
-
-    if (collapsed) {
-      leftColumn.classList.remove("w-1/2");
-      leftColumn.classList.add("w-full");
-      rightColumn.classList.add("hidden");
-      toggleIcon.classList.add("rotate-180", "hidden");
-      closeText.classList.add("hidden");
-      countElement.classList.remove("hidden");
-      leftColumnContent?.classList.add("md:columns-2", "gap-8");
-    } else {
-      leftColumn.classList.remove("w-full");
-      leftColumn.classList.add("w-1/2");
-      rightColumn.classList.remove("hidden");
-      toggleIcon.classList.remove("rotate-180", "hidden");
-      closeText.classList.remove("hidden");
-      countElement.classList.add("hidden");
-      leftColumnContent?.classList.remove("md:columns-2", "gap-8");
-    }
   },
 };
 
