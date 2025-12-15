@@ -1,4 +1,4 @@
-defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
+defmodule CaseManagerWeb.Components.CaseCardComponent do
   use CaseManagerWeb, :live_component
 
   alias CaseManager.Cases
@@ -36,11 +36,6 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
                 {Cases.get_pretty_status(@case)}
               </.tag_badge>
             <% end %>
-            <%= if Cases.get_year(@case) do %>
-              <.tag_badge small={true} color={get_color_for_year_tag(@case)}>
-                {Cases.get_year(@case)}
-              </.tag_badge>
-            <% end %>
           <% end %>
         </:tag>
         <:timestamp>
@@ -65,7 +60,7 @@ defmodule CaseManagerWeb.CaseLive.CaseCardComponent do
           <div class="mt-2 space-y-0.5 text-sm text-zinc-600 dark:text-zinc-400">
             <div class="min-h-[1.25rem]">
               <%= if details != [] do %>
-                <div class="flex flex-wrap items-center gap-x-2">
+                <div class="flex flex-wrap items-center gap-x-1.5">
                   <%= for {{label, value}, index} <- Enum.with_index(details) do %>
                     <span class="flex items-center gap-x-1">
                       <span :if={index > 0} class="text-zinc-400">|</span>

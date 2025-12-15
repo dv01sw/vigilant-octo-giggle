@@ -31,7 +31,7 @@
   >
     <%= for case <- @all_cases do %>
       <.live_component
-        module={CaseManagerWeb.CaseLive.CaseCardComponent}
+        module={CaseManagerWeb.Components.CaseCardComponent}
         id={escape_id("cases-#{case.id}")}
         case={case}
         current_user={@current_user}
