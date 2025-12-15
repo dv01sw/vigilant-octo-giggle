@@ -305,6 +305,7 @@ export const getLayerStyles = (isDark, layerStates) => {
           "icon-size": 0.8,
           "icon-rotate": ["get", "course"],
           "icon-allow-overlap": true,
+          "text-allow-overlap": true,
           visibility: aircraftPosVisibility,
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular"],
