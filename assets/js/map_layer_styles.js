@@ -365,6 +365,7 @@ export const getLayerStyles = (isDark, layerStates) => {
         id: "cases",
         type: "circle",
         source: "cases",
+        filter: ["==", ["get", "type"], "case"],
         paint: {
           "circle-radius": ["case", ["==", ["get", "is_latest"], true], 6, 5],
           "circle-color": [
@@ -377,6 +378,30 @@ export const getLayerStyles = (isDark, layerStates) => {
           "circle-stroke-width": 2,
           "circle-stroke-color": "#ffffff",
           "circle-emissive-strength": defaultEmissiveStrength,
+        },
+      },
+      {
+        id: "case-labels",
+        type: "symbol",
+        source: "cases",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "case"],
+          ["==", ["get", "is_latest"], true],
+        ],
+        minzoom: 0,
+        layout: {
+          "text-field": ["get", "short_name"],
+          "text-font": ["Open Sans Regular"],
+          "text-size": 10,
+          "text-offset": [0, 1.5],
+          "text-anchor": "top",
+          "text-allow-overlap": true,
+        },
+        paint: {
+          "text-color": "#000000",
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 1,
         },
       },
     ],

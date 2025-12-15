@@ -96,16 +96,23 @@ export function casePositionsToFeatures(casePositions) {
       });
     }
 
+    // Remove year patterns (like "-2025") from the name
+    const shortName = caseData.name
+      ? caseData.name.replace(/-\d{4}$/, "")
+      : caseData.name;
+
     // Create Point for each position
     caseData.positions.forEach((pos, index) => {
+      const isLatest = index === caseData.positions.length - 1;
       features.push({
         type: "Feature",
         properties: {
           type: "case",
           id: caseData.id,
           name: caseData.name,
+          short_name: isLatest ? shortName : null,
           timestamp: pos[0],
-          is_latest: index === caseData.positions.length - 1,
+          is_latest: isLatest,
         },
         geometry: {
           type: "Point",
