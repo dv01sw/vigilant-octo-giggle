@@ -115,7 +115,10 @@ export const Mapbox = {
 
     window.addEventListener("theme-changed", (e) => {
       const { isDark } = e.detail;
-      if (map) {
+      const currentStyle = map.getStyle().name;
+      const targetStyleName = isDark ? "Mapbox Dark" : "Mapbox Light";
+
+      if (map && currentStyle !== targetStyleName) {
         map.setStyle(isDark ? darkStyle : lightStyle, { diff: false });
       }
     });
