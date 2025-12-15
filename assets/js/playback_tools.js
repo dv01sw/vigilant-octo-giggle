@@ -26,6 +26,7 @@ export class PlaybackManager {
     this.onStop = () => {};
     this.positionUpdateProcessor = null;
     this.trackUpdateProcessor = null;
+    this.keyHandler = this.onKeyDown.bind(this);
 
     // Time range: last 24 hours
     this.endTime = Math.floor(Date.now() / 1000);
@@ -43,6 +44,7 @@ export class PlaybackManager {
     this.playPauseBtn = document.getElementById("play-pause-btn");
     this.timeSlider = document.getElementById("time-slider");
     this.currentTimeDisplay = document.getElementById("current-time-display");
+    this.playbackNotification = document.getElementById("playback-notification");
 
     this.timeSlider.min = this.startTime;
     this.timeSlider.max = this.endTime;
@@ -66,6 +68,12 @@ export class PlaybackManager {
       this.updateMapData();
       this.updateTimeDisplay();
     });
+  }
+
+  onKeyDown(e) {
+    if (this.active && e.key === "Escape") {
+      this.toggle();
+    }
   }
 
   setUpdateProcessors(positionProcessor, trackProcessor) {
@@ -99,10 +107,18 @@ export class PlaybackManager {
       this.playbackTracksData = JSON.parse(JSON.stringify(this.liveTracksData));
       this.playbackContainer.classList.remove("hidden");
       coordinatesDisplay.classList.add("hidden");
+      this.playbackNotification.classList.remove("hidden");
+      this.playbackToggleBtn.classList.remove("bg-gray-600");
+      this.playbackToggleBtn.classList.add("bg-blue-600");
+      window.addEventListener("keydown", this.keyHandler);
       this.start();
     } else {
       this.playbackContainer.classList.add("hidden");
       coordinatesDisplay.classList.remove("hidden");
+      this.playbackNotification.classList.add("hidden");
+      this.playbackToggleBtn.classList.add("bg-gray-600");
+      this.playbackToggleBtn.classList.remove("bg-blue-600");
+      window.removeEventListener("keydown", this.keyHandler);
       this.stop();
     }
   }
