@@ -37,7 +37,7 @@ defmodule CaseManager.LivePositions do
   end
 
   @doc """
-  Returns the list of ADSB positions from the last 24 hours filtered by inside_target_area.
+  Returns the list of ADSB positions from the last XX hours filtered by inside_target_area.
 
   ## Examples
 

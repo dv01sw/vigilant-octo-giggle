@@ -29,6 +29,12 @@ defmodule CaseManagerWeb.LiveMapLive do
         >
           <span class="mdi mdi-map-marker-plus"></span>
         </button>
+        <button
+          id="playback-toggle-btn"
+          class="mt-2 w-10 h-10 bg-gray-600 text-white rounded-full shadow-lg flex items-center justify-center text-xl hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        >
+          <span class="mdi mdi-history"></span>
+        </button>
       </div>
 
       <div
@@ -189,6 +195,26 @@ defmodule CaseManagerWeb.LiveMapLive do
           <span class="mr-2 w-4 h-4 mdi-layers"></span>
           <span>Base Layers</span>
         </button>
+      </div>
+      <div
+        id="playback-container"
+        class="hidden fixed bottom-2 left-1/2 transform -translate-x-1/2 w-2/3 bg-white/80 p-2 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white flex items-center gap-4 z-20"
+        phx-update="ignore"
+      >
+        <button
+          id="play-pause-btn"
+          class="w-8 h-8 flex items-center justify-center text-lg rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+        >
+          <span class="mdi mdi-play"></span>
+        </button>
+        <div class="flex-grow flex flex-col items-center">
+          <input
+            type="range"
+            id="time-slider"
+            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+          />
+          <div id="current-time-display" class="text-center text-xs mt-1 tabular-nums"></div>
+        </div>
       </div>
       <div
         id="coordinates-display"

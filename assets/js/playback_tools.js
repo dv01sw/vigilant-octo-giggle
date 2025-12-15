@@ -1,0 +1,243 @@
+import {
+  tracksToFeatures,
+  latestPositionsToFeatures,
+} from "./map_layer_manager.js";
+import { calculateHeading, calculateSpeed } from "./geospatial_calculations.js";
+
+// Helper to format timestamp
+function formatPlaybackTime(timestamp) {
+  return (
+    new Date(timestamp * 1000)
+      .toISOString()
+      .replace("T", " ")
+      .substring(0, 19) + "Z"
+  );
+}
+
+export class PlaybackManager {
+  constructor(map) {
+    this.map = map;
+    this.liveTracksData = null; // a reference to tracksData in map_hooks
+    this.playbackTracksData = {}; // a deep copy for playback
+    this.active = false;
+    this.playing = false;
+    this.playbackSpeed = 1024; // speed up multiplier
+    this.animationFrameId = null;
+    this.onStop = () => {};
+    this.positionUpdateProcessor = null;
+    this.trackUpdateProcessor = null;
+
+    // Time range: last 24 hours
+    this.endTime = Math.floor(Date.now() / 1000);
+    this.startTime = this.endTime - 24 * 3600;
+    this.currentTime = this.startTime;
+    this.trackWindow = 3 * 3600; // 3 hours
+
+    this.initUI();
+    this.setupEventListeners();
+  }
+
+  initUI() {
+    this.playbackToggleBtn = document.getElementById("playback-toggle-btn");
+    this.playbackContainer = document.getElementById("playback-container");
+    this.playPauseBtn = document.getElementById("play-pause-btn");
+    this.timeSlider = document.getElementById("time-slider");
+    this.currentTimeDisplay = document.getElementById("current-time-display");
+
+    this.timeSlider.min = this.startTime;
+    this.timeSlider.max = this.endTime;
+    this.timeSlider.value = this.currentTime;
+  }
+
+  setupEventListeners() {
+    this.playbackToggleBtn.addEventListener("click", () => this.toggle());
+
+    this.playPauseBtn.addEventListener("click", () => {
+      if (this.playing) {
+        this.pause();
+      } else {
+        this.play();
+      }
+    });
+
+    this.timeSlider.addEventListener("input", (e) => {
+      if (this.playing) this.pause();
+      this.currentTime = parseInt(e.target.value, 10);
+      this.updateMapData();
+      this.updateTimeDisplay();
+    });
+  }
+
+  setUpdateProcessors(positionProcessor, trackProcessor) {
+    this.positionUpdateProcessor = positionProcessor;
+    this.trackUpdateProcessor = trackProcessor;
+  }
+
+  handleLiveUpdate(payload, type) {
+    if (type === "position" && this.positionUpdateProcessor) {
+      this.positionUpdateProcessor(payload, this.liveTracksData);
+    }
+    if (type === "track" && this.trackUpdateProcessor) {
+      this.trackUpdateProcessor(payload, this.liveTracksData);
+    }
+  }
+
+  setTracks(tracksData) {
+    this.liveTracksData = tracksData;
+  }
+
+  toggle() {
+    this.active = !this.active;
+    const coordinatesDisplay = document.getElementById("coordinates-display");
+
+    if (this.active) {
+      this.endTime = Math.floor(Date.now() / 1000);
+      this.startTime = this.endTime - 24 * 3600;
+      this.timeSlider.min = this.startTime;
+      this.timeSlider.max = this.endTime;
+      // Clone it
+      this.playbackTracksData = JSON.parse(JSON.stringify(this.liveTracksData));
+      this.playbackContainer.classList.remove("hidden");
+      coordinatesDisplay.classList.add("hidden");
+      this.start();
+    } else {
+      this.playbackContainer.classList.add("hidden");
+      coordinatesDisplay.classList.remove("hidden");
+      this.stop();
+    }
+  }
+
+  start() {
+    this.pause(); // Start in paused state
+    this.currentTime = this.startTime;
+    this.timeSlider.value = this.currentTime;
+    if (this.map.getSource("cases")) {
+      this.map.getSource("cases").setData({
+        type: "FeatureCollection",
+        features: [],
+      });
+    }
+    this.updateMapData();
+    this.updateTimeDisplay();
+  }
+
+  stop() {
+    this.pause();
+    this.onStop();
+  }
+
+  play() {
+    if (this.currentTime >= this.endTime) {
+      this.currentTime = this.startTime; // loop
+    }
+    this.playing = true;
+    this.playPauseBtn.querySelector("span").className = "mdi mdi-pause";
+    let lastFrameTime = performance.now();
+
+    const animate = (currentTime) => {
+      if (!this.playing) return;
+
+      const deltaTime = currentTime - lastFrameTime;
+      lastFrameTime = currentTime;
+
+      const timeIncrement = (deltaTime / 1000) * this.playbackSpeed;
+      this.currentTime += timeIncrement;
+
+      if (this.currentTime >= this.endTime) {
+        this.currentTime = this.endTime;
+        this.pause();
+      }
+
+      this.timeSlider.value = this.currentTime;
+      this.updateMapData();
+      this.updateTimeDisplay();
+
+      this.animationFrameId = requestAnimationFrame(animate);
+    };
+    this.animationFrameId = requestAnimationFrame(animate);
+  }
+
+  pause() {
+    this.playing = false;
+    this.playPauseBtn.querySelector("span").className = "mdi mdi-play";
+    if (this.animationFrameId) {
+      cancelAnimationFrame(this.animationFrameId);
+      this.animationFrameId = null;
+    }
+  }
+
+  updateTimeDisplay() {
+    this.currentTimeDisplay.textContent = formatPlaybackTime(this.currentTime);
+  }
+
+  updateMapData() {
+    if (!this.map.getSource("all-tracks") || !this.map.getSource("positions"))
+      return;
+
+    const positionFeatures = this.getPlaybackPositions(this.currentTime);
+    const trackFeatures = this.getPlaybackTracks(this.currentTime);
+
+    this.map.getSource("positions").setData({
+      type: "FeatureCollection",
+      features: latestPositionsToFeatures(positionFeatures),
+    });
+    this.map.getSource("all-tracks").setData({
+      type: "FeatureCollection",
+      features: tracksToFeatures(trackFeatures),
+    });
+  }
+
+  getPlaybackPositions(timestamp) {
+    return Object.values(this.playbackTracksData)
+      .map((track) => {
+        let firstPos, secondPos;
+        for (let i = 0; i < track.positions.length; i++) {
+          if (track.positions[i][0] <= timestamp) {
+            firstPos = track.positions[i];
+            secondPos = track.positions[i + 1];
+            break;
+          }
+        }
+
+        if (!firstPos) return null;
+
+        const course =
+          calculateHeading(secondPos, firstPos) || firstPos[3] || 0;
+        const speed = calculateSpeed(secondPos, firstPos);
+
+        return {
+          lat: firstPos[1],
+          lon: firstPos[2],
+          id: track.id,
+          type: track.type,
+          actor: track.actor,
+          name: track.name,
+          timestamp: firstPos[0],
+          course: course,
+          speed: speed,
+          favourite: track.favourite,
+        };
+      })
+      .filter((p) => p);
+  }
+
+  getPlaybackTracks(timestamp) {
+    const trackWindowStart = timestamp - this.trackWindow;
+
+    const newTracks = {};
+    Object.values(this.playbackTracksData).forEach((track) => {
+      const slicedPositions = track.positions.filter(
+        (p) => p[0] >= trackWindowStart && p[0] <= timestamp,
+      );
+
+      if (slicedPositions.length >= 2) {
+        newTracks[track.id] = {
+          ...track,
+          positions: slicedPositions,
+        };
+      }
+    });
+
+    return newTracks;
+  }
+}
