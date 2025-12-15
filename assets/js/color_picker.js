@@ -30,7 +30,7 @@ class ColorPicker extends HTMLElement {
     // 11 dark variants
     for (let i = 0; i < numHues; i++) {
       const h = (i * 360) / numHues;
-      colors.push(`oklch(${darkLightness * 100}% ${darkChroma} ${h})`);
+      colors.push(`oklch(${darkLightness} ${darkChroma} ${h})`);
     }
 
     return colors;
