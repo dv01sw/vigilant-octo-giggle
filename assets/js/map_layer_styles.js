@@ -415,6 +415,7 @@ export const getLayerStyles = (isDark, layerStates) => {
         "line-color": colors.fplTrack,
         "line-width": 3,
         "line-dasharray": [2, 2],
+        "line-emissive-strength": defaultEmissiveStrength,
       },
     },
   };
