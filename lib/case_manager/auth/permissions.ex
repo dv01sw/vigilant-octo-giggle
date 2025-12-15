@@ -23,7 +23,7 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Tags.Tag)
   end
 
-  def can(%{role: :documentation}) do
+  def can(%{role: :documentation, id: user_id}) do
     permit()
     |> all(CaseManager.Cases.Case)
     |> all(CaseManager.Places.Place)
@@ -34,6 +34,7 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Positions.Position)
     |> all(CaseManager.Passengers.Passenger)
     |> all(CaseManager.Tags.Tag)
+    |> all(CaseManager.Accounts.User, id: user_id)
   end
 
   def can(%{role: :readonly, id: user_id}) do
@@ -67,7 +68,7 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
-  def can(%{role: :ops}) do
+  def can(%{role: :ops, id: user_id}) do
     permit()
     # TODO: When more recent then XX days
     # |> read(CaseManager.Cases.Case, occurred_at: {:>=, cutoff_time()})
@@ -82,9 +83,10 @@ defmodule CaseManager.Auth.Permissions do
     |> read(CaseManager.Tags.Tag)
     |> read(CaseManager.Events.Event)
     |> create(CaseManager.Events.Event)
+    |> all(CaseManager.Accounts.User, id: user_id)
   end
 
-  def can(%{role: :ops_admin}) do
+  def can(%{role: :ops_admin, id: user_id}) do
     permit()
     |> update(CaseManager.Cases.Case)
     |> read(CaseManager.Cases.Case)
@@ -96,16 +98,11 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Events.Event)
     |> all(CaseManager.Positions.Position)
     |> all(CaseManager.Tags.Tag)
+    |> all(CaseManager.Accounts.User, id: user_id)
   end
 
   def can(%{role: :map_only}) do
     permit()
-  end
-
-  # TODO: Check if this works once we have user_id in events
-  def can(%{id: user_id}) do
-    permit()
-    |> all(CaseManager.Events.Event, user_id: user_id)
   end
 
   def can(_user), do: permit()
