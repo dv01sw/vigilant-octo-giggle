@@ -357,7 +357,8 @@ export const getLayerStyles = (isDark, layerStates) => {
         paint: {
           "line-color": colors.caseTrack,
           "line-width": 2,
-          "line-opacity": 0.5,
+          "line-opacity": isDark ? 0.9 : 0.7,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
       },
       {
