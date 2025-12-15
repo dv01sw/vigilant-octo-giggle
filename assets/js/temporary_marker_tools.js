@@ -8,7 +8,7 @@ const STORAGE_KEY = "tempMarkers";
 export class MarkerManager {
   constructor(map) {
     this.map = map;
-    this.tempMarkers = []; // holds mapboxgl.Marker instances. Can be sparse.
+    this.tempMarkers = [];
 
     eventBus.on("marker:remove", (e) => this.removeMarker(e.detail.index));
     eventBus.on("marker:update", (e) =>

@@ -13,9 +13,9 @@ function closestPointOnSegment(p, v, w) {
 }
 
 export class TrackInspection {
-  constructor(map) {
+  constructor(map, tracksData) {
     this.map = map;
-    this.tracksData = {};
+    this.tracksData = tracksData;
     this.active = false;
     this.lineId = "inspection-line";
     this.pointId = "inspection-point";
@@ -23,26 +23,19 @@ export class TrackInspection {
     this.mouseMoveHandler = this.onMouseMove.bind(this);
     this.keyHandler = this.onKeyDown.bind(this);
 
-    eventBus.on("track:inspect", (e) =>
-      this.start(this.tracksData[e.detail.id]),
-    );
-    eventBus.on("tracks:load", (e) => this.onTracksLoad(e.detail));
-    eventBus.on("track:update", (e) => this.onTrackUpdate(e.detail));
+    eventBus.on("track:inspect", (e) => {
+      console.log("HEERE");
+      this.start(this.tracksData[e.detail.id]);
+    });
   }
 
-  onTracksLoad({ tracks }) {
-    this.tracksData = tracks.reduce((acc, track) => {
-      acc[track.id] = track;
-      return acc;
-    }, {});
-  }
-
-  onTrackUpdate({ track }) {
-    this.tracksData[track.id] = track;
-  }
 
   start(track) {
-    if (!track) return;
+    if (!track) {
+      console.warn("Track param mandatory");
+      return;
+    }
+    console.log("Starting track inspection for:", track.id);
     if (this.active) this.reset();
     this.track = track;
     this.positions = track.positions;
@@ -119,6 +112,12 @@ export class TrackInspection {
     // update popup
     const [lng, lat] = best.coord;
     const [timestamp] = this.positions[best.idx];
+    console.log(`Closest point found:`, {
+      lng,
+      lat,
+      timestamp,
+      segmentIndex: best.idx,
+    });
     this.popup
       .setLngLat(best.coord)
       .setOffset([0, -10])
@@ -141,6 +140,7 @@ export class TrackInspection {
 
   reset() {
     if (!this.active) return;
+    console.log("Resetting track inspection.");
     if (this.map.getLayer(this.pointId)) {
       this.map.removeLayer(this.pointId);
       this.map.removeSource(this.pointId);

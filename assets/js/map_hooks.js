@@ -30,6 +30,10 @@ export const Mapbox = {
   mounted() {
     const self = this;
     let tracksData = {};
+    const positionData = {
+      tracks: tracksData,
+      cases: [],
+    };
     let isPlaybackActive = false;
 
     this.handleEvent("position_update", (payload) =>
@@ -92,6 +96,7 @@ export const Mapbox = {
     let casePositions = el.dataset.casePositions
       ? JSON.parse(el.dataset.casePositions)
       : [];
+    positionData.cases = casePositions;
 
     let zoomToCases = el.dataset.zoomToCases
       ? JSON.parse(el.dataset.zoomToCases)
@@ -133,15 +138,13 @@ export const Mapbox = {
     });
 
     eventBus.on("position:update", (e) => {
-      if (isPlaybackActive) return;
       const payload = e.detail;
       console.log("POSITION UPDATE:", payload.id);
       processPositionUpdate(payload, tracksData);
-      updateTrackSources(tracksData);
+      if (!isPlaybackActive) updateTrackSources(tracksData);
     });
 
     eventBus.on("track:update", (e) => {
-      if (isPlaybackActive) return;
       const payload = e.detail;
       console.log(
         "TRACK UPDATE ARRIVED",
@@ -149,7 +152,7 @@ export const Mapbox = {
         new Date().toISOString(),
       );
       processTrackUpdate(payload, tracksData);
-      updateTrackSources(tracksData);
+      if (!isPlaybackActive) updateTrackSources(tracksData);
     });
 
     eventBus.on("tracks:load", (e) => {
@@ -160,6 +163,7 @@ export const Mapbox = {
         acc[track.id] = track;
         return acc;
       }, {});
+      positionData.tracks = tracksData;
 
       if (window.map) {
         console.log("APPLYING NOW");
@@ -177,6 +181,7 @@ export const Mapbox = {
         new Date().toISOString(),
       );
       casePositions = case_positions;
+      positionData.cases = case_positions;
       if (window.map) {
         updateCases(case_positions);
       }
@@ -346,7 +351,7 @@ export const Mapbox = {
       });
 
       // Make showTrack available to popups
-      new TrackInspection(map);
+      new TrackInspection(map, tracksData);
       markerManager.loadMarkers();
 
       // Initialize marker window
@@ -356,7 +361,7 @@ export const Mapbox = {
         console.log("Did not find marker window");
       }
 
-      new PlaybackManager(map);
+      new PlaybackManager(map, positionData);
 
       console.log("MAP FINISHED");
       const importBtn = document.getElementById("import-btn");

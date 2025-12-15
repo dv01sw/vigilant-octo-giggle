@@ -1,6 +1,7 @@
 import {
   tracksToFeatures,
   latestPositionsToFeatures,
+  casePositionsToFeatures,
 } from "./map_layer_manager.js";
 import { calculateHeading, calculateSpeed } from "./geospatial_calculations.js";
 import { eventBus } from "./event_bus.js";
@@ -16,19 +17,15 @@ function formatPlaybackTime(timestamp) {
 }
 
 export class PlaybackManager {
-  constructor(map) {
+  constructor(map, positionData) {
     this.map = map;
-    this.liveTracksData = {};
+    this.positionData = positionData;
     this.playbackTracksData = {}; // a deep copy for playback
     this.active = false;
     this.playing = false;
     this.playbackSpeed = 1024; // speed up multiplier
     this.animationFrameId = null;
     this.keyHandler = this.onKeyDown.bind(this);
-
-    eventBus.on("tracks:load", (e) => this.onTracksLoad(e.detail));
-    eventBus.on("position:update", (e) => this.onPositionUpdate(e.detail));
-    eventBus.on("track:update", (e) => this.onTrackUpdate(e.detail));
 
     // Time range: last 24 hours
     this.endTime = Math.floor(Date.now() / 1000);
@@ -71,35 +68,6 @@ export class PlaybackManager {
     });
   }
 
-  onTracksLoad({ tracks }) {
-    this.liveTracksData = tracks.reduce((acc, track) => {
-      acc[track.id] = track;
-      return acc;
-    }, {});
-  }
-
-  onPositionUpdate(payload) {
-    if (!this.active) return;
-    const { id, timestamp, lat, lon, course } = payload;
-    const track = this.liveTracksData[id];
-    if (track) {
-      const last = track.positions[0];
-      if (!(last && last[1] === lat && last[2] === lon)) {
-        track.positions.unshift([timestamp, lat, lon, course || 0]);
-      }
-    } else {
-      console.warn(
-        `Playback: Received update for position without having a track: ${id}.`,
-      );
-      eventBus.dispatch("tracks:request_all", {});
-    }
-  }
-
-  onTrackUpdate({ track }) {
-    if (!this.active) return;
-    this.liveTracksData[track.id] = track;
-  }
-
   onKeyDown(e) {
     if (this.active && e.key === "Escape") {
       this.toggle();
@@ -116,7 +84,9 @@ export class PlaybackManager {
       this.timeSlider.min = this.startTime;
       this.timeSlider.max = this.endTime;
       // Clone it
-      this.playbackTracksData = JSON.parse(JSON.stringify(this.liveTracksData));
+      this.playbackTracksData = JSON.parse(
+        JSON.stringify(this.positionData.tracks),
+      );
       this.playbackContainer.classList.remove("hidden");
       coordinatesDisplay.classList.add("hidden");
       eventBus.dispatch("notification:show", {
@@ -219,6 +189,26 @@ export class PlaybackManager {
       type: "FeatureCollection",
       features: tracksToFeatures(trackFeatures),
     });
+
+    if (this.map.getSource("cases")) {
+      const visibleCases = this.positionData.cases
+        .map((caseData) => {
+          const visiblePositions = caseData.positions.filter(
+            (p) => p[0] <= this.currentTime,
+          );
+
+          if (visiblePositions.length > 0) {
+            return { ...caseData, positions: visiblePositions };
+          }
+          return null;
+        })
+        .filter((c) => c);
+
+      this.map.getSource("cases").setData({
+        type: "FeatureCollection",
+        features: casePositionsToFeatures(visibleCases),
+      });
+    }
   }
 
   getPlaybackPositions(timestamp) {
