@@ -194,4 +194,14 @@ defmodule CaseManagerWeb.ExtendedComponents do
     </button>
     """
   end
+
+  attr :navigate, :any, required: true
+
+  def bottom_bar_back_link(assigns) do
+    ~H"""
+    <div class="shadow-lg z-10 fixed bottom-0 right-0 left-0 bg-indigo-100">
+      <.back class="!mt-0 p-2 w-screen" navigate={@navigate}>Return to overview</.back>
+    </div>
+    """
+  end
 end
