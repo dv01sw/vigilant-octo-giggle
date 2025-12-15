@@ -21,7 +21,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         <.input field={@form[:title]} type="hidden" value={@case.name} />
         <.input field={@form[:from]} type="hidden" value={@current_user.name} />
         <.input field={@form[:cases]} type="hidden" value={@case.id} />
-        <div class="shadow">
+        <div class="shadow rounded-md">
           <.input
             id="event_form_small_textarea"
             field={@form[:body]}
@@ -33,7 +33,8 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
 
           <markdown-toolbar
             for="event_form_small_textarea"
-            class="flex !mt-0 items-center space-x-1 p-1 bg-gray-100 border-b border-x rounded-b-md"
+            class="flex !mt-0 items-center space-x-1 p-1 bg-base-200 border-b border-x rounded-b-md bg-clip-border border-input"
+            style=""
           >
             <md-bold class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
               <.icon name="hero-bold" class="h-5 w-5" />

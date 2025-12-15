@@ -308,4 +308,8 @@ body.initial-mount-complete .fade-in {
         translate: 0 1px;
         rotate: 45deg;
     }
+
+    .border-input {
+        border-color: color-mix(in oklab, var(--color-base-content) 20%, #0000);
+    }
 }
