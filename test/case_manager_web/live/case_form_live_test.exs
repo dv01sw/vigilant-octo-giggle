@@ -129,8 +129,12 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       |> render_keyup(%{key: "Enter", value: "blue"})
 
       # Verify exactly one color tag is displayed
-      assert view |> element("#boat_colors .tag-badge") |> render() =~ "blue"
-      assert Enum.count(view |> render() |> Floki.find("#boat_colors .tag-badge")) == 1
+      assert has_element?(view, "#boat_colors .tag-badge", "blue")
+
+      # element/1 throws if it matches more than one
+      assert %{selector: _selector} =
+               view
+               |> element("#boat_colors .tag-badge")
     end
 
     test "can add and remove boat colors", %{conn: conn} do

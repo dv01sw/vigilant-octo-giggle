@@ -11,6 +11,7 @@ defmodule CaseManager.MixProject do
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
+      compilers: [:phoenix_live_view] ++ Mix.compilers(),
       releases: [
         case_manager: [
           overlays: "config/dynamic",
@@ -64,10 +65,9 @@ defmodule CaseManager.MixProject do
       {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.6.0", only: :dev},
-      {:phoenix_live_view, "== 1.0.17", override: true},
-      # Don't need to upgrade, the next live view version is moving a way from floki.
-      {:floki, "== 0.37.1", only: :test},
-      {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
+      {:phoenix_live_view, "~> 1.1"},
+      {:lazy_html, ">= 0.0.0", only: :test},
+      {:esbuild, "~> 0.10"},
       {:tailwind, "~> 0.3", runtime: Mix.env() == :dev},
       {:heroicons,
        github: "tailwindlabs/heroicons",
@@ -104,7 +104,8 @@ defmodule CaseManager.MixProject do
       {:html_entities, "~> 0.5.2"},
       {:permit, "~> 0.3.0"},
       {:permit_ecto, "~> 0.2.4"},
-      {:permit_phoenix, "~> 0.3.1"}
+      {:permit_phoenix, "~> 0.3.1"},
+      {:igniter, "~> 0.6", only: [:dev, :test]}
     ]
   end
 
