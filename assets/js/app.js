@@ -88,7 +88,29 @@ Hooks.ColumnToggle = {
         localStorage.getItem("rightColumnCollapsed") === "true";
       ColumnToggleHelper.updateColumnState(!isCurrentlyCollapsed);
     });
+  },
+};
 
+Hooks.Flash = {
+  mounted() {
+    this.setupAutoHide();
+  },
+
+  updated() {
+    this.setupAutoHide();
+  },
+
+  setupAutoHide() {
+    // Auto-hide info flashes after 5 seconds
+    if (this.el.dataset.kind === "info") {
+      setTimeout(() => {
+        this.el.style.transition = "opacity 0.3s ease-out";
+        this.el.style.opacity = "0";
+        setTimeout(() => {
+          this.el.style.display = "none";
+        }, 300);
+      }, 5000);
+    }
   },
 };
 
