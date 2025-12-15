@@ -351,7 +351,7 @@ export const Mapbox = {
 
       // Initialize marker window
       if (document.getElementById("add-marker-btn")) {
-        new MarkerWindow();
+        new MarkerWindow(markerManager);
       } else {
         console.log("Did not find marker window");
       }

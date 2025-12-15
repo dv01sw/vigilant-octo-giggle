@@ -118,7 +118,8 @@ class ParserResults extends HTMLElement {
 customElements.define("parser-results", ParserResults);
 
 export class MarkerWindow {
-  constructor() {
+  constructor(markerManager) {
+    this.markerManager = markerManager;
     this.addMarkerBtn = document.getElementById("add-marker-btn");
     this.placeMarkerWindow = document.getElementById("place-marker-window");
     this.cancelPlaceMarkerBtn = document.getElementById("cancel-place-marker");

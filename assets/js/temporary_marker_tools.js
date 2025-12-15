@@ -1,3 +1,4 @@
+import "./mapbox_marker_element.js";
 import mapboxgl from "mapbox-gl";
 import { popupTemplates } from "./popup_templates.js";
 import { eventBus } from "./event_bus.js";
@@ -38,13 +39,22 @@ export class MarkerManager {
   }
 
   _createMapboxMarker({ lngLat, color, label, index, coordinatesString }) {
-    const marker = new mapboxgl.Marker({ color: color })
+    const el = document.createElement("mapbox-marker");
+    el.setAttribute("color", color);
+    if (label) {
+      el.setAttribute("label", label);
+    }
+    const marker = new mapboxgl.Marker({
+      element: el,
+      anchor: "bottom",
+    })
       .setLngLat(lngLat)
       .addTo(this.map);
 
     const popup = new mapboxgl.Popup({
       closeButton: true,
       closeOnClick: false,
+      offset: [0, -30],
     }).setHTML(
       popupTemplates.tempMarker({
         lat: lngLat.lat,
@@ -90,7 +100,10 @@ export class MarkerManager {
     this._saveMarkers();
   }
 
-  updateMarker(index, { label, color, lngLat, coordinatesString, parserIndex }) {
+  updateMarker(
+    index,
+    { label, color, lngLat, coordinatesString, parserIndex },
+  ) {
     const entry = this.tempMarkers[index];
     if (!entry) return;
 
