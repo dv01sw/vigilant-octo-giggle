@@ -278,6 +278,7 @@ export const Mapbox = {
       console.log("MAP LOADED");
       window.map = map; // Assign map to window for global access
 
+      const isEmbedded = el.classList.contains("embedded");
       const isDark = getThemeIsDark();
       const fplManager = new FPLManager(map);
 
@@ -364,7 +365,6 @@ export const Mapbox = {
       new NotificationTools();
       new ContextMenuTools(map);
 
-      const markerManager = new MarkerManager(map);
       new MeasurementTools(map);
 
       // Add mouse move coordinates display
@@ -372,74 +372,82 @@ export const Mapbox = {
         updateCoordinatesDisplay(e.lngLat);
       });
 
-      // Make showTrack available to popups
-      new TrackInspection(map, positionData);
-      markerManager.loadMarkers();
+      // Only initialize fullscreen features if the map is not embedded
+      if (!isEmbedded) {
+        const markerManager = new MarkerManager(map);
 
-      // Initialize marker window
-      if (document.getElementById("add-marker-btn")) {
+        // Make showTrack available to popups
+        new TrackInspection(map, positionData);
+        markerManager.loadMarkers();
+
+        // Initialize marker window
         new MarkerWindow(markerManager);
+
+        // Initialize playback tools
+        new PlaybackManager(map, positionData);
+
+        console.log("MAP FINISHED");
+
+        // Setup import/export buttons
+        const importBtn = document.getElementById("import-btn");
+        if (importBtn)
+          importBtn.addEventListener("click", () =>
+            markerManager.importFromFile(),
+          );
+        const exportBtn = document.getElementById("export-btn");
+        if (exportBtn)
+          exportBtn.addEventListener("click", () =>
+            markerManager.downloadExportFile(),
+          );
+        const removeAllBtn = document.getElementById("remove-all-markers-btn");
+        if (removeAllBtn)
+          removeAllBtn.addEventListener("click", () =>
+            markerManager.removeAllMarkers(),
+          );
+
+        // Setup FPL buttons
+        const importFplBtn = document.getElementById("import-fpl-btn");
+        if (importFplBtn) {
+          importFplBtn.addEventListener("click", () => {
+            loadFile((content) => {
+              const feature = parseFPL(content);
+              if (feature) {
+                fplManager.updateFplLayer(feature);
+              } else {
+                alert("Could not parse FPL file.");
+              }
+            }, ".fpl, .xml");
+          });
+        }
+
+        const clearFplBtn = document.getElementById("clear-fpl-btn");
+        if (clearFplBtn) {
+          clearFplBtn.addEventListener("click", () => fplManager.clearFplLayer());
+        }
+        const baseLayersBtn = document.getElementById("base-layers-btn");
+        const baseLayersMenu = document.getElementById("base-layers-menu");
+        const importExportBtn = document.getElementById("import-export-btn");
+        const importExportMenu = document.getElementById("import-export-menu");
+
+        if (baseLayersBtn && baseLayersMenu && importExportMenu) {
+          baseLayersBtn.addEventListener("click", () => {
+            baseLayersMenu.classList.toggle("hidden");
+            importExportMenu.classList.add("hidden");
+          });
+        }
+
+        if (importExportBtn && importExportMenu && baseLayersMenu) {
+          importExportBtn.addEventListener("click", () => {
+            importExportMenu.classList.toggle("hidden");
+            baseLayersMenu.classList.add("hidden");
+          });
+        }
+
+        // Initialize layer toggles
+        initializeLayerTogglesUI();
       } else {
-        console.log("Did not find marker window");
+        console.log("MAP FINISHED (embedded mode)");
       }
-
-      new PlaybackManager(map, positionData);
-
-      console.log("MAP FINISHED");
-      const importBtn = document.getElementById("import-btn");
-      if (importBtn)
-        importBtn.addEventListener("click", () =>
-          markerManager.importFromFile(),
-        );
-      const exportBtn = document.getElementById("export-btn");
-      if (exportBtn)
-        exportBtn.addEventListener("click", () =>
-          markerManager.downloadExportFile(),
-        );
-      const removeAllBtn = document.getElementById("remove-all-markers-btn");
-      if (removeAllBtn)
-        removeAllBtn.addEventListener("click", () =>
-          markerManager.removeAllMarkers(),
-        );
-
-      const importFplBtn = document.getElementById("import-fpl-btn");
-      if (importFplBtn) {
-        importFplBtn.addEventListener("click", () => {
-          loadFile((content) => {
-            const feature = parseFPL(content);
-            if (feature) {
-              fplManager.updateFplLayer(feature);
-            } else {
-              alert("Could not parse FPL file.");
-            }
-          }, ".fpl, .xml");
-        });
-      }
-
-      const clearFplBtn = document.getElementById("clear-fpl-btn");
-      if (clearFplBtn) {
-        clearFplBtn.addEventListener("click", () => fplManager.clearFplLayer());
-      }
-      const baseLayersBtn = document.getElementById("base-layers-btn");
-      const baseLayersMenu = document.getElementById("base-layers-menu");
-      const importExportBtn = document.getElementById("import-export-btn");
-      const importExportMenu = document.getElementById("import-export-menu");
-
-      if (baseLayersBtn && baseLayersMenu && importExportMenu) {
-        baseLayersBtn.addEventListener("click", () => {
-          baseLayersMenu.classList.toggle("hidden");
-          importExportMenu.classList.add("hidden");
-        });
-      }
-
-      if (importExportBtn && importExportMenu && baseLayersMenu) {
-        importExportBtn.addEventListener("click", () => {
-          importExportMenu.classList.toggle("hidden");
-          baseLayersMenu.classList.add("hidden");
-        });
-      }
-
-      initializeLayerTogglesUI();
     }
     map.on("style.load", initializeMap);
   },

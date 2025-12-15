@@ -83,7 +83,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
     <div
       :if={!Enum.empty?(@case_positions)}
       id="case-map"
-      class={"map #{@width} #{@height} #{@padding}"}
+      class={"map embedded #{@width} #{@height} #{@padding}"}
       phx-hook="Mapbox"
       phx-update="ignore"
       data-token={Application.get_env(:case_manager, :map_box_token, "")}
