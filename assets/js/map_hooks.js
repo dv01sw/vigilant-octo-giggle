@@ -24,10 +24,35 @@ import { MarkerManager } from "./temporary_marker_tools.js";
 import { MarkerWindow } from "./marker_window.js";
 import { TrackInspection } from "./track_inspection_tools.js";
 import { PlaybackManager } from "./playback_tools.js";
+import { eventBus } from "./event_bus.js";
 
 export const Mapbox = {
   mounted() {
     const self = this;
+    let tracksData = {};
+    let isPlaybackActive = false;
+
+    this.handleEvent("position_update", (payload) =>
+      eventBus.dispatch("position:update", payload),
+    );
+    this.handleEvent("track_update", (payload) =>
+      eventBus.dispatch("track:update", payload),
+    );
+    this.handleEvent("load_tracks", (payload) =>
+      eventBus.dispatch("tracks:load", payload),
+    );
+    this.handleEvent("case_update", (payload) =>
+      eventBus.dispatch("cases:update", payload),
+    );
+
+    eventBus.on("tracks:request_all", () => {
+      self.pushEvent("request_tracks", {});
+    });
+
+    eventBus.on("playback:started", () => {
+      isPlaybackActive = true;
+    });
+
     function processPositionUpdate(payload, tracks) {
       const { id, timestamp, lat, lon, course } = payload;
       const track = tracks[id];
@@ -40,7 +65,7 @@ export const Mapbox = {
         console.warn(
           `Received update for position without having a track: ${id}. Requesting from server.`,
         );
-        self.pushEvent("request_tracks", {});
+        eventBus.dispatch("tracks:request_all", {});
       }
     }
 
@@ -72,10 +97,7 @@ export const Mapbox = {
       ? JSON.parse(el.dataset.zoomToCases)
       : false;
 
-    let tracksData = {};
     let pendingTracks = null;
-    let pendingTrackUpdate = null;
-    let playbackManager = null;
     const lightStyle = "mapbox://styles/docsaibo/cmbunee06016101sc8rd97n9v/";
     const darkStyle = "mapbox://styles/docsaibo/cmgj2vexx003101qz9swt5c6n/";
     const isDark = document.documentElement.classList.contains("dark");
@@ -101,13 +123,55 @@ export const Mapbox = {
     // Setup bounds (only used when data-zoom-to-cases is true)
     const bounds = new mapboxgl.LngLatBounds();
 
-    this.handleEvent("position_update", (payload) => {
+    eventBus.on("playback:stopped", () => {
+      isPlaybackActive = false;
+      updateTrackSources(tracksData);
+      updateCases(casePositions);
+    });
+
+    eventBus.on("position:update", (e) => {
+      if (isPlaybackActive) return;
+      const payload = e.detail;
       console.log("POSITION UPDATE:", payload.id);
-      if (playbackManager && playbackManager.active) {
-        playbackManager.handleLiveUpdate(payload, "position");
-      } else {
-        processPositionUpdate(payload, tracksData);
+      processPositionUpdate(payload, tracksData);
+      updateTrackSources(tracksData);
+    });
+
+    eventBus.on("track:update", (e) => {
+      if (isPlaybackActive) return;
+      const payload = e.detail;
+      console.log("TRACK UPDATE ARRIVED", payload.track.id, new Date().toISOString());
+      processTrackUpdate(payload, tracksData);
+      updateTrackSources(tracksData);
+    });
+
+    eventBus.on("tracks:load", (e) => {
+      const { tracks } = e.detail;
+      console.log("POSITIONS ARRIVED", new Date().toISOString());
+      // Store tracks for later use in popups
+      tracksData = tracks.reduce((acc, track) => {
+        acc[track.id] = track;
+        return acc;
+      }, {});
+
+      if (window.map) {
+        console.log("APPLYING NOW");
         updateTrackSources(tracksData);
+      } else {
+        pendingTracks = tracksData;
+      }
+    });
+
+    eventBus.on("cases:update", (e) => {
+      const { case_positions } = e.detail;
+      console.log(
+        "CASE UPDATE ARRIVED",
+        case_positions.length,
+        new Date().toISOString(),
+      );
+      casePositions = case_positions;
+      if (window.map) {
+        updateCases(case_positions);
       }
     });
 
@@ -168,54 +232,6 @@ export const Mapbox = {
       console.log("HERE");
     }
 
-    this.handleEvent("load_tracks", ({ tracks }) => {
-      console.log("POSITIONS ARRIVED", new Date().toISOString());
-      // Store tracks for later use in popups
-      tracksData = tracks.reduce((acc, track) => {
-        acc[track.id] = track;
-        return acc;
-      }, {});
-
-      if (window.map) {
-        console.log("APPLYING NOW");
-        updateTrackSources(tracksData);
-        if (playbackManager) {
-          playbackManager.setTracks(tracksData);
-        }
-      } else {
-        pendingTracks = tracksData;
-      }
-    });
-
-    this.handleEvent("track_update", ({ track }) => {
-      console.log("TRACK UPDATE ARRIVED", track.id, new Date().toISOString());
-      const payload = { track };
-      if (playbackManager && playbackManager.active) {
-        playbackManager.handleLiveUpdate(payload, "track");
-      } else {
-        processTrackUpdate(payload, tracksData);
-        if (window.map) {
-          updateTrackSources(tracksData);
-        } else {
-          pendingTrackUpdate = track;
-        }
-      }
-    });
-
-    this.handleEvent("case_update", ({ case_positions }) => {
-      console.log(
-        "CASE UPDATE ARRIVED",
-        case_positions.length,
-        new Date().toISOString(),
-      );
-
-      if (window.map) {
-        updateCases(case_positions);
-        // Update casePositions array
-        casePositions = case_positions;
-      }
-    });
-
     function updateBounds() {
       if (zoomToCases && !bounds.isEmpty()) {
         map.fitBounds(bounds, {
@@ -243,12 +259,6 @@ export const Mapbox = {
         tracksData = pendingTracks;
         pendingTracks = null;
       } else {
-        updateTrackSources(tracksData);
-      }
-      if (pendingTrackUpdate) {
-        console.log("Has pending tracks update");
-        tracksData[pendingTrackUpdate.id] = pendingTrackUpdate;
-        pendingTrackUpdate = null;
         updateTrackSources(tracksData);
       }
 
@@ -317,22 +327,11 @@ export const Mapbox = {
       updateBounds();
 
       // Initialize notification and context menu tools
-      const notificationTools = new NotificationTools();
-      const contextMenuTools = new ContextMenuTools(map);
-      contextMenuTools.setNotification(notificationTools);
+      new NotificationTools();
+      new ContextMenuTools(map);
 
       const markerManager = new MarkerManager(map);
-      window.removeMarker = markerManager.removeMarker.bind(markerManager);
-
-      contextMenuTools.setAddMarkerCallback(
-        markerManager.addTemporaryMarker.bind(markerManager),
-      );
-      contextMenuTools.setMeasureCallback((lngLat) => {
-        measurementTools.toggleMeasurement(lngLat, true);
-      });
-
-      // Temporary markers management
-      const measurementTools = new MeasurementTools(map);
+      new MeasurementTools(map);
 
       // Add mouse move coordinates display
       map.on("mousemove", (e) => {
@@ -340,33 +339,17 @@ export const Mapbox = {
       });
 
       // Make showTrack available to popups
-      const trackInspection = new TrackInspection(map);
-      window.startTrackInspection = (id) => {
-        // Close any existing popups
-        document
-          .querySelectorAll(".mapboxgl-popup")
-          .forEach((popup) => popup.remove());
-        trackInspection.start(tracksData[id]);
-      };
+      new TrackInspection(map);
       markerManager.loadMarkers();
 
       // Initialize marker window
       if (document.getElementById("add-marker-btn")) {
-        new MarkerWindow(markerManager);
+        new MarkerWindow();
       } else {
         console.log("Did not find marker window");
       }
 
-      playbackManager = new PlaybackManager(map);
-      playbackManager.setTracks(tracksData);
-      playbackManager.setUpdateProcessors(
-        processPositionUpdate,
-        processTrackUpdate,
-      );
-      playbackManager.onStop = () => {
-        updateTrackSources(tracksData);
-        updateCases(casePositions);
-      };
+      new PlaybackManager(map);
 
       console.log("MAP FINISHED");
       const importBtn = document.getElementById("import-btn");

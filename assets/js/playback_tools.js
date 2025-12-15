@@ -3,6 +3,7 @@ import {
   latestPositionsToFeatures,
 } from "./map_layer_manager.js";
 import { calculateHeading, calculateSpeed } from "./geospatial_calculations.js";
+import { eventBus } from "./event_bus.js";
 
 // Helper to format timestamp
 function formatPlaybackTime(timestamp) {
@@ -17,16 +18,17 @@ function formatPlaybackTime(timestamp) {
 export class PlaybackManager {
   constructor(map) {
     this.map = map;
-    this.liveTracksData = null; // a reference to tracksData in map_hooks
+    this.liveTracksData = {};
     this.playbackTracksData = {}; // a deep copy for playback
     this.active = false;
     this.playing = false;
     this.playbackSpeed = 1024; // speed up multiplier
     this.animationFrameId = null;
-    this.onStop = () => {};
-    this.positionUpdateProcessor = null;
-    this.trackUpdateProcessor = null;
     this.keyHandler = this.onKeyDown.bind(this);
+
+    eventBus.on("tracks:load", (e) => this.onTracksLoad(e.detail));
+    eventBus.on("position:update", (e) => this.onPositionUpdate(e.detail));
+    eventBus.on("track:update", (e) => this.onTrackUpdate(e.detail));
 
     // Time range: last 24 hours
     this.endTime = Math.floor(Date.now() / 1000);
@@ -44,7 +46,6 @@ export class PlaybackManager {
     this.playPauseBtn = document.getElementById("play-pause-btn");
     this.timeSlider = document.getElementById("time-slider");
     this.currentTimeDisplay = document.getElementById("current-time-display");
-    this.playbackNotification = document.getElementById("playback-notification");
 
     this.timeSlider.min = this.startTime;
     this.timeSlider.max = this.endTime;
@@ -70,28 +71,39 @@ export class PlaybackManager {
     });
   }
 
+  onTracksLoad({ tracks }) {
+    this.liveTracksData = tracks.reduce((acc, track) => {
+      acc[track.id] = track;
+      return acc;
+    }, {});
+  }
+
+  onPositionUpdate(payload) {
+    if (!this.active) return;
+    const { id, timestamp, lat, lon, course } = payload;
+    const track = this.liveTracksData[id];
+    if (track) {
+      const last = track.positions[0];
+      if (!(last && last[1] === lat && last[2] === lon)) {
+        track.positions.unshift([timestamp, lat, lon, course || 0]);
+      }
+    } else {
+      console.warn(
+        `Playback: Received update for position without having a track: ${id}.`,
+      );
+      eventBus.dispatch("tracks:request_all", {});
+    }
+  }
+
+  onTrackUpdate({ track }) {
+    if (!this.active) return;
+    this.liveTracksData[track.id] = track;
+  }
+
   onKeyDown(e) {
     if (this.active && e.key === "Escape") {
       this.toggle();
     }
-  }
-
-  setUpdateProcessors(positionProcessor, trackProcessor) {
-    this.positionUpdateProcessor = positionProcessor;
-    this.trackUpdateProcessor = trackProcessor;
-  }
-
-  handleLiveUpdate(payload, type) {
-    if (type === "position" && this.positionUpdateProcessor) {
-      this.positionUpdateProcessor(payload, this.liveTracksData);
-    }
-    if (type === "track" && this.trackUpdateProcessor) {
-      this.trackUpdateProcessor(payload, this.liveTracksData);
-    }
-  }
-
-  setTracks(tracksData) {
-    this.liveTracksData = tracksData;
   }
 
   toggle() {
@@ -107,18 +119,25 @@ export class PlaybackManager {
       this.playbackTracksData = JSON.parse(JSON.stringify(this.liveTracksData));
       this.playbackContainer.classList.remove("hidden");
       coordinatesDisplay.classList.add("hidden");
-      this.playbackNotification.classList.remove("hidden");
+      eventBus.dispatch("notification:show", {
+        id: "playback-notification",
+        message:
+          "History replay active. Click the button again or press ESC to exit.",
+        sticky: true,
+      });
       this.playbackToggleBtn.classList.remove("bg-gray-600");
       this.playbackToggleBtn.classList.add("bg-blue-600");
       window.addEventListener("keydown", this.keyHandler);
+      eventBus.dispatch("playback:started");
       this.start();
     } else {
       this.playbackContainer.classList.add("hidden");
       coordinatesDisplay.classList.remove("hidden");
-      this.playbackNotification.classList.add("hidden");
+      eventBus.dispatch("notification:hide", { id: "playback-notification" });
       this.playbackToggleBtn.classList.add("bg-gray-600");
       this.playbackToggleBtn.classList.remove("bg-blue-600");
       window.removeEventListener("keydown", this.keyHandler);
+      eventBus.dispatch("playback:stopped");
       this.stop();
     }
   }
@@ -139,7 +158,6 @@ export class PlaybackManager {
 
   stop() {
     this.pause();
-    this.onStop();
   }
 
   play() {

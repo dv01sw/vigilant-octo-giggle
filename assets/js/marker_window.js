@@ -5,6 +5,7 @@ import {
 } from "coordinate-formats";
 
 import { formatLatLonDMS } from "./geospatial_calculations.js";
+import { eventBus } from "./event_bus.js";
 
 class ParserResults extends HTMLElement {
   constructor() {
@@ -117,8 +118,7 @@ class ParserResults extends HTMLElement {
 customElements.define("parser-results", ParserResults);
 
 export class MarkerWindow {
-  constructor(markerManager) {
-    this.markerManager = markerManager;
+  constructor() {
     this.addMarkerBtn = document.getElementById("add-marker-btn");
     this.placeMarkerWindow = document.getElementById("place-marker-window");
     this.cancelPlaceMarkerBtn = document.getElementById("cancel-place-marker");
@@ -140,9 +140,9 @@ export class MarkerWindow {
     this.setupEventListeners();
 
     // The editMarker function is used from popups
-    window.editMarker = (index) => {
-      this.openMarkerWindow({ index });
-    };
+    eventBus.on("marker:edit", (e) => {
+      this.openMarkerWindow({ index: e.detail.index });
+    });
   }
 
   updateParserSuggestions(inputValue) {
@@ -192,15 +192,18 @@ export class MarkerWindow {
           if (this.userEditedCoords) {
             payload.coordinatesString = coordsStr;
           }
-          this.markerManager.updateMarker(parseInt(editIndex, 10), payload);
+          eventBus.dispatch("marker:update", {
+            index: parseInt(editIndex, 10),
+            payload,
+          });
         } else {
-          this.markerManager.addTemporaryMarker(
-            coords,
+          eventBus.dispatch("marker:add_temporary", {
+            lngLat: coords,
             color,
-            name,
-            coordsStr,
+            label: name,
+            coordinatesString: coordsStr,
             parserIndex,
-          );
+          });
         }
         this.placeMarkerWindow.classList.add("hidden");
       }

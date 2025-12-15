@@ -1,4 +1,8 @@
-import { calculateDistance, calculateHeading } from "./geospatial_calculations.js";
+import {
+  calculateDistance,
+  calculateHeading,
+} from "./geospatial_calculations.js";
+import { eventBus } from "./event_bus.js";
 
 export class MeasurementTools {
   constructor(map) {
@@ -7,6 +11,11 @@ export class MeasurementTools {
     this.measurementPoints = [];
     this.tempLine = null;
     this.tempText = null;
+
+    eventBus.on("measurement:toggle", (e) => {
+      const { lngLat, clean } = e.detail;
+      this.toggleMeasurement(lngLat, clean);
+    });
 
     // Add click handler to map
     this.map.on("click", (e) => {

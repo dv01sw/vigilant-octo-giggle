@@ -1,5 +1,6 @@
 import mapboxgl from "mapbox-gl";
 import { popupTemplates } from "./popup_templates.js";
+import { eventBus } from "./event_bus.js";
 
 const STORAGE_KEY = "tempMarkers";
 
@@ -7,6 +8,21 @@ export class MarkerManager {
   constructor(map) {
     this.map = map;
     this.tempMarkers = []; // holds objects { marker, color, label }
+
+    eventBus.on("marker:remove", (e) => this.removeMarker(e.detail.index));
+    eventBus.on("marker:update", (e) =>
+      this.updateMarker(e.detail.index, e.detail.payload),
+    );
+    eventBus.on("marker:add_temporary", (e) => {
+      const { lngLat, color, label, coordinatesString, parserIndex } = e.detail;
+      this.addTemporaryMarker(
+        lngLat,
+        color,
+        label,
+        coordinatesString,
+        parserIndex,
+      );
+    });
   }
 
   _saveMarkers() {

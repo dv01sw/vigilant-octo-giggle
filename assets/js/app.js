@@ -23,6 +23,9 @@ import { appsignal } from "./appsignal";
 import { plugin } from "@appsignal/plugin-window-events";
 appsignal.use(plugin());
 
+import { eventBus } from "./event_bus.js";
+window.eventBus = eventBus;
+
 // Establish Phoenix Socket and LiveView configuration.
 import { Socket } from "phoenix";
 import { LiveSocket } from "phoenix_live_view";

@@ -46,7 +46,7 @@ export const popupTemplates = {
           : ""
       }
       <button class="mt-2 text-blue-500 hover:text-blue-700"
-              onclick="startTrackInspection('${props.id}')">
+              onclick="eventBus.dispatch('track:inspect', { id: '${props.id}' })">
         Inspect Track
       </button>
     </div>
@@ -68,7 +68,7 @@ export const popupTemplates = {
           : ""
       }
       <button class="mt-2 text-blue-500 hover:text-blue-700"
-              onclick="startTrackInspection('${props.id}')">
+              onclick="eventBus.dispatch('track:inspect', { id: '${props.id}' })">
         Inspect Track
       </button>
     </div>
@@ -90,14 +90,14 @@ export const popupTemplates = {
       <p>Position: ${formatLatLonDMS(props.lat, props.lng)}</p>
       ${props.coordinatesString ? `<p>Received text: ${props.coordinatesString}</p>` : ""}
       <div class="flex justify-between items-center mt-2">
-        <button class="text-blue-500 hover:text-blue-700" onclick="editMarker(${
+        <button class="text-blue-500 hover:text-blue-700" onclick="eventBus.dispatch('marker:edit', { index: ${
           props.index
-        }); document.querySelector('.mapboxgl-popup').remove()">
+        } }); document.querySelector('.mapboxgl-popup').remove()">
           Edit
         </button>
-        <button class="text-red-500 hover:text-red-700" onclick="removeMarker(${
+        <button class="text-red-500 hover:text-red-700" onclick="eventBus.dispatch('marker:remove', { index: ${
           props.index
-        })">
+        } })">
           Remove
         </button>
       </div>

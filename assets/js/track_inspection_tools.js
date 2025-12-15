@@ -1,5 +1,6 @@
 import mapboxgl from "mapbox-gl";
 import { formatLatLonDMS } from "./geospatial_calculations";
+import { eventBus } from "./event_bus.js";
 
 // Utility to calculate the closest point on a line segment
 function closestPointOnSegment(p, v, w) {
@@ -14,15 +15,34 @@ function closestPointOnSegment(p, v, w) {
 export class TrackInspection {
   constructor(map) {
     this.map = map;
+    this.tracksData = {};
     this.active = false;
     this.lineId = "inspection-line";
     this.pointId = "inspection-point";
     this.popup = new mapboxgl.Popup({ closeButton: false });
     this.mouseMoveHandler = this.onMouseMove.bind(this);
     this.keyHandler = this.onKeyDown.bind(this);
+
+    eventBus.on("track:inspect", (e) =>
+      this.start(this.tracksData[e.detail.id]),
+    );
+    eventBus.on("tracks:load", (e) => this.onTracksLoad(e.detail));
+    eventBus.on("track:update", (e) => this.onTrackUpdate(e.detail));
+  }
+
+  onTracksLoad({ tracks }) {
+    this.tracksData = tracks.reduce((acc, track) => {
+      acc[track.id] = track;
+      return acc;
+    }, {});
+  }
+
+  onTrackUpdate({ track }) {
+    this.tracksData[track.id] = track;
   }
 
   start(track) {
+    if (!track) return;
     if (this.active) this.reset();
     this.track = track;
     this.positions = track.positions;
@@ -66,6 +86,11 @@ export class TrackInspection {
     this.map.on("mousemove", this.mouseMoveHandler);
     window.addEventListener("keydown", this.keyHandler);
     this.active = true;
+    eventBus.dispatch("notification:show", {
+      id: "track-inspection-notification",
+      message: "Track inspection active. Press ESC to exit.",
+      sticky: true,
+    });
   }
 
   onMouseMove(e) {
@@ -102,7 +127,6 @@ export class TrackInspection {
            <p><b>${this.track.name || this.track.id}</b></p>
            <p>${new Date(timestamp * 1000).toISOString()}</p>
            <p>${formatLatLonDMS(lat, lng)}</p>
-           <span class="text-gray-600">Press Escape to exit the track mode</span>
          </div>`,
       )
       .addClassName("dark:text-black")
@@ -129,5 +153,8 @@ export class TrackInspection {
     this.map.off("mousemove", this.mouseMoveHandler);
     window.removeEventListener("keydown", this.keyHandler);
     this.active = false;
+    eventBus.dispatch("notification:hide", {
+      id: "track-inspection-notification",
+    });
   }
 }

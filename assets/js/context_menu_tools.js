@@ -1,4 +1,5 @@
 import { decimalToDMS } from "./geospatial_calculations.js";
+import { eventBus } from "./event_bus.js";
 
 export class ContextMenuTools {
   constructor(map) {
@@ -20,9 +21,9 @@ export class ContextMenuTools {
           navigator.clipboard
             .writeText(coordText)
             .then(() => {
-              this.notification?.show(
-                "Decimal coordinates copied to clipboard",
-              );
+              eventBus.dispatch("notification:show", {
+                message: "Decimal coordinates copied to clipboard",
+              });
             })
             .catch((err) => {
               console.error("Could not copy text: ", err);
@@ -39,7 +40,9 @@ export class ContextMenuTools {
           navigator.clipboard
             .writeText(coordText)
             .then(() => {
-              this.notification?.show("DMS coordinates copied to clipboard");
+              eventBus.dispatch("notification:show", {
+                message: "DMS coordinates copied to clipboard",
+              });
             })
             .catch((err) => {
               console.error("Could not copy text: ", err);
@@ -50,32 +53,23 @@ export class ContextMenuTools {
         text: "Add marker here",
         icon: "mdi-map-marker-plus",
         action: (lngLat) => {
-          this.addMarkerCallback?.(lngLat, "#FF0000");
+          eventBus.dispatch("marker:add_temporary", {
+            lngLat,
+            color: "#FF0000",
+          });
         },
       },
       {
         text: "Measure distance",
         icon: "mdi-ruler",
         action: (lngLat) => {
-          this.measureCallback?.(lngLat, true);
+          eventBus.dispatch("measurement:toggle", { lngLat, clean: true });
         },
       },
     ];
 
     this.buildMenu();
     this.setupEventHandlers();
-  }
-
-  setNotification(notification) {
-    this.notification = notification;
-  }
-
-  setAddMarkerCallback(callback) {
-    this.addMarkerCallback = callback;
-  }
-
-  setMeasureCallback(callback) {
-    this.measureCallback = callback;
   }
 
   buildMenu() {

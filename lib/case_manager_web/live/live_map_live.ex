@@ -20,12 +20,6 @@ defmodule CaseManagerWeb.LiveMapLive do
         data-case-positions={JSON.encode!(@case_positions)}
       >
       </div>
-      <div
-        id="playback-notification"
-        class="hidden fixed top-2 left-1/2 transform -translate-x-1/2 bg-white/80 px-3 py-1 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white z-20"
-      >
-        History replay active. Click the button again or press ESC to exit.
-      </div>
     <!-- Layer controls -->
       <div class="fixed top-20 left-4 z-10">
         <button
