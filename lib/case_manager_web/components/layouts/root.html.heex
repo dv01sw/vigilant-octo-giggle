@@ -12,56 +12,9 @@
     <!-- Activate if needing to load CSS through esbuild     <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} /> -->
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
-
-    <script>
-      (() => {
-        const setTheme = (theme) => {
-          if (theme === "system") {
-            localStorage.removeItem("phx:theme");
-            document.documentElement.removeAttribute("data-theme");
-          } else {
-            localStorage.setItem("phx:theme", theme);
-            document.documentElement.setAttribute("data-theme", theme);
-          }
-        };
-        if (!document.documentElement.hasAttribute("data-theme")) {
-          setTheme(localStorage.getItem("phx:theme") || "system");
-        }
-        window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
-        window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
-      })();
-
-      // Initialize column state before page render
-      if (localStorage.rightColumnCollapsed === 'true') {
-        document.addEventListener('DOMContentLoaded', function() {
-          const leftColumn = document.getElementById('left-column');
-          const rightColumn = document.getElementById('right-column');
-          const toggleButton = document.getElementById('column-toggle');
-          const toggleIcon = toggleButton && toggleButton.querySelector('.toggle-icon');
-          const countElement = toggleButton && toggleButton.querySelector('.event-count');
-          const closeText = toggleButton && toggleButton.querySelector('.close-text');
-          const leftColumnContent = leftColumn && leftColumn.querySelector('.left-column-content');
-
-          if (leftColumn && rightColumn && toggleButton && toggleIcon) {
-            leftColumn.classList.remove('w-1/2');
-            leftColumn.classList.add('w-full');
-            rightColumn.classList.add('hidden');
-            toggleIcon.classList.add('rotate-180', 'hidden');
-            closeText.classList.add('hidden');
-
-            // Set and show the event count
-            if (countElement) {
-              const eventElements = document.querySelectorAll('#assoc_events > div');
-              countElement.textContent = `${eventElements.length} messages`;
-              countElement.classList.remove('hidden');
-            }
+    <script phx-track-static type="text/javascript" src={~p"/assets/js/init.js"}></script>
 
 
-            leftColumnContent?.classList.add('md:columns-2', 'gap-8');
-          }
-        });
-      }
-    </script>
     <link rel="icon" type="image/png" href="/favicon-48x48.png" sizes="48x48" />
     <link rel="icon" type="image/svg" href="/favicon.svg" />
     <link rel="shortcut icon" href="/favicon.ico" />
