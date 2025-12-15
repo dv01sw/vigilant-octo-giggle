@@ -223,9 +223,9 @@ defmodule CaseManagerWeb.ExtendedComponents do
     <button
       phx-hook="ColumnToggle"
       id="column-toggle"
-      class="fixed top-20 right-4 z-1 p-2 rounded-full bg-accent text-white hover:brightness-90 transition-all duration-300 min-w-10 flex items-center justify-center px-4 gap-2"
+      class="fixed fab top-18 right-4 z-1 btn btn-accent text-white hover:brightness-90 transition-all duration-300 min-h-10 flex items-center justify-center px-2 gap-2 rounded-lg border-2 border-accent-content/20 -rotate-90 origin-right"
     >
-      <span class="close-text text-md font-semibold whitespace-nowrap">Close messages</span>
+      <span class="close-text text-md font-semibold whitespace-nowrap">Close log entries</span>
       <.icon
         name="hero-chevron-right"
         class="h-5 w-5 toggle-icon transition-transform duration-300 block"

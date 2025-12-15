@@ -97,7 +97,7 @@ Hooks.ColumnToggle = {
     const eventElements = document.querySelectorAll("#assoc_events > div");
     const countElement = this.el.querySelector(".event-count");
     if (countElement) {
-      countElement.textContent = `${eventElements.length} messages`;
+      countElement.textContent = `${eventElements.length} log entries`;
     }
   },
 
@@ -119,8 +119,6 @@ Hooks.ColumnToggle = {
       toggleIcon.classList.add("rotate-180", "hidden");
       closeText.classList.add("hidden");
       countElement.classList.remove("hidden");
-      toggleButton.classList.remove("right-4");
-      toggleButton.classList.add("right-0", "rounded-l-full", "rounded-r-none");
       leftColumnContent?.classList.add("md:columns-2", "gap-8");
     } else {
       leftColumn.classList.remove("w-full");
@@ -129,12 +127,6 @@ Hooks.ColumnToggle = {
       toggleIcon.classList.remove("rotate-180", "hidden");
       closeText.classList.remove("hidden");
       countElement.classList.add("hidden");
-      toggleButton.classList.add("right-4");
-      toggleButton.classList.remove(
-        "right-0",
-        "rounded-l-full",
-        "rounded-r-none",
-      );
       leftColumnContent?.classList.remove("md:columns-2", "gap-8");
     }
   },
