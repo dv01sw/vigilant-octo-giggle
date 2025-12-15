@@ -10,10 +10,10 @@ defmodule CaseManagerWeb.LiveMapLive do
 
   def full_map(assigns) do
     ~H"""
-    <div class="relative h-full">
+    <div class="relative flex flex-col flex-1">
       <div
         id="case-map"
-        class={"map #{@width} #{@height} #{@padding}"}
+        class={"map flex-1 #{@width} #{@height} #{@padding}"}
         phx-hook="Mapbox"
         phx-update="ignore"
         data-token={Application.get_env(:case_manager, :map_box_token, "")}
@@ -21,7 +21,7 @@ defmodule CaseManagerWeb.LiveMapLive do
       >
       </div>
       <!-- Layer controls -->
-      <div class="fixed top-20 left-4 z-10">
+      <div class="fixed top-20 left-4 z-2">
         <button
           id="add-marker-btn"
           class="w-12 h-12 bg-lime-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl hover:bg-lime-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"

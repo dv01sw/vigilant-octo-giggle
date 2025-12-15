@@ -25,7 +25,7 @@ defmodule CaseManagerWeb.UserLive.Settings do
     </.header>
 
     <div class="space-y-12 divide-y">
-      <div>
+      <div class="py-6">
         <.simple_form
           for={@generic_form}
           id="generic_form"
@@ -33,13 +33,13 @@ defmodule CaseManagerWeb.UserLive.Settings do
           phx-change="validate_generic"
         >
           <.input field={@generic_form[:name]} type="text" label="Name" required />
-          <.input field={@generic_form[:color]} type="color" label="Color" />
+          <.input field={@generic_form[:color]} class="p-0" type="color" label="Color" />
           <:actions>
             <.button phx-disable-with="Changing...">Save Changes</.button>
           </:actions>
         </.simple_form>
       </div>
-      <div>
+      <div class="py-6">
         <.simple_form
           for={@email_form}
           id="email_form"

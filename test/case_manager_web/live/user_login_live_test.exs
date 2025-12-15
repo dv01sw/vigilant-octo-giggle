@@ -8,7 +8,7 @@ defmodule CaseManagerWeb.UserLive.LoginTest do
     test "renders log in page", %{conn: conn} do
       {:ok, _lv, html} = live(conn, ~p"/users/log_in")
 
-      assert html =~ "Log in"
+      assert html =~ "Sign in to account"
       assert html =~ "Forgot your password?"
     end
 

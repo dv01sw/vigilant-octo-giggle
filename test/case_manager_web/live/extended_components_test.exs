@@ -74,7 +74,6 @@ defmodule CaseManagerWeb.ExtendedComponentsTest do
       html = render_component(&ExtendedComponents.theme_toggle/1, %{})
 
       assert html =~ "Toggle theme"
-      assert html =~ ~s(id="theme-menu")
       assert html =~ "Light"
       assert html =~ "Dark"
       assert html =~ "System"

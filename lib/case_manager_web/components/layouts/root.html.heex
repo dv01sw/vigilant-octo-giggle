@@ -70,77 +70,23 @@
     <meta name="apple-mobile-web-app-title" content="CaseManager" />
     <link rel="manifest" href="/site.webmanifest" />
   </head>
-  <body class="bg-base-100 text-base-content antialiased">
-    <header class="shadow-lg px-4 sm:px-6 lg:px-8 sticky top-0 bg-primary text-primary-content w-full z-10">
-      <div class="flex items-center justify-between py-3 text-sm gap-x-4 lg:gap-x-8">
+  <body class="bg-base-100 text-base-content antialiased flex flex-col min-h-screen">
+    <header class="shadow-lg py-0.5 px-4 sm:px-6 lg:px-8 sticky top-0 bg-primary text-primary-content   w-full z-10 shrink-0">
+      <div class="flex items-center justify-between py-2 text-sm gap-x-4 lg:gap-x-8">
         <div class="flex items-center gap-4">
           <img src={~p"/images/logo_white.png"} alt="Logo" class="h-9 w-9" />
-          <h1 class="text-base font-bold mr-4"><a href="/">Civil Case Manager</a></h1>
+          <h1 class="text-base hidden lg:block font-bold mr-4 focus-visible:ring-2 whitespace-nowrap">
+            <a href="/">Civil Case Manager</a>
+          </h1>
         </div>
 
-        <div class="flex items-center gap-4  grow space-between">
-          <!-- Desktop Links (Visible on larger screens) -->
-          <navigation class="text-xs lg:text-base hidden grow justify-between md:flex items-center gap-x-16 flex-wrap">
-            <button id="closeMenu" class="absolute top-4 right-8 text-white text-2xl md:hidden">
-              ×
-            </button>
-
-            <%= if @current_user do %>
-              <.navigation current_user={@current_user} />
-            <% else %>
-              <a href={~p"/users/log_in"} class="hover:text-zinc-300">Log in</a>
-            <% end %>
-          </navigation>
-        </div>
-        <!-- Right end -->
-        <div class="flex items-center">
-          <.theme_toggle />
-          <button
-            id="menuButton"
-            class="ml-2 w-8 h-8 md:hidden text-white p-0 hero-bars-3"
-            aria-label="Menu"
-          >
-          </button>
+        <div class="flex items-center gap-4 grow">
+          <%= if @current_user do %>
+            <.navigation current_user={@current_user} />
+          <% end %>
         </div>
       </div>
     </header>
-
-    <script>
-      const menuButton = document.getElementById("menuButton");
-      const overlayMenu = document.querySelector("navigation")
-      const overlayMenuInternal = document.querySelector("navigation>div");
-      const closeMenu = document.getElementById("closeMenu");
-
-      classes = [
-        "fixed",
-        "inset-0",
-        "bg-black",
-        "bg-opacity-90",
-        "h-screen",
-        "w-screen",
-        "flex",
-        "flex-col",
-        "items-center",
-        "justify-center",
-        "text-center",
-        "text-2xl",
-        "space-y-6",
-        "z-50"
-      ];
-
-      menuButton.addEventListener("click", () => {
-        overlayMenu.classList.remove("hidden", "text-xs", "justify-between");
-        overlayMenu.classList.add(...classes);
-        overlayMenuInternal.classList.add("flex-col")
-      });
-
-      closeMenu.addEventListener("click", () => {
-        overlayMenu.classList.add("hidden", "justify-between");
-        overlayMenu.classList.remove(...classes);
-
-        overlayMenuInternal.classList.remove("flex-col" )
-      });
-    </script>
 
     {@inner_content}
   </body>

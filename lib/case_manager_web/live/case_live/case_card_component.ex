@@ -111,18 +111,6 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
     Cases.get_lkp_of_case(case) |> CaseManager.Positions.add_shortcode()
   end
 
-  defp get_color_for_year_tag(case) do
-    year = Cases.get_year(case)
-
-    if year do
-      if year == Date.utc_today().year do
-        :emerald
-      else
-        :gray
-      end
-    end
-  end
-
   defp get_color_for_status(status) do
     case status do
       :open -> :emerald

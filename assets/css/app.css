@@ -156,7 +156,6 @@ body.initial-mount-complete .fade-in {
 
 .mapboxgl-ctrl-top-right {
     right: 5px;
-    top: 80px;
 }
 .mapboxgl-ctrl-bottom-right {
     display: none;
@@ -276,5 +275,37 @@ body.initial-mount-complete .fade-in {
 @layer utilities {
     .btn {
         @apply shadow-none;
+
+        /* This style is already set for hover, but needs focus as well*/
+        &:focus {
+            --btn-bg: var(--btn-color, var(--color-base-200));
+            @supports (color: color-mix(in lab, red, red)) {
+                --btn-bg: color-mix(
+                    in oklab,
+                    var(--btn-color, var(--color-base-200)),
+                    #000 7%
+                );
+            }
+        }
+    }
+
+    .dropdown.chevron > div::after {
+        content: "";
+        transform-origin: 50%;
+        pointer-events: none;
+        justify-self: flex-end;
+        width: 0.375rem;
+        height: 0.375rem;
+        transition-property: rotate, translate;
+        transition-duration: 0.2s;
+        display: block;
+        translate: 0 -1px;
+        rotate: -135deg;
+        box-shadow: inset 2px 2px;
+    }
+
+    .dropdown.chevron > div:focus::after {
+        translate: 0 1px;
+        rotate: 45deg;
     }
 }

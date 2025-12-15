@@ -5,7 +5,7 @@ defmodule CaseManagerWeb.UserLive.Login do
   def render(assigns) do
     ~H"""
     <div class="mx-auto max-w-sm">
-      <.header class="text-center">
+      <.header class="text-center mb-4">
         Sign in to account
       </.header>
 

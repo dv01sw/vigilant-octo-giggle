@@ -69,7 +69,6 @@ export const getLayerStyles = (isDark, layerStates) => {
         layout: {
           "text-field": ["get", "name"],
           "text-size": 12,
-          "text-allow-overlap": false,
         },
         paint: {
           "text-color": colors.gridPoints,
@@ -276,7 +275,6 @@ export const getLayerStyles = (isDark, layerStates) => {
           "icon-size": 0.8,
           "icon-rotate": ["get", "course"],
           "icon-allow-overlap": true,
-          "text-allow-overlap": false,
           visibility: aircraftPosVisibility,
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular"],
@@ -340,7 +338,6 @@ export const getLayerStyles = (isDark, layerStates) => {
           "text-size": 10,
           "text-offset": [0, 1.5],
           "text-anchor": "top",
-          "text-allow-overlap": false,
         },
         paint: {
           "icon-color": colors.favShip,
@@ -399,7 +396,6 @@ export const getLayerStyles = (isDark, layerStates) => {
           "text-size": 10,
           "text-offset": [0, 1.5],
           "text-anchor": "top",
-          "text-allow-overlap": false,
         },
         paint: {
           "text-color": "#000000",

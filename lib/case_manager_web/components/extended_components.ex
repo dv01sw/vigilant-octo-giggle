@@ -124,56 +124,96 @@ defmodule CaseManagerWeb.ExtendedComponents do
     """
   end
 
+  attr :items, :list, required: true
+  attr :class, :string, default: ""
+  attr :chevron, :boolean, default: true
+  slot :label, required: true
+
+  def dropdown(assigns) do
+    ~H"""
+    <li class={["dropdown", @class, @chevron && "chevron"]}>
+      <div
+        tabindex="0"
+        role="button"
+        class="font-medium text-content-primary focus-visible:text-inherit! focus-visible:ring-2 rounded-field cursor-pointer"
+      >
+        {render_slot(@label)}
+      </div>
+      <ul
+        tabindex="-1"
+        class="dropdown-content menu bg-base-100 rounded-box z-1 w-52 p-2 mt-1 shadow-sm"
+      >
+        <%= for sub_item <- @items do %>
+          <li>
+            <%= if Map.has_key?(sub_item, :method) do %>
+              <.link
+                href={sub_item.to}
+                method={sub_item.method}
+                class="text-sm text-base-content"
+                onclick="document.activeElement.blur()"
+                {Map.drop(sub_item, [:label, :to, :method])}
+              >
+                {sub_item.label}
+              </.link>
+            <% else %>
+              <.link
+                href={sub_item.to}
+                class="text-sm text-base-content"
+                onclick="document.activeElement.blur()"
+                {Map.drop(sub_item, [:label, :to, :method])}
+              >
+                {sub_item.label}
+              </.link>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </li>
+    """
+  end
+
   def theme_toggle(assigns) do
     ~H"""
-    <div class="relative" phx-click-away={JS.hide(to: "#theme-menu")}>
-      <button
-        type="button"
-        phx-click={
-          JS.toggle(
-            to: "#theme-menu",
-            in: {"ease-out duration-100", "opacity-0 scale-95", "opacity-100 scale-100"},
-            out: {"ease-out duration-75", "opacity-100 scale-100", "opacity-0 scale-95"}
-          )
+    <.dropdown
+      chevron={false}
+      items={[
+        %{
+          label: "Light",
+          to: "#",
+          "data-phx-theme": "light",
+          "phx-click": JS.dispatch("phx:set-theme")
+        },
+        %{
+          label: "Dark",
+          to: "#",
+          "data-phx-theme": "dark",
+          "phx-click": JS.dispatch("phx:set-theme")
+        },
+        %{
+          label: "System",
+          to: "#",
+          "data-phx-theme": "system",
+          "phx-click": JS.dispatch("phx:set-theme")
         }
-        class="flex items-center justify-center w-10 h-10 rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-base-300 focus:ring-primary"
-      >
-        <span class="sr-only">Toggle theme</span>
-        <.icon name="hero-sun" class="w-6 h-6" />
-      </button>
-      <div
-        id="theme-menu"
-        class="absolute right-0 w-48 py-2 mt-2 bg-base-100 text-base-content rounded-md shadow-xl z-20"
-        style="display: none;"
-      >
-        <a
-          href="#"
-          data-phx-theme="light"
-          phx-click={JS.dispatch("phx:set-theme")}
-          class="block px-4 py-2 text-sm hover:bg-base-200"
-          role="menuitem"
-        >
-          Light
-        </a>
-        <a
-          href="#"
-          data-phx-theme="dark"
-          phx-click={JS.dispatch("phx:set-theme")}
-          class="block px-4 py-2 text-sm hover:bg-base-200"
-          role="menuitem"
-        >
-          Dark
-        </a>
-        <a
-          href="#"
-          data-phx-theme="system"
-          phx-click={JS.dispatch("phx:set-theme")}
-          class="block px-4 py-2 text-sm hover:bg-base-200"
-          role="menuitem"
-        >
-          System
-        </a>
-      </div>
+      ]}
+      class="dropdown-end"
+    >
+      <:label>
+        <button type="button" class="btn btn-ghost btn-circle p-0 w-10 h-10">
+          <span class="sr-only">Toggle theme</span>
+          <.icon name="hero-sun" class="w-6 h-6" />
+        </button>
+      </:label>
+    </.dropdown>
+    """
+  end
+
+  attr :color, :string, required: true
+
+  def avatar(assigns) do
+    ~H"""
+    <div class="btn btn-ghost btn-circle avatar w-10 h-10" style={"background-color: #{@color}"}>
+      <.icon name="hero-user" class="w-5 h-5 text-white" />
     </div>
     """
   end

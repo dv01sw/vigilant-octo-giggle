@@ -2,82 +2,114 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
   use CaseManagerWeb, :html
 
   alias CaseManager.Accounts.User
-
-  attr :label, :string, required: true
-  attr :items, :list, required: true
-  attr :class, :string, default: ""
-
-  def dropdown(assigns) do
-    ~H"""
-    <div class={["relative group", @class]}>
-      <button class="font-medium hover:text-zinc-300 flex items-center focus:outline-none">
-        {@label}
-        <svg
-          class="w-4 h-4 ml-1 transition-transform duration-200 group-hover:rotate-180"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M19 9l-7 7-7-7"
-          >
-          </path>
-        </svg>
-      </button>
-      <div class="absolute right-0 mt-2 w-48 bg-primary rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform group-hover:translate-y-0 translate-y-1 z-200 border border-primary-focus">
-        <%= for {sub_item, index} <- Enum.with_index(@items) do %>
-          <% rounded_class =
-            cond do
-              length(@items) == 1 -> "rounded-md"
-              index == 0 -> "rounded-t-md"
-              index == length(@items) - 1 -> "rounded-b-md"
-              true -> ""
-            end %>
-          <.link
-            href={sub_item.to}
-            method={Map.get(sub_item, :method, :get)}
-            class={"block px-4 py-2 text-sm text-primary-content hover:bg-primary-highlight #{rounded_class}"}
-          >
-            {sub_item.label}
-          </.link>
-        <% end %>
-      </div>
-    </div>
-    """
-  end
+  import CaseManagerWeb.ExtendedComponents
 
   def navigation(assigns) do
     ~H"""
-    <div class="flex gap-4">
-      <%= for item <- nav_items(@current_user) do %>
-        <%= if item.type == :link do %>
-          <.link href={item.to} class="font-medium hover:text-zinc-300">{item.label}</.link>
-        <% else %>
-          <.dropdown label={item.label} items={item.items} />
+    <nav class="flex items-center gap-4 grow" tabindex="-1">
+      <ul class="menu menu-horizontal py-1 px-1 text-base items-center hidden md:flex">
+        <%= for item <- nav_items(@current_user) do %>
+          <%= if item.type == :link do %>
+            <li>
+              <.link
+                href={item.to}
+                class="font-medium focus-visible:text-inherit! focus-visible:ring-2"
+              >
+                {item.label}
+              </.link>
+            </li>
+          <% else %>
+            <.dropdown items={item.items}>
+              <:label>{item.label}</:label>
+            </.dropdown>
+          <% end %>
         <% end %>
-      <% end %>
-    </div>
-    <%= if @current_user.role != :map_only do %>
-      <.dropdown
-        label={@current_user.name}
-        items={[
-          %{label: "Settings", to: ~p"/users/settings"},
-          %{label: "Log out", to: ~p"/users/log_out", method: :delete}
-        ]}
-        class="ml-auto"
-      />
-    <% else %>
-      <.link
-        href={~p"/users/log_out"}
-        method="delete"
-        class="text-[0.8125rem] font-medium leading-6 hover:text-zinc-300 ml-auto"
+      </ul>
+      <div class="ml-auto flex items-center gap-2 ">
+        <.theme_toggle />
+        <%= if @current_user.role != :map_only do %>
+          <.dropdown
+            chevron={false}
+            items={[
+              %{label: "Settings", to: ~p"/users/settings"},
+              %{label: "Log out", to: ~p"/users/log_out", method: :delete}
+            ]}
+            class="dropdown-end ml-2 hidden md:block"
+          >
+            <:label>
+              <.avatar color={@current_user.color} />
+            </:label>
+          </.dropdown>
+        <% else %>
+          <.link
+            href={~p"/users/log_out"}
+            method="delete"
+            class="text-[0.8125rem] font-medium leading-6 hover:text-zinc-300"
+          >
+            Log out
+          </.link>
+        <% end %>
+      </div>
+      <div class="flex items-center md:hidden">
+        <button
+          type="button"
+          class="btn btn-ghost btn-circle focus-visible:ring-2  p-0"
+          phx-click={JS.show(to: "#mobile-overlay")}
+        >
+          <span class="sr-only">Toggle theme</span>
+          <.icon name="hero-bars-3" class="w-7 h-7" />
+        </button>
+      </div>
+
+      <div
+        id="mobile-overlay"
+        class="fixed inset-0 bg-base-100 text-base-content h-screen w-screen flex flex-col items-center justify-center text-center text-2xl  z-100 hidden"
+        phx-click={JS.hide(to: "#mobile-overlay")}
+        phx-window-keydown={JS.hide(to: "#mobile-overlay")}
+        phx-key="escape"
       >
-        Log out
-      </.link>
-    <% end %>
+        <div
+          class="flex flex-col h-full items-center justify-center space-y-3 mx-4"
+          phx-click-away={JS.hide(to: "#mobile-overlay")}
+        >
+          <%= for item <- mobile_nav_items(@current_user) do %>
+            <%= if item.type == :link do %>
+              <.link
+                href={item.to}
+                method={Map.get(item, :method, :get)}
+                class="font-medium hover:text-zinc-600 dark:hover:text-zinc-300"
+                phx-click={JS.hide(to: "#mobile-overlay")}
+              >
+                {item.label}
+              </.link>
+            <% else %>
+              <div class="font-medium mb-0.5">
+                {item.label}
+              </div>
+              <div class="flex flex-wrap space-x-2 justify-center max-w-[12rem]">
+                <%= for sub_item <- item.items do %>
+                  <.link
+                    href={sub_item.to}
+                    method={Map.get(sub_item, :method, :get)}
+                    class="text-lg hover:text-zinc-600 dark:hover:text-zinc-300"
+                    phx-click={JS.hide(to: "#mobile-overlay")}
+                  >
+                    {sub_item.label}
+                  </.link>
+                <% end %>
+              </div>
+            <% end %>
+          <% end %>
+          <button
+            type="button"
+            class="cursor-pointer mt-8 hover:text-zinc-600 dark:hover:text-zinc-300 text-xl"
+            phx-click={JS.hide(to: "#mobile-overlay")}
+          >
+            <.icon name="hero-x-mark" /> Close
+          </button>
+        </div>
+      </div>
+    </nav>
     """
   end
 
@@ -169,5 +201,27 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       %{type: :link, label: "Places", to: ~p"/places"},
       %{type: :link, label: "Actors", to: ~p"/actors"}
     ]
+  end
+
+  def mobile_nav_items(%User{role: :map_only}) do
+    nav_items(%User{role: :map_only})
+  end
+
+  def mobile_nav_items(%User{} = user) do
+    nav_items(user) ++
+      [
+        %{
+          type: :group,
+          label: user.name,
+          items: [
+            %{type: :link, label: "Settings", to: ~p"/users/settings"},
+            %{type: :link, label: "Log out", to: ~p"/users/log_out", method: :delete}
+          ]
+        }
+      ]
+  end
+
+  def mobile_nav_items(nil) do
+    []
   end
 end

@@ -305,7 +305,7 @@ defmodule CaseManagerWeb.CoreComponents do
             {@main_title}
           </button>
         </a>
-
+        
     <!-- Dropdown toggle -->
         <button
           type="button"
@@ -319,7 +319,7 @@ defmodule CaseManagerWeb.CoreComponents do
         >
           <.icon name="hero-chevron-down-solid" class="h-4 mt-1 w-3" />
         </button>
-
+        
     <!-- Dropdown menu -->
         <div
           id={"#{@id}-menu"}
@@ -1142,9 +1142,9 @@ defmodule CaseManagerWeb.CoreComponents do
 
         :brown ->
           [
-            "bg-chestnut-700 dark:bg-chestnut-700",
-            "border-chestnut-300 dark:border-chestnut-600",
-            "text-chestnut-200 dark:text-chestnut-200"
+            "bg-amber-700 dark:bg-amber-700",
+            "border-amber-300 dark:border-amber-600",
+            "text-amber-200 dark:text-amber-200"
           ]
 
         :green ->
@@ -1189,7 +1189,7 @@ defmodule CaseManagerWeb.CoreComponents do
     <span class={[
       "tag-badge badge border rounded-md inline-block whitespace-nowrap",
       @small && "px-1 text-xs leading-snug",
-      !@small && "px-2 py-1 badge-lg",
+      !@small && "px-2 py-1 h-auto text-md",
       @colors,
       @class
     ]}>
@@ -1390,6 +1390,6 @@ defmodule CaseManagerWeb.CoreComponents do
   defp color_class("emerald"), do: "bg-emerald-600"
   defp color_class("blue"), do: "bg-blue-600"
   defp color_class("purple"), do: "bg-purple-600"
-  defp color_class("brown"), do: "bg-chestnut-500"
+  defp color_class("brown"), do: "bg-amber-900"
   defp color_class("gray"), do: "bg-gray-600"
 end
