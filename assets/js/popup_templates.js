@@ -46,7 +46,7 @@ export const popupTemplates = {
           : ""
       }
       <button class="mt-2 text-blue-500 hover:text-blue-700"
-              onclick="eventBus.dispatch('track:inspect', { id: '${props.id}' })">
+              onclick="eventBus.dispatch('track:inspect', { id: '${props.id}' }); document.querySelector('.mapboxgl-popup').remove()">
         Inspect Track
       </button>
     </div>
@@ -68,7 +68,7 @@ export const popupTemplates = {
           : ""
       }
       <button class="mt-2 text-blue-500 hover:text-blue-700"
-              onclick="eventBus.dispatch('track:inspect', { id: '${props.id}' })">
+              onclick="eventBus.dispatch('track:inspect', { id: '${props.id}' }); document.querySelector('.mapboxgl-popup').remove()">
         Inspect Track
       </button>
     </div>
