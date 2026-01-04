@@ -193,35 +193,67 @@ defmodule CaseManager.Cases.CaseNameTools do
 
   ## Parameters
     - case_id: A single CaseName struct or list of CaseName structs
-    - fallback_time: DateTime used for year if case ID has no year
+    - fallback_date: DateTime used for year if case ID has no year
 
   ## Returns
     - String or list of strings in format "PREFIX0000-YYYY"
 
   ## Examples
-      iex> format_case_names(%CaseName{classification: "EB", counter: "1234", year: "2023"})
+      iex> format_case_name(%CaseName{classification: "EB", counter: "1234", year: "2023"})
       "EB1234-2023"
 
-      iex> format_case_names([%CaseName{classification: "AP", counter: "56", year: nil}], ~U[2023-01-01 00:00:00Z])
-      ["AP0056-2023"]
   """
-  def format_case_names(case_id, fallback_time \\ nil)
+  def format_case_name(case_id, fallback_date \\ nil)
 
-  def format_case_names(
+  def format_case_name(
         %CaseName{classification: prefix, counter: num, year: year},
-        fallback_time
+        fallback_date
       ) do
-    year = year || get_year(fallback_time)
+    year = year || get_year(fallback_date)
     "#{String.upcase(prefix)}#{num |> Integer.to_string() |> String.pad_leading(4, "0")}-#{year}"
   end
 
-  def format_case_names(case_ids, fallback_time) when is_list(case_ids) do
-    case_ids
-    |> Enum.map_join(" / ", &format_case_names(&1, fallback_time))
+  @doc """
+  Formats a list of CaseNames into standardized case name strings.
+
+  ## Parameters
+    - case_id: A list of CaseName structs
+    - fallback_date: DateTime used for year if case ID has no year
+
+  ## Returns
+    - String or list of strings in format "PREFIX0000-YYYY"
+
+  ## Examples
+      iex> format_case_names([%CaseName{classification: "AP", counter: "56", year: nil}], ~U[2023-01-01 00:00:00Z])
+      ["AP0056-2023"]
+  """
+  def format_case_names(name_list, fallback_date \\ nil) do
+    Enum.map(name_list, &format_case_name(&1, fallback_date))
   end
 
-  def format_case_names_individually(name_list, fallback_date) do
-    Enum.map(name_list, fn name_struct -> format_case_names(name_struct, fallback_date) end)
+  @doc """
+  Joins case names into a single string separated by " / ".
+
+  ## Parameters
+
+  - `name_list` - List of terms representing case names.
+
+  ## Returns
+
+  - A single string with case names joined by " / ".
+  - An empty string is returned if `name_list` contains zero elements.
+
+  ## Examples
+
+  ```elixir
+  iex> join_case_names(["case1", "case2"])
+  "case1 / case2"
+
+  iex> join_case_names([])
+  ""
+  """
+  def join_case_names(name_list) when is_list(name_list) do
+    Enum.join(name_list, " / ")
   end
 
   # Extracts year from a Date or DateTime struct
@@ -249,17 +281,5 @@ defmodule CaseManager.Cases.CaseNameTools do
 
   def remove_struck_text(parts, true = _odd) do
     Enum.take_every(parts, 2) |> Enum.join()
-  end
-
-  @doc "TODO: Helper, move away from"
-  def parse_and_format_case_names(text, fallback_date) do
-    parse_case_names(text, loose: true)
-    |> format_case_names_individually(fallback_date)
-  end
-
-  @doc "TODO: Helper, move away from"
-  def parse_and_format_case_names_as_string(text, fallback_date) do
-    parse_case_names(text, loose: true)
-    |> format_case_names(fallback_date)
   end
 end
