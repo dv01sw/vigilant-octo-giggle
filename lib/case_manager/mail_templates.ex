@@ -167,12 +167,18 @@ defmodule CaseManager.MailTemplates do
       [dc_id | rest] = String.split(case.name, "/")
       potential_ap_id = List.first(rest)
 
+      dc_id = dc_id |> String.trim()
+
       ap_id =
         if potential_ap_id && String.trim(potential_ap_id) |> String.starts_with?("AP") do
-          potential_ap_id
+          potential_ap_id |> String.trim()
         else
           nil
         end
+
+      # Extract short versions (without -YYYY)
+      dc_id_short = String.split(dc_id, "-") |> hd()
+      ap_id_short = if ap_id, do: String.split(ap_id, "-") |> hd(), else: nil
 
       lkp = CaseManager.GeoTools.point_to_dms_string(position.pos_geo, seconds: false)
 
@@ -187,6 +193,14 @@ defmodule CaseManager.MailTemplates do
           else: ""
 
       timestamp = position.timestamp
+
+      # Extract time in HH:MMZ format
+      time =
+        if timestamp do
+          pad_int(timestamp.hour) <> ":" <> pad_int(timestamp.minute) <> "Z"
+        else
+          ""
+        end
 
       colors =
         if case.boat_colors && length(case.boat_colors) > 0 do
@@ -204,6 +218,9 @@ defmodule CaseManager.MailTemplates do
         "SRR" => srr_string,
         "AP_ID" => ap_id,
         "DC_ID" => dc_id,
+        "AP_ID_SHORT" => ap_id_short,
+        "DC_ID_SHORT" => dc_id_short,
+        "TIME" => time,
         "LKP" => lkp,
         "COLORS" => colors,
         "TIMESTAMP" => timestamp,
@@ -222,6 +239,10 @@ defmodule CaseManager.MailTemplates do
     else
       nil -> nil
     end
+  end
+
+  defp pad_int(int) do
+    Integer.to_string(int) |> String.pad_leading(2, "0")
   end
 
   defp get_main_zone(all_zones, type) do

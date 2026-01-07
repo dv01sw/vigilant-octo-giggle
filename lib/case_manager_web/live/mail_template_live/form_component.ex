@@ -12,7 +12,7 @@ defmodule CaseManagerWeb.MailTemplateLive.FormComponent do
         <:subtitle>
           Use this form to manage the Email Templates.<br /><br />
           The following variables can be used in Subject and Body:<br />
-          &lbrace;DC_ID&rbrace;, &lbrace;AP_ID&rbrace;, &lbrace;LKP&rbrace;, &lbrace;TIMESTAMP&rbrace;, &lbrace;COG&rbrace;, &lbrace;SOG&rbrace;, &lbrace;BOAT_TYPE&rbrace;, &lbrace;POB&rbrace;, &lbrace;COLORS&rbrace;, &lbrace;ZONES&rbrace;, &lbrace;FIR&rbrace;, &lbrace;SRR&rbrace;
+          &lbrace;DC_ID&rbrace;, &lbrace;AP_ID&rbrace;, &lbrace;DC_ID_SHORT&rbrace;, &lbrace;AP_ID_SHORT&rbrace;, &lbrace;LKP&rbrace;, &lbrace;TIMESTAMP&rbrace;, &lbrace;TIME&rbrace;, &lbrace;COG&rbrace;, &lbrace;SOG&rbrace;, &lbrace;BOAT_TYPE&rbrace;, &lbrace;POB&rbrace;, &lbrace;COLORS&rbrace;, &lbrace;ZONES&rbrace;, &lbrace;FIR&rbrace;, &lbrace;SRR&rbrace;
         </:subtitle>
       </.header>
 

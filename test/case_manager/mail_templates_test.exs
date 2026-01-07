@@ -190,9 +190,9 @@ defmodule CaseManager.MailTemplatesTest do
       # Setup template
       template =
         mail_template_fixture(%{
-          subject: "Case {DC_ID}/{AP_ID}",
+          subject: "Case {DC_ID} / {AP_ID}",
           body:
-            "LKP: {LKP}\nSOG: {SOG} ({ENGINE_STATUS})\nCOG: {COG}\nPOB: {POB}\nType: {BOAT_TYPE}\nColors: {COLORS}\nZones: {ZONES}\nTimestamp: {TIMESTAMP}"
+            "LKP: {LKP}\nSOG: {SOG} ({ENGINE_STATUS})\nCOG: {COG}\nPOB: {POB}\nType: {BOAT_TYPE}\nColors: {COLORS}\nZones: {ZONES}\nTimestamp: {TIMESTAMP}\nShort IDs: {DC_ID_SHORT} and {AP_ID_SHORT}\nTime: {TIME}"
         })
 
       link = MailTemplates.get_mailto_link(case_struct, template)
@@ -213,6 +213,10 @@ defmodule CaseManager.MailTemplatesTest do
       assert body =~ "Colors: red, white"
       assert body =~ "Zones: TEST SRR (TEST FIR)"
       assert body =~ "Timestamp: #{now}"
+      assert body =~ "Short IDs: DC0010 and AP0123"
+
+      assert body =~ "Time: #{format_time(now)}"
+
       refute body =~ "Engine: Engine not running"
     end
 
@@ -343,5 +347,109 @@ defmodule CaseManager.MailTemplatesTest do
       assert body =~ "COG: 180.0 °"
       refute body =~ "Engine: Engine not running"
     end
+
+    test "get_mailto_link/2 includes short ID and time variables" do
+      # Setup zone
+      wkt = "POLYGON((0 0, 0 10, 10 10, 10 0, 0 0))"
+      dc = "DC0010-2025 / AP0123-2025"
+
+      zone_fixture(%{
+        wkt_string: wkt,
+        primary_contacts: "test@example.com",
+        type: :srr,
+        name: "TEST SRR",
+        active: true
+      })
+
+      # Setup case and position
+      case_struct = case_fixture(%{name: dc})
+
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      pos_attrs = %{
+        case_id: case_struct.id,
+        pos_geo: %Geo.Point{coordinates: {5, 5}, srid: 4326},
+        timestamp: now
+      }
+
+      {:ok, _position} = Positions.create_position(pos_attrs)
+      case_struct = Cases.get_case!(case_struct.id)
+
+      # Setup template with new variables
+      template =
+        mail_template_fixture(%{
+          subject: "Case {DC_ID_SHORT}/{AP_ID_SHORT} at {TIME}",
+          body: "DC: {DC_ID_SHORT}\nAP: {AP_ID_SHORT}\nTime: {TIME}"
+        })
+
+      link = MailTemplates.get_mailto_link(case_struct, template)
+      [_, query] = String.split(link, "?", parts: 2)
+      params = URI.query_decoder(query) |> Enum.into(%{})
+
+      assert params["subject"] == "Case DC0010/AP0123 at #{format_time(now)}"
+
+      body = params["body"]
+      assert body =~ "DC: DC0010"
+      assert body =~ "AP: AP0123"
+
+      assert body =~ "Time: #{format_time(now)}"
+    end
+
+    test "get_mailto_link/2 handles case without AP ID for short variables" do
+      # Setup zone
+      wkt = "POLYGON((0 0, 0 10, 10 10, 10 0, 0 0))"
+      dc = "DC0010-2025"
+
+      zone_fixture(%{
+        wkt_string: wkt,
+        primary_contacts: "test@example.com",
+        type: :srr,
+        name: "TEST SRR",
+        active: true
+      })
+
+      # Setup case and position
+      case_struct = case_fixture(%{name: dc})
+
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      pos_attrs = %{
+        case_id: case_struct.id,
+        pos_geo: %Geo.Point{coordinates: {5, 5}, srid: 4326},
+        timestamp: now
+      }
+
+      {:ok, _position} = Positions.create_position(pos_attrs)
+      case_struct = Cases.get_case!(case_struct.id)
+
+      # Setup template with new variables
+      template =
+        mail_template_fixture(%{
+          subject: "Case {DC_ID_SHORT} at {TIME}",
+          body: "DC: {DC_ID_SHORT}\nAP: {AP_ID_SHORT}\nTime: {TIME}"
+        })
+
+      link = MailTemplates.get_mailto_link(case_struct, template)
+      [_, query] = String.split(link, "?", parts: 2)
+      params = URI.query_decoder(query) |> Enum.into(%{})
+
+      assert params["subject"] == "Case DC0010 at #{format_time(now)}"
+
+      body = params["body"]
+      assert body =~ "DC: DC0010"
+      assert body =~ "AP: "
+
+      assert body =~ "Time: #{format_time(now)}"
+    end
+  end
+
+  defp format_time(datetime) do
+    time_str =
+      datetime
+      |> DateTime.to_time()
+      |> Time.to_string()
+      |> String.slice(0..4)
+
+    "#{time_str}Z"
   end
 end
