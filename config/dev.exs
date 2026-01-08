@@ -86,10 +86,10 @@ config :case_manager, dev_routes: true
 config :logger,
        :default_formatter,
        format: "[$level] $message\n",
-       level: :debug,
-       limit: :infinity
+       level: :debug
 
-config :logger, truncate: :infinity
+# Enable this to get full context if needed
+# config :logger, truncate: :infinity, limit: :infinity
 
 # Set a higher stacktrace during development. Avoid configuring such
 # in production as building large stacktraces may be expensive.
