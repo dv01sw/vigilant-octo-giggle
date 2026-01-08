@@ -119,8 +119,8 @@ defmodule CaseManagerWeb.Layouts do
 
   def column(assigns) do
     ~H"""
-    <main class="px-4 mt-8 pb-12 sm:px-8 lg:px-10 tabular-nums slashed-zero relative flex flex-col min-h-0">
-      <div class="flex-1 overflow-y-auto">
+    <main class="h-[calc(100dvh-6rem)] px-4 mt-8 pb-12 sm:px-8 lg:px-10 tabular-nums slashed-zero relative flex flex-col">
+      <div class="flex-1 flex flex-col overflow-hidden">
         <.flash_group flash={@flash} />
         {render_slot(@inner_block)}
       </div>
