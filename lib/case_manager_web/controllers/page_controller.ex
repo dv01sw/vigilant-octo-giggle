@@ -3,6 +3,6 @@ defmodule CaseManagerWeb.PageController do
   require Logger
 
   def home(conn, _params) do
-    render(conn, :home, layout: false)
+    render(conn, :home)
   end
 end
