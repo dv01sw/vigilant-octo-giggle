@@ -10,15 +10,16 @@
       "settings": {
         "classFunctions": ["cva", "cx"],
         "experimental": {
-          "classRegex": ["[cls|className]\\s\\:\\=\\s\"([^\"]*)"]
-        }
-      }
-    }
+          "classRegex": ["[cls|className]\\s\\:\\=\\s\"([^\"]*)"],
+        },
+      },
+    },
   },
   "languages": {
     "CSS": {
-      "language_servers": ["tailwindcss-language-server"]
-    }
+      "language_servers": ["tailwindcss-language-server"],
+    },
   },
-  "file_scan_inclusions": [".env", "config/dynamic/runtime.exs"]
+  "file_scan_inclusions": [".env", "config/dynamic/runtime.exs"],
+  "file_scan_exclusions": ["**/package-lock.json", "assets/package-lock.json"],
 }
