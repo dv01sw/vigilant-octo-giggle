@@ -1,6 +1,8 @@
 import mapboxgl from "mapbox-gl";
 import { formatLatLonDMS } from "./geospatial_calculations";
 import { eventBus } from "./event_bus.js";
+import { settingsProvider, TIME_ZONE } from "./settings_provider.js";
+import { formatTimestamp } from "./timezone.js";
 
 // Utility to calculate the closest point on a line segment
 function closestPointOnSegment(p, v, w) {
@@ -123,7 +125,10 @@ export class TrackInspection {
       .setHTML(
         `<div>
            <p><b>${this.track.name || this.track.id}</b></p>
-           <p>${new Date(timestamp * 1000).toISOString()}</p>
+           <p>${formatTimestamp(
+             timestamp,
+             settingsProvider.get()[TIME_ZONE],
+           )}</p>
            <p>${formatLatLonDMS(lat, lng)}</p>
          </div>`,
       )

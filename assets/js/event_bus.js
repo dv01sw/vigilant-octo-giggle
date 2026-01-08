@@ -7,8 +7,9 @@ class EventBus extends EventTarget {
     this.removeEventListener(type, listener);
   }
 
-  dispatch(type, detail) {
-    this.dispatchEvent(new CustomEvent(type, { detail }));
+  dispatch(type, detail, origin = null) {
+    const detailWithOrigin = { ...(detail || {}), origin };
+    this.dispatchEvent(new CustomEvent(type, { detail: detailWithOrigin }));
   }
 }
 

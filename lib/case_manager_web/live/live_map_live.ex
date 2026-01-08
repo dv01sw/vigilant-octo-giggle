@@ -11,6 +11,31 @@ defmodule CaseManagerWeb.LiveMapLive do
   def full_map(assigns) do
     ~H"""
     <div class="relative flex flex-col flex-1">
+      <!-- Layer controls -->
+      <div class="fixed top-20 left-4 z-2 flex flex-col">
+        <button
+          id="add-marker-btn"
+          class="btn btn-circle  btn-xl bg-lime-600 text-white text-2xl hover:bg-lime-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        >
+          <span class="mdi mdi-map-marker-plus"></span>
+          <span class="sr-only">Add marker</span>
+        </button>
+        <button
+          id="playback-toggle-btn"
+          class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        >
+          <span class="mdi mdi-history"></span>
+          <span class="sr-only">Toggle playback</span>
+        </button>
+        <button
+          id="settings-btn"
+          class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          phx-click={JS.toggle(to: "#settings-window-container")}
+        >
+          <span class="mdi mdi-cog"></span>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
       <div
         id="case-map"
         class={"map flex-1 #{@width} #{@height} #{@padding}"}
@@ -20,23 +45,15 @@ defmodule CaseManagerWeb.LiveMapLive do
         data-case-positions={JSON.encode!(@case_positions)}
       >
       </div>
-      <!-- Layer controls -->
-      <div class="fixed top-20 left-4 z-2">
-        <button
-          id="add-marker-btn"
-          class="w-12 h-12 bg-lime-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl hover:bg-lime-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          <span class="mdi mdi-map-marker-plus"></span>
-          <span class="sr-only">Add marker</span>
-        </button>
-        <button
-          id="playback-toggle-btn"
-          class="mt-2 w-10 h-10 bg-gray-600 text-white rounded-full shadow-lg flex items-center justify-center text-xl hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          <span class="mdi mdi-history"></span>
-          <span class="sr-only">Toggle playback</span>
-        </button>
-      </div>
+
+      <.focus_wrap
+        id="settings-window-container"
+        class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-4 rounded-lg shadow-lg z-50 dark:bg-gray-800 dark:text-white w-[400px]"
+        phx-update="ignore"
+        tabindex="-1"
+      >
+        <settings-window></settings-window>
+      </.focus_wrap>
 
       <div
         id="place-marker-window"
@@ -88,7 +105,7 @@ defmodule CaseManagerWeb.LiveMapLive do
         </form>
       </div>
 
-      <div class="fixed bottom-4 left-4 bg-white p-2 rounded-lg shadow-md space-y-1 dark:text-black">
+      <div class="fixed bottom-4 left-4 bg-white p-2 rounded-lg shadow-md flex flex-col space-y-1 dark:text-black">
         <button
           id="toggle-aircraft"
           phx-hook="LayerToggle"

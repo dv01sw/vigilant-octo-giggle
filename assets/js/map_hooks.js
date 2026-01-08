@@ -17,7 +17,6 @@ import {
   addCaseLayers,
   toggleVesselTypeLayers,
   toggleBackgroundLayer,
-  loadLayerVisibility,
   initializeLayerTogglesUI,
 } from "./map_layer_manager.js";
 import { MarkerManager } from "./marker_manager.js";
@@ -25,9 +24,17 @@ import { MarkerWindow } from "./marker_window.js";
 import { TrackInspection } from "./track_inspection_tools.js";
 import { PlaybackManager } from "./playback_tools.js";
 import { eventBus } from "./event_bus.js";
+import {
+  settingsProvider,
+  VISIBILITY,
+  BACKGROUND,
+  AIRCRAFTS,
+  SHIPS,
+} from "./settings_provider.js";
 import { getThemeIsDark } from "./theme.js";
 import { parseFPL } from "./fpl_parser.js";
 import { FPLManager } from "./fpl_manager.js";
+import { VESSEL_LAYER_STATES } from "./constants.js";
 
 export const Mapbox = {
   mounted() {
@@ -93,8 +100,6 @@ export const Mapbox = {
     console.log("Mapbox mount");
     const el = this.el;
     mapboxgl.accessToken = el.dataset.token;
-
-    loadLayerVisibility();
 
     let casePositions = el.dataset.casePositions
       ? JSON.parse(el.dataset.casePositions)
@@ -306,10 +311,10 @@ export const Mapbox = {
 
       const clickableLayers = [
         "cases",
-        "positions-aircraft",
-        "positions-airborne",
-        "positions-favships",
-        "positions-ships",
+        "aircrafts.state.point",
+        "aircrafts.ngo.point",
+        "ships.ngo.point",
+        "ships.other.point",
         "temp-markers-layer",
         "oilAndGasPlatforms",
       ];
@@ -365,6 +370,72 @@ export const Mapbox = {
       new NotificationTools();
       new ContextMenuTools(map);
 
+      eventBus.on("settings:changed", (e) => {
+        const { keys, value } = e.detail;
+        const visibility = value ? "visible" : "none";
+        const map = window.map;
+        if (!map) return;
+
+        if (keys.includes("trackWindow")) {
+          updateTrackSources(tracksData);
+        }
+
+        // background layers
+        if (
+          keys.length === 3 &&
+          keys[0] === VISIBILITY &&
+          keys[1] === BACKGROUND
+        ) {
+          const layerKey = keys[2];
+          const backgroundLayerMapping = {
+            sarAndMilitary: ["sarZone", "tunisiaMilArea"],
+            grid: ["grid-lines", "grid-points"],
+          };
+          const layerIds = backgroundLayerMapping[layerKey] || [layerKey];
+          layerIds.forEach((id) => {
+            if (map.getLayer(id))
+              map.setLayoutProperty(id, "visibility", visibility);
+          });
+          return;
+        }
+
+        // Map settings to vessel layers (aircraft tracks are shown using two layers)
+        const vesselMapping = { visibility: {} };
+        const settings = settingsProvider.get();
+        for (const category in settings.visibility) {
+          if (category === BACKGROUND) continue;
+          vesselMapping.visibility[category] = {};
+          for (const subCategory in settings.visibility[category]) {
+            vesselMapping.visibility[category][subCategory] = {
+              point: [`${category}.${subCategory}.point`],
+              track: [`${category}.${subCategory}.track`],
+            };
+            if (category === AIRCRAFTS) {
+              vesselMapping.visibility[category][subCategory].track.push(
+                `${category}.${subCategory}.trackpoints`,
+              );
+            }
+          }
+        }
+
+        let layerIds = vesselMapping;
+        for (const key of keys) {
+          if (layerIds && typeof layerIds === "object") {
+            layerIds = layerIds[key];
+          } else {
+            layerIds = undefined;
+            break;
+          }
+        }
+
+        if (layerIds && Array.isArray(layerIds)) {
+          layerIds.forEach((id) => {
+            if (map.getLayer(id))
+              map.setLayoutProperty(id, "visibility", visibility);
+          });
+        }
+      });
+
       new MeasurementTools(map);
 
       // Add mouse move coordinates display
@@ -384,7 +455,31 @@ export const Mapbox = {
         new MarkerWindow(markerManager);
 
         // Initialize playback tools
-        new PlaybackManager(map, positionData);
+        const playbackManager = new PlaybackManager(map, positionData);
+
+        window.addEventListener("keydown", (e) => {
+          if (
+            e.target.tagName === "INPUT" ||
+            e.target.tagName === "TEXTAREA" ||
+            e.target.isContentEditable
+          ) {
+            return;
+          }
+          switch (e.key) {
+            case "m":
+              eventBus.dispatch("marker:open");
+              break;
+            case ",":
+              document.getElementById("settings-btn")?.click();
+              break;
+          }
+        });
+
+        eventBus.on("timezone:changed", () => {
+          // Track inspection popup is transient, so no re-render needed.
+          // Playback time display needs update.
+          playbackManager.updateTimeDisplay();
+        });
 
         console.log("MAP FINISHED");
 
@@ -422,7 +517,9 @@ export const Mapbox = {
 
         const clearFplBtn = document.getElementById("clear-fpl-btn");
         if (clearFplBtn) {
-          clearFplBtn.addEventListener("click", () => fplManager.clearFplLayer());
+          clearFplBtn.addEventListener("click", () =>
+            fplManager.clearFplLayer(),
+          );
         }
         const baseLayersBtn = document.getElementById("base-layers-btn");
         const baseLayersMenu = document.getElementById("base-layers-menu");
@@ -455,19 +552,52 @@ export const Mapbox = {
 
 export const LayerToggle = {
   mounted() {
+    this.layer = this.el.getAttribute("phx-value-layer");
+    this.isVesselToggle = ["aircraft", "ship"].includes(this.layer);
+
     this.el.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
 
-      const layer = this.el.getAttribute("phx-value-layer");
-
-      if (["aircraft", "ship"].includes(layer)) {
-        toggleVesselTypeLayers(layer, this.el);
-        return;
+      if (this.isVesselToggle) {
+        toggleVesselTypeLayers(this.layer, this.el);
+      } else {
+        toggleBackgroundLayer(this.layer, this.el);
       }
-
-      // fallback for other layers
-      toggleBackgroundLayer(layer, this.el);
     });
+
+    if (this.isVesselToggle) {
+      this.updateVesselToggleLabel();
+      eventBus.on("settings:changed", () => this.updateVesselToggleLabel());
+    }
+  },
+
+  updateVesselToggleLabel() {
+    const isAircraft = this.layer === "aircraft";
+    const categoryKey = isAircraft ? AIRCRAFTS : SHIPS;
+    const settings = settingsProvider.get();
+    const categorySettings = settings.visibility[categoryKey];
+
+    const subSettings = Object.values(categorySettings);
+    const allPointsVisible = subSettings.every((s) => s.point);
+    const allTracksVisible = subSettings.every((s) => s.track);
+    const noPointsVisible = subSettings.every((s) => !s.point);
+
+    let state;
+    if (allPointsVisible && allTracksVisible) {
+      state = 0; // Shown
+    } else if (allPointsVisible && !allTracksVisible) {
+      // This could be "Latest only" or "Custom"
+      const someTracksVisible = subSettings.some((s) => s.track);
+      state = someTracksVisible ? 3 : 1; // Custom or Latest only
+    } else if (noPointsVisible) {
+      state = 2; // Hidden
+    } else {
+      state = 3; // Custom
+    }
+
+    const layerName = this.layer.charAt(0).toUpperCase() + this.layer.slice(1);
+    this.el.querySelector("span:last-child").textContent =
+      `${layerName}s: ${VESSEL_LAYER_STATES[state]}`;
   },
 };

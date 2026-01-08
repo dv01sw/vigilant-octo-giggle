@@ -28,7 +28,13 @@ appsignal.use(plugin());
 
 import { eventBus } from "./event_bus.js";
 import { ColumnToggleHelper } from "./column_toggle.js";
+import { settingsProvider, TIME_ZONE } from "./settings_provider.js";
+import "./settings-window.js";
+import { initializeTimezone } from "./timezone.js";
 window.eventBus = eventBus;
+window.settingsProvider = settingsProvider;
+
+initializeTimezone();
 
 // Establish Phoenix Socket and LiveView configuration.
 import { Socket } from "phoenix";
@@ -43,6 +49,28 @@ let Hooks = {};
 
 Hooks.Mapbox = Mapbox;
 Hooks.LayerToggle = LayerToggle;
+
+Hooks.TimezoneToggle = {
+  mounted() {
+    this.updateButton();
+    this.el.addEventListener("click", () => {
+      const current = settingsProvider.get()[TIME_ZONE];
+      const next = current === "utc" ? "browser" : "utc";
+      settingsProvider.set(TIME_ZONE, next);
+    });
+
+    eventBus.on("settings:changed", (e) => {
+      if (e.detail.keys.join(".") === TIME_ZONE) {
+        this.updateButton();
+      }
+    });
+  },
+
+  updateButton() {
+    const timezone = settingsProvider.get()[TIME_ZONE];
+    this.el.textContent = `Timezone: ${timezone.toUpperCase()}`;
+  },
+};
 
 Hooks.FadeIn = {
   updated() {

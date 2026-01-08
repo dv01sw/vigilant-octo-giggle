@@ -5,16 +5,8 @@ import {
 } from "./map_layer_manager.js";
 import { calculateHeading, calculateSpeed } from "./geospatial_calculations.js";
 import { eventBus } from "./event_bus.js";
-
-// Helper to format timestamp
-function formatPlaybackTime(timestamp) {
-  return (
-    new Date(timestamp * 1000)
-      .toISOString()
-      .replace("T", " ")
-      .substring(0, 19) + "Z"
-  );
-}
+import { settingsProvider, TIME_ZONE } from "./settings_provider.js";
+import { formatTimestamp } from "./timezone.js";
 
 export class PlaybackManager {
   constructor(map, positionData) {
@@ -172,7 +164,10 @@ export class PlaybackManager {
   }
 
   updateTimeDisplay() {
-    this.currentTimeDisplay.textContent = formatPlaybackTime(this.currentTime);
+    this.currentTimeDisplay.textContent = formatTimestamp(
+      this.currentTime,
+      settingsProvider.get()[TIME_ZONE],
+    );
   }
 
   updateMapData() {
@@ -180,7 +175,11 @@ export class PlaybackManager {
       return;
 
     const positionFeatures = this.getPlaybackPositions(this.currentTime);
-    const trackFeatures = this.getPlaybackTracks(this.currentTime);
+    const trackWindowStart = this.currentTime - this.trackWindow;
+    const trackFeatures = tracksToFeatures(this.playbackTracksData, {
+      startTime: trackWindowStart,
+      endTime: this.currentTime,
+    });
 
     this.map.getSource("positions").setData({
       type: "FeatureCollection",
@@ -188,7 +187,7 @@ export class PlaybackManager {
     });
     this.map.getSource("all-tracks").setData({
       type: "FeatureCollection",
-      features: tracksToFeatures(trackFeatures),
+      features: trackFeatures,
     });
 
     if (this.map.getSource("cases")) {
@@ -245,23 +244,4 @@ export class PlaybackManager {
       .filter((p) => p);
   }
 
-  getPlaybackTracks(timestamp) {
-    const trackWindowStart = timestamp - this.trackWindow;
-
-    const newTracks = {};
-    Object.values(this.playbackTracksData).forEach((track) => {
-      const slicedPositions = track.positions.filter(
-        (p) => p[0] >= trackWindowStart && p[0] <= timestamp,
-      );
-
-      if (slicedPositions.length >= 2) {
-        newTracks[track.id] = {
-          ...track,
-          positions: slicedPositions,
-        };
-      }
-    });
-
-    return newTracks;
-  }
 }

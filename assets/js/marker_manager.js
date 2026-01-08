@@ -77,6 +77,17 @@ export class MarkerManager {
       }),
     );
 
+    // Re-bind hooks for newly created popup content. Defer execution to ensure the
+    // popup element is available in the DOM.
+    setTimeout(() => {
+      if (popup.isOpen()) {
+        const popupEl = popup.getElement();
+        if (popupEl) {
+          window.liveSocket.execJS(popupEl, popupEl.dataset.phxUpdate);
+        }
+      }
+    }, 0);
+
     marker.setPopup(popup);
     return marker;
   }

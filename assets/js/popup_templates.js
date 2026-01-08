@@ -1,30 +1,10 @@
 import { formatLatLonDMS } from "./geospatial_calculations.js";
+import { settingsProvider, TIME_ZONE } from "./settings_provider.js";
+import { formatTimestamp } from "./timezone.js";
 
-export function formatTimestamp(timestamp) {
-  const date = new Date(timestamp * 1000);
-  const today = new Date();
-
-  // Check if same day
-  const isToday =
-    date.getUTCFullYear() === today.getUTCFullYear() &&
-    date.getUTCMonth() === today.getUTCMonth() &&
-    date.getUTCDate() === today.getUTCDate();
-
-  if (isToday) {
-    // Format as "Today HH:mmZ"
-    const hours = String(date.getUTCHours()).padStart(2, "0");
-    const minutes = String(date.getUTCMinutes()).padStart(2, "0");
-    return `Today ${hours}:${minutes}Z`;
-  }
-
-  // Format as YYYY-MM-DD HH:mmZ
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
-  const hours = String(date.getUTCHours()).padStart(2, "0");
-  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
-
-  return `${year}-${month}-${day} ${hours}:${minutes}Z`;
+function getFormattedTimestamp(timestamp) {
+  const timezone = settingsProvider.get()[TIME_ZONE];
+  return formatTimestamp(timestamp, timezone);
 }
 
 export const popupTemplates = {
@@ -34,7 +14,9 @@ export const popupTemplates = {
       <p>Name: ${props.name}</p>
       <p>ICAO: ${props.id}</p>
       <p>Last position: ${formatLatLonDMS(props.lat, props.lon)}</p>
-      <p>Last seen: ${formatTimestamp(props.timestamp)}</p>
+      <p>Last seen: <span data-timestamp="${
+        props.timestamp
+      }">${getFormattedTimestamp(props.timestamp)}</span></p>
       ${
         props.speed !== null && props.speed !== undefined
           ? `<p>Speed: ${props.speed} kts</p>`
@@ -55,7 +37,9 @@ export const popupTemplates = {
     <div>
       <h3 class="font-bold">Ship</h3>
       <p>Name: ${props.id}</p>
-      <p>Last seen: ${formatTimestamp(props.timestamp)}</p>
+      <p>Last seen: <span data-timestamp="${
+        props.timestamp
+      }">${getFormattedTimestamp(props.timestamp)}</span></p>
       <p>Last position: ${formatLatLonDMS(props.lat, props.lon)}</p>
       ${
         props.speed !== null && props.speed !== undefined
@@ -81,7 +65,9 @@ export const popupTemplates = {
         props.id
       }" class="text-blue-500 hover:text-blue-700">View Details</a></p>
       <p>Last position: ${formatLatLonDMS(props.lat, props.lon)}</p>
-      <p>Last seen: ${formatTimestamp(props.timestamp)}</p>
+      <p>Last seen: <span data-timestamp="${
+        props.timestamp
+      }">${getFormattedTimestamp(props.timestamp)}</span></p>
     </div>
   `,
   tempMarker: (props) => `

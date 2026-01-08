@@ -55,7 +55,7 @@ defmodule CaseManager.LivePositions do
         select: p.icao
       )
 
-    # Get all positions from last 24h for those aircraft
+    # Get all positions from last xx hours for those aircraft
     # Exclude OpenSky, was returning bogus data
     from(p in ADSBPosition,
       where:

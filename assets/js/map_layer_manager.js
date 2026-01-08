@@ -1,61 +1,80 @@
+import { eventBus } from "./event_bus.js";
 import { PatternTools } from "./pattern_tools.js";
 import { getLayerStyles } from "./map_layer_styles.js";
-
-const LAYER_VISIBILITY_KEY = "layer_visibility_settings";
-
-function saveLayerVisibility() {
-  const settings = {
-    vesselTypes: window.layerStates,
-    backgroundLayers: window.backgroundLayerStates,
-  };
-  localStorage.setItem(LAYER_VISIBILITY_KEY, JSON.stringify(settings));
-}
-
-export function loadLayerVisibility() {
-  const savedSettings = localStorage.getItem(LAYER_VISIBILITY_KEY);
-
-  const defaultBackgroundStates = {
-    oilAndGasPlatforms: "visible",
-    sarAndMilitary: "visible",
-    territorialWaters: "visible",
-    hardLimits: "none",
-    grid: "none",
-  };
-
-  if (savedSettings) {
-    const settings = JSON.parse(savedSettings);
-    window.layerStates = settings.vesselTypes || { aircraft: 0, ship: 0 };
-    window.backgroundLayerStates = Object.assign(
-      {},
-      defaultBackgroundStates,
-      settings.backgroundLayers,
-    );
-  } else {
-    // Default states
-    window.layerStates = { aircraft: 0, ship: 0 };
-    window.backgroundLayerStates = defaultBackgroundStates;
-  }
-}
+import {
+  settingsProvider,
+  VISIBILITY,
+  BACKGROUND,
+  AIRCRAFTS,
+  SHIPS,
+} from "./settings_provider.js";
+import { VESSEL_LAYER_STATES } from "./constants.js";
 
 import sarZone from "../map_data/sarZone.json";
 import oilAndGasPlatforms from "../map_data/oilAndGasPlatforms.json";
 import territorialWaters from "../map_data/territorialWaters.json";
 import tunisiaMilArea from "../map_data/tunisiaMilArea.json";
 
-export function tracksToFeatures(tracks) {
-  return Object.values(tracks).map((track) => ({
-    type: "Feature",
-    properties: {
-      id: track.id,
-      type: track.type,
-      actor: track.actor,
-      favourite: track.favourite,
-    },
-    geometry: {
-      type: "LineString",
-      coordinates: track.positions.map((pos) => [pos[2], pos[1]]),
-    },
-  }));
+export function tracksToFeatures(tracks, options = {}) {
+  const { startTime, endTime } = options;
+
+  const settings = settingsProvider.get();
+  const now = Math.floor(Date.now() / 1000);
+
+  return Object.values(tracks)
+    .map((track) => {
+      let effectiveStartTime = startTime;
+
+      if (effectiveStartTime === undefined) {
+        let trackWindowHours;
+        const vis = settings[VISIBILITY];
+
+        if (track.type === "aircraft") {
+          const aircraftSettings = vis[AIRCRAFTS];
+          const category =
+            aircraftSettings[track.actor] || aircraftSettings.other;
+          trackWindowHours = category.trackWindow;
+        } else if (track.type === "ship") {
+          const shipSettings = vis[SHIPS];
+          const category = track.favourite
+            ? shipSettings.ngo
+            : shipSettings.other;
+          trackWindowHours = category.trackWindow;
+        }
+
+        if (trackWindowHours) {
+          effectiveStartTime = now - trackWindowHours * 3600;
+        }
+      }
+
+      const filteredPositions = track.positions.filter((pos) => {
+        const timestamp = pos[0];
+        const afterStart =
+          effectiveStartTime === undefined || timestamp >= effectiveStartTime;
+        const beforeEnd = endTime === undefined || timestamp <= endTime;
+        return afterStart && beforeEnd;
+      });
+
+      // A LineString requires at least two points.
+      if (filteredPositions.length < 2) {
+        return null;
+      }
+
+      return {
+        type: "Feature",
+        properties: {
+          id: track.id,
+          type: track.type,
+          actor: track.actor,
+          favourite: track.favourite,
+        },
+        geometry: {
+          type: "LineString",
+          coordinates: filteredPositions.map((pos) => [pos[2], pos[1]]),
+        },
+      };
+    })
+    .filter((feature) => feature !== null);
 }
 
 export function latestPositionsToFeatures(latestPositions) {
@@ -143,13 +162,16 @@ export function addBackgroundLayers(map, isDark) {
     });
   });
 
-  const { backgroundLayers } = getLayerStyles(isDark, window.layerStates);
+  const { backgroundLayers } = getLayerStyles(isDark);
 
   backgroundLayers.forEach((layer) => {
     const { visibilityKey, pattern, ...layerConfig } = layer;
     layerConfig.layout = layerConfig.layout || {};
-    layerConfig.layout.visibility =
-      window.backgroundLayerStates[visibilityKey] || "visible";
+    layerConfig.layout.visibility = settingsProvider.get().visibility.background[
+      visibilityKey
+    ]
+      ? "visible"
+      : "none";
     map.addLayer(layerConfig);
     if (pattern) {
       PatternTools.applyMilitaryPattern(map);
@@ -178,7 +200,7 @@ export function addVesselLayers(map, isDark) {
     },
   });
 
-  const { vesselLayers } = getLayerStyles(isDark, window.layerStates);
+  const { vesselLayers } = getLayerStyles(isDark);
   vesselLayers.forEach((layer) => map.addLayer(layer));
 }
 
@@ -195,89 +217,71 @@ export function addCaseLayers(map, caseFeatures, isDark) {
     },
   });
 
-  const { caseLayers } = getLayerStyles(isDark, window.layerStates);
+  const { caseLayers } = getLayerStyles(isDark);
   caseLayers.forEach((layer) => map.addLayer(layer));
 }
 
 function getVesselTypeLayerLabel(layer, state) {
   const layerName = layer.charAt(0).toUpperCase() + layer.slice(1) + "s";
-  const stateMap = {
-    0: "Shown",
-    1: "Latest only",
-    2: "Hidden",
-  };
-  return `${layerName}: ${stateMap[state]}`;
+  return `${layerName}: ${VESSEL_LAYER_STATES[state]}`;
 }
 
 export function toggleVesselTypeLayers(layer, buttonEl) {
-  // Tri-state toggle for types: independent per type
-  window.layerStates = window.layerStates || { aircraft: 0, ship: 0 };
-  window.layerStates[layer] = (window.layerStates[layer] + 1) % 3;
-  saveLayerVisibility();
-  const states = window.layerStates;
-  const map = window.map;
+  const isAircraft = layer === "aircraft";
 
-  // Track layers are visible only in state 0 (Show)
-  const trackVisibility = states[layer] === 0 ? "visible" : "none";
-  const trackLayerIds =
-    layer === "aircraft"
-      ? [
-          "tracks-aircraft",
-          "tracks-airborne",
-          "points-aircraft",
-          "points-airborne",
-        ]
-      : ["tracks-ships", "tracks-favships"];
-  trackLayerIds.forEach((id) =>
-    map.setLayoutProperty(id, "visibility", trackVisibility),
-  );
+  const categoryKey = isAircraft ? AIRCRAFTS : SHIPS;
 
-  // Position layers are visible in state 0 (Show) and 1 (Latest only)
-  const posLayerIds =
-    layer === "aircraft"
-      ? ["positions-aircraft", "positions-airborne"]
-      : ["positions-ships", "positions-favships"];
-  const posVisibility = states[layer] !== 2 ? "visible" : "none";
-  posLayerIds.forEach((id) =>
-    map.setLayoutProperty(id, "visibility", posVisibility),
-  );
+  // Determine current state from a representative sub-category.
+  const settings = settingsProvider.get();
+  const categorySettings = settings.visibility[categoryKey];
+  const subKeys = Object.keys(categorySettings);
+  const representative = categorySettings[subKeys[0]];
+
+  const posVisible = representative.point;
+  const trackVisible = representative.track;
+
+  let currentState;
+  if (posVisible && trackVisible) {
+    currentState = 0; // Shown
+  } else if (posVisible && !trackVisible) {
+    currentState = 1; // Latest only
+  } else {
+    currentState = 2; // Hidden
+  }
+
+  const nextState = (currentState + 1) % 3;
+
+  const showPositions = nextState < 2;
+  const showTracks = nextState < 1;
+
+  // Update all sub-categories since we only have one button per type.
+  subKeys.forEach((key) => {
+    settingsProvider.set(
+      `${VISIBILITY}.${categoryKey}.${key}.point`,
+      showPositions,
+    );
+    settingsProvider.set(
+      `${VISIBILITY}.${categoryKey}.${key}.track`,
+      showTracks,
+    );
+  });
+  // The map layers will be updated by a listener on 'settings:changed'.
+
   // Update this button's label
   buttonEl.querySelector("span:last-child").textContent =
-    getVesselTypeLayerLabel(layer, states[layer]);
+    getVesselTypeLayerLabel(layer, nextState);
+  eventBus.dispatch("quick-toggle:changed");
 }
 
 export function toggleBackgroundLayer(layer, buttonEl) {
-  const newVisibility =
-    window.backgroundLayerStates[layer] === "visible" ? "none" : "visible";
-  window.backgroundLayerStates[layer] = newVisibility;
-  saveLayerVisibility();
-
-  let layerIds = [];
-  switch (layer) {
-    case "oilAndGasPlatforms":
-      layerIds = ["oilAndGasPlatforms"];
-      break;
-    case "sarAndMilitary":
-      layerIds = ["sarZone", "tunisiaMilArea"];
-      break;
-    case "territorialWaters":
-      layerIds = ["territorialWaters"];
-      break;
-    case "hardLimits":
-      layerIds = ["hardLimits"];
-      break;
-    case "grid":
-      layerIds = ["grid-lines", "grid-points"];
-      break;
-  }
-  if (window.map) {
-    layerIds.forEach((id) => {
-      if (window.map.getLayer(id)) {
-        window.map.setLayoutProperty(id, "visibility", newVisibility);
-      }
-    });
-  }
-  buttonEl.classList.toggle("bg-blue-100", newVisibility === "visible");
+  const key = `${VISIBILITY}.${BACKGROUND}.${layer}`;
+  const currentVisibility =
+    settingsProvider.get().visibility.background[layer];
+  const newVisibility = !currentVisibility;
+  settingsProvider.set(key, newVisibility);
+  // Layer visibility is updated by a listener.
+  // We just update the button UI here.
+  buttonEl.classList.toggle("bg-blue-100", newVisibility);
 }
 
 export function initializeLayerTogglesUI() {
@@ -287,13 +291,40 @@ export function initializeLayerTogglesUI() {
     .forEach((el) => {
       const layer = el.getAttribute("phx-value-layer");
       if (["aircraft", "ship"].includes(layer)) {
-        const state = window.layerStates[layer];
-        el.querySelector("span:last-child").textContent =
-          getVesselTypeLayerLabel(layer, state);
-      } else if (Object.hasOwn(window.backgroundLayerStates, layer)) {
+        const isAircraft = layer === "aircraft";
+        const categoryKey = isAircraft ? AIRCRAFTS : SHIPS;
+
+        const settings = settingsProvider.get();
+        const categorySettings = settings.visibility[categoryKey];
+
+        const subSettings = Object.values(categorySettings);
+        const allPointsVisible = subSettings.every((s) => s.point);
+        const allTracksVisible = subSettings.every((s) => s.track);
+        const noPointsVisible = subSettings.every((s) => !s.point);
+
+        let state;
+        if (allPointsVisible && allTracksVisible) {
+          state = 0; // Shown
+        } else if (allPointsVisible && !allTracksVisible) {
+          const someTracksVisible = subSettings.some((s) => s.track);
+          state = someTracksVisible ? 3 : 1; // Custom or Latest only
+        } else if (noPointsVisible) {
+          state = 2; // Hidden
+        } else {
+          state = 3; // Custom
+        }
+
+        el.querySelector("span:last-child").textContent = getVesselTypeLayerLabel(
+          layer,
+          state,
+        );
+      } else if (
+        settingsProvider.get().visibility.background[layer] !== undefined
+      ) {
         // Background layer toggles
-        const visibility = window.backgroundLayerStates[layer];
-        el.classList.toggle("bg-blue-100", visibility === "visible");
+        const visibility =
+          settingsProvider.get().visibility.background[layer];
+        el.classList.toggle("bg-blue-100", visibility);
       }
     });
 }

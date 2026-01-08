@@ -137,6 +137,7 @@ export class MarkerWindow {
     this.colorPicker = document.getElementById("marker-color-picker");
 
     this.userEditedCoords = false;
+    this.keyHandler = this.onKeyDown.bind(this);
 
     this.setupEventListeners();
 
@@ -144,6 +145,7 @@ export class MarkerWindow {
     eventBus.on("marker:edit", (e) => {
       this.openMarkerWindow({ index: e.detail.index });
     });
+    eventBus.on("marker:open", () => this.openMarkerWindow());
   }
 
   updateParserSuggestions(inputValue) {
@@ -159,7 +161,7 @@ export class MarkerWindow {
     });
 
     this.cancelPlaceMarkerBtn.addEventListener("click", () => {
-      this.placeMarkerWindow.classList.add("hidden");
+      this.close();
     });
 
     this.markerCoordsInput.addEventListener("input", (e) => {
@@ -211,6 +213,17 @@ export class MarkerWindow {
     });
   }
 
+  close() {
+    this.placeMarkerWindow.classList.add("hidden");
+    window.removeEventListener("keydown", this.keyHandler);
+  }
+
+  onKeyDown(e) {
+    if (e.key === "Escape") {
+      this.close();
+    }
+  }
+
   openMarkerWindow(options = {}) {
     this.placeMarkerForm.reset();
     this.parserSuggestions.parsers = [];
@@ -242,5 +255,6 @@ export class MarkerWindow {
       }
     }
     this.placeMarkerWindow.classList.remove("hidden");
+    window.addEventListener("keydown", this.keyHandler);
   }
 }
