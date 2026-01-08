@@ -38,7 +38,8 @@ defmodule CaseManager.ActorsTest do
         name: "some updated name",
         type: :frontex,
         description: "some updated description",
-        favorite: true
+        favorite: true,
+        emails: "updated@example.com"
       }
 
       assert {:ok, %Actor{} = actor} = Actors.update_actor(actor, update_attrs)
@@ -46,6 +47,7 @@ defmodule CaseManager.ActorsTest do
       assert actor.type == :frontex
       assert actor.favorite == true
       assert actor.description == "some updated description"
+      assert actor.emails == "updated@example.com"
     end
 
     test "update_actor/2 with invalid data returns error changeset" do

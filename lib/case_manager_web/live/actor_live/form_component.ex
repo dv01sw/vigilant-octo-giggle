@@ -42,6 +42,11 @@ defmodule CaseManagerWeb.ActorLive.FormComponent do
         <.input field={@form[:icao]} type="text" label="ICAO (Only for aircraft)" />
         <.input field={@form[:call_signs]} type="textarea" label="Call Sign(s) " />
         <.input
+          field={@form[:emails]}
+          type="textarea"
+          label="Emails address(es)"
+        />
+        <.input
           field={@form[:alternative_names]}
           type="textarea"
           label="Alternative Names (one per line)"

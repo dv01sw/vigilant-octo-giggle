@@ -71,6 +71,19 @@ defmodule CaseManager.Actors do
   def get_actor!(id), do: Repo.get!(Actor, id)
 
   @doc """
+  Returns a list of actors whose emails match the given email string.
+
+  ## Examples
+
+      iex> get_actors_by_email("mail@example.com")
+      [%Actor{}, ...]
+
+  """
+  def get_actors_by_email(email) do
+    Repo.all(from a in Actor, where: ilike(a.emails, ^"%#{email}%"))
+  end
+
+  @doc """
   Creates a actor.
 
   ## Examples

@@ -22,6 +22,7 @@ defmodule CaseManager.Actors.Actor do
     field :icao, :string
     field :call_signs, :string
     field :alternative_names, :string
+    field :emails, :string
 
     many_to_many :cases_where_alerted, CaseManager.Cases.Case,
       join_through: "cases_actors_alerted",
@@ -70,7 +71,8 @@ defmodule CaseManager.Actors.Actor do
       :mmsi,
       :icao,
       :call_signs,
-      :alternative_names
+      :alternative_names,
+      :emails
     ])
     |> validate_required([:name])
     |> validate_length(:mmsi, max: 16)
