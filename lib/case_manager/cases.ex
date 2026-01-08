@@ -46,6 +46,10 @@ defmodule CaseManager.Cases do
     Flop.validate_and_run(base_query, params, for: Case)
   end
 
+  def get_cases_empty_query() do
+    from c in Case, limit: 0
+  end
+
   def get_cases_list_base_query() do
     from c in Case, where: c.status != :queued, order_by: [{:desc, :occurred_at}]
   end
@@ -92,7 +96,7 @@ defmodule CaseManager.Cases do
   defp base_query(:document), do: base_query_document()
   defp base_query(:review), do: base_query_review()
 
-  defp query_for_cases_for_queue(type, year, month) do
+  def get_cases_queue_base_query(type, year, month) do
     start_date = Date.new!(year, month, 1)
     end_date = start_date |> Date.end_of_month()
 
@@ -105,12 +109,15 @@ defmodule CaseManager.Cases do
     )
   end
 
-  def list_cases_for_queue(type, year, month, params) do
-    full_query = query_for_cases_for_queue(type, year, month)
+  def get_cases_queue_query(type, year, month, params) do
+    full_query = get_cases_queue_base_query(type, year, month)
 
     params = Map.put(params, "order_by", queue_order_by())
 
-    Flop.validate_and_run(full_query, params, for: Case)
+    case Flop.validate(params) do
+      {:ok, flop} -> Flop.query(full_query, flop)
+      {:error, error} -> {:error, error}
+    end
   end
 
   @doc """
@@ -133,7 +140,7 @@ defmodule CaseManager.Cases do
     next_params =
       %{after: encoded_cursor, order_by: queue_order_by(), first: 1}
 
-    case Flop.validate_and_run(query_for_cases_for_queue(type, year, month), next_params,
+    case Flop.validate_and_run(get_cases_queue_base_query(type, year, month), next_params,
            for: Case
          ) do
       {:ok, {[next_item], _meta}} ->
