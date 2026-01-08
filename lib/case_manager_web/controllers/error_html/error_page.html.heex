@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Case Manager</title>
+    <link phx-track-static rel="stylesheet" href={~p"/assets/main.css"} />
+    <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
+    </script>
+    <script phx-track-static type="text/javascript" src={~p"/assets/js/init.js"}>
+    </script>
+
+    <link rel="icon" type="image/png" href="/favicon-48x48.png" sizes="48x48" />
+    <link rel="icon" type="image/svg" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="CaseManager" />
+    <link rel="manifest" href="/site.webmanifest" />
+  </head>
+  <body class="bg-base-100 text-base-content antialiased flex flex-col min-h-screen">
+    <header class="shadow-lg py-0.5 px-4 sm:px-6 lg:px-8 sticky top-0 bg-primary text-primary-content w-full z-10 shrink-0">
+      <div class="flex items-center justify-between py-2 text-sm gap-x-4 lg:gap-x-8">
+        <div class="flex items-center gap-4">
+          <img src={~p"/images/logo_white.png"} alt="Logo featuring an Octopus" class="h-9 w-9" />
+          <h1 class="text-base hidden lg:block font-bold mr-4 focus-visible:ring-2 whitespace-nowrap">
+            <a href="/">Civil Case Manager</a>
+          </h1>
+          <div class="font-bold text-small">
+            <a href="/cases" class="mx-2 hover:text-zinc-300">Cases</a>
+            <a href="/places" class="mx-2 hover:text-zinc-300">Places</a>
+          </div>
+        </div>
+        <ul class="relative z-10 flex items-center gap-4 px-4 sm:px-6 lg:px-8 justify-end">
+          <li>
+            <a
+              href="/users/settings"
+              class="text-[0.8125rem] leading-6 font-semibold hover:text-zinc-300"
+            >
+              Settings
+            </a>
+          </li>
+        </ul>
+      </div>
+    </header>
+    <main class="container px-4 py-2 sm:px-6 lg:px-8 grow flex items-center justify-center">
+      <section class="phx-hero text-center">
+        <p class="text-2xl font-bold mb-4">{@message}</p>
+        <a
+          href="/"
+          class="btn btn-ghost btn-xl"
+          onclick="event.preventDefault(); history.back();"
+        >
+          <.icon name="hero-arrow-left" /> Back
+        </a>
+      </section>
+    </main>
+  </body>
+</html>
