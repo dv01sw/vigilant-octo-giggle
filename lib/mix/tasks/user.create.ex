@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.User.Create do
-  @moduledoc "The user.create mix task: `mix help user.create`"
+  @moduledoc "Interactively create new users, using email, password and role"
   use Mix.Task
   use Ecto.Migration
 

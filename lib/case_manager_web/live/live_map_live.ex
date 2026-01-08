@@ -15,21 +15,21 @@ defmodule CaseManagerWeb.LiveMapLive do
       <div class="fixed top-20 left-4 z-2 flex flex-col">
         <button
           id="add-marker-btn"
-          class="btn btn-circle  btn-xl bg-lime-600 text-white text-2xl hover:bg-lime-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          class="btn btn-circle  btn-xl bg-lime-600 text-white text-2xl hover:bg-lime-500 dark:bg-lime-700 dark:hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
         >
           <span class="mdi mdi-map-marker-plus"></span>
           <span class="sr-only">Add marker</span>
         </button>
         <button
           id="playback-toggle-btn"
-          class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
         >
           <span class="mdi mdi-history"></span>
           <span class="sr-only">Toggle playback</span>
         </button>
         <button
           id="settings-btn"
-          class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           phx-click={JS.toggle(to: "#settings-window-container")}
         >
           <span class="mdi mdi-cog"></span>
@@ -97,7 +97,7 @@ defmodule CaseManagerWeb.LiveMapLive do
             <button
               id="marker-form-submit-btn"
               type="submit"
-              class="px-4 py-2 rounded bg-blue-500 text-white hover:bg-blue-600 text-sm"
+              class="px-4 py-2 rounded bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-sm"
             >
               Place Marker
             </button>
@@ -105,13 +105,13 @@ defmodule CaseManagerWeb.LiveMapLive do
         </form>
       </div>
 
-      <div class="fixed bottom-4 left-4 bg-white p-2 rounded-lg shadow-md flex flex-col space-y-1 dark:text-black">
+      <div class="fixed bottom-4 left-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md z-10 flex flex-col gap-1">
         <button
           id="toggle-aircraft"
           phx-hook="LayerToggle"
           phx-click="toggle-layer"
           phx-value-layer="aircraft"
-          class="btn flex items-center w-full justify-start! bg-blue-100 hover:bg-gray-100 px-3"
+          class="btn w-full justify-start bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
         >
           <span class="mdi-airplane"></span>
           <span>Aircrafts: Shown</span>
@@ -121,20 +121,20 @@ defmodule CaseManagerWeb.LiveMapLive do
           phx-hook="LayerToggle"
           phx-click="toggle-layer"
           phx-value-layer="ship"
-          class="btn flex items-center w-full justify-start! bg-blue-100 hover:bg-gray-100 px-3"
+          class="btn w-full justify-start bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
         >
           <span class="mdi-ship-wheel"></span>
           <span>Ships: Shown</span>
         </button>
       </div>
 
-      <div class="fixed bottom-4 right-4 flex flex-col shadow-md items-end bg-white p-2 rounded-lg dark:text-black">
-        <div id="base-layers-menu" class="hidden space-y-1 mb-1">
+      <div class="fixed bottom-4 right-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md flex flex-col gap-1 z-10">
+        <div id="base-layers-menu" class="hidden flex flex-col gap-1 mb-1">
           <button
             id="toggle-oil-gas"
             phx-hook="LayerToggle"
             phx-value-layer="oilAndGasPlatforms"
-            class="btn flex items-center w-full justify-start! bg-blue-100 hover:bg-gray-100 px-3"
+            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-tower-fire"></span>
             <span>Oil & Gas Platforms</span>
@@ -143,7 +143,7 @@ defmodule CaseManagerWeb.LiveMapLive do
             id="toggle-sar-military"
             phx-hook="LayerToggle"
             phx-value-layer="sarAndMilitary"
-            class="btn flex items-center w-full justify-start! bg-blue-100 hover:bg-gray-100 px-3"
+            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-alert"></span>
             <span>SAR & Military Areas</span>
@@ -152,7 +152,7 @@ defmodule CaseManagerWeb.LiveMapLive do
             id="toggle-waters"
             phx-hook="LayerToggle"
             phx-value-layer="territorialWaters"
-            class="btn flex items-center w-full justify-start! bg-blue-100 hover:bg-gray-100 px-3"
+            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-waves"></span>
             <span>Territorial Waters</span>
@@ -161,7 +161,7 @@ defmodule CaseManagerWeb.LiveMapLive do
             id="toggle-hard-limits"
             phx-hook="LayerToggle"
             phx-value-layer="hardLimits"
-            class="btn flex items-center w-full justify-start! hover:bg-gray-100 px-3"
+            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-cancel"></span>
             <span>Hard Limits</span>
@@ -170,44 +170,44 @@ defmodule CaseManagerWeb.LiveMapLive do
             id="toggle-grid"
             phx-hook="LayerToggle"
             phx-value-layer="grid"
-            class="btn flex items-center w-full justify-start! hover:bg-gray-100 px-3"
+            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-grid"></span>
             <span>Green Grid</span>
           </button>
         </div>
-        <div id="import-export-menu" class="hidden  w-full space-y-1 mb-1">
+        <div id="import-export-menu" class="hidden flex flex-col gap-1 mb-1">
           <button
             id="import-btn"
-            class="btn flex items-center w-full justify-start! bg-blue-100 hover:bg-gray-100 px-3"
+            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-file-import"></span>
             <span>Import Markers</span>
           </button>
           <button
             id="import-fpl-btn"
-            class="btn flex items-center w-full justify-start! bg-blue-100 hover:bg-gray-100 px-3"
+            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-file-import"></span>
             <span>Import FPL</span>
           </button>
           <button
             id="export-btn"
-            class="btn flex items-center w-full justify-start! bg-blue-100 hover:bg-gray-100 px-3"
+            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-file-export"></span>
             <span>Export Markers</span>
           </button>
           <button
             id="remove-all-markers-btn"
-            class="btn flex items-center w-full justify-start! text-red-700 hover:bg-red-100 px-3"
+            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi mdi-delete-sweep"></span>
             <span>Remove all markers</span>
           </button>
           <button
             id="clear-fpl-btn"
-            class="hidden btn flex items-center w-full justify-start! text-red-700 hover:bg-red-100 px-3"
+            class="hidden btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi mdi-delete"></span>
             <span>Clear FPL</span>
@@ -215,14 +215,14 @@ defmodule CaseManagerWeb.LiveMapLive do
         </div>
         <button
           id="import-export-btn"
-          class="btn flex items-center w-full justify-start! mb-1 bg-blue-100 hover:bg-gray-100 px-3"
+          class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
         >
           <span class="mdi-swap-vertical"></span>
           <span>Import/Export</span>
         </button>
         <button
           id="base-layers-btn"
-          class="btn flex items-center w-full justify-start! bg-blue-100 hover:bg-gray-100 px-3"
+          class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
         >
           <span class="mdi-layers"></span>
           <span>Base Layers</span>

@@ -42,9 +42,15 @@ defmodule CaseManager.MixProject do
 
   defp docs do
     [
-      main: "readme",
+      main: "overview",
       logo: "priv/static/images/logo.png",
-      extras: ["README.md", "DEVELOPING.md", "guides/REST_API.md", "guides/LIVEMAP.md"]
+      extras: [
+        "README.md",
+        "DEVELOPING.md",
+        "guides/OVERVIEW.md",
+        "guides/LIVEMAP.md",
+        "guides/REST_API.md"
+      ]
     ]
   end
 
