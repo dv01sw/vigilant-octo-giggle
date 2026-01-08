@@ -94,9 +94,9 @@ defmodule CaseManagerWeb.LiveMapLive do
           phx-hook="LayerToggle"
           phx-click="toggle-layer"
           phx-value-layer="aircraft"
-          class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+          class="btn flex items-center w-full justify-start bg-blue-100 hover:bg-gray-100 px-3"
         >
-          <span class="mr-2 w-4 h-4 mdi-airplane"></span>
+          <span class="mdi-airplane"></span>
           <span>Aircrafts: Shown</span>
         </button>
         <button
@@ -104,9 +104,9 @@ defmodule CaseManagerWeb.LiveMapLive do
           phx-hook="LayerToggle"
           phx-click="toggle-layer"
           phx-value-layer="ship"
-          class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+          class="btn flex items-center w-full justify-start bg-blue-100 hover:bg-gray-100 px-3"
         >
-          <span class="mr-2 w-4 h-4 mdi-ship-wheel"></span>
+          <span class="mdi-ship-wheel"></span>
           <span>Ships: Shown</span>
         </button>
       </div>
@@ -117,97 +117,97 @@ defmodule CaseManagerWeb.LiveMapLive do
             id="toggle-oil-gas"
             phx-hook="LayerToggle"
             phx-value-layer="oilAndGasPlatforms"
-            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+            class="btn flex items-center w-full justify-start bg-blue-100 hover:bg-gray-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi-tower-fire"></span>
+            <span class="mdi-tower-fire"></span>
             <span>Oil & Gas Platforms</span>
           </button>
           <button
             id="toggle-sar-military"
             phx-hook="LayerToggle"
             phx-value-layer="sarAndMilitary"
-            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+            class="btn flex items-center w-full justify-start bg-blue-100 hover:bg-gray-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi-alert"></span>
+            <span class="mdi-alert"></span>
             <span>SAR & Military Areas</span>
           </button>
           <button
             id="toggle-waters"
             phx-hook="LayerToggle"
             phx-value-layer="territorialWaters"
-            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+            class="btn flex items-center w-full justify-start bg-blue-100 hover:bg-gray-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi-waves"></span>
+            <span class="mdi-waves"></span>
             <span>Territorial Waters</span>
           </button>
           <button
             id="toggle-hard-limits"
             phx-hook="LayerToggle"
             phx-value-layer="hardLimits"
-            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100"
+            class="btn flex items-center w-full justify-start hover:bg-gray-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi-cancel"></span>
+            <span class="mdi-cancel"></span>
             <span>Hard Limits</span>
           </button>
           <button
             id="toggle-grid"
             phx-hook="LayerToggle"
             phx-value-layer="grid"
-            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100"
+            class="btn flex items-center w-full justify-start hover:bg-gray-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi-grid"></span>
+            <span class="mdi-grid"></span>
             <span>Green Grid</span>
           </button>
         </div>
         <div id="import-export-menu" class="hidden  w-full space-y-1 mb-1">
           <button
             id="import-btn"
-            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+            class="btn flex items-center w-full justify-start bg-blue-100 hover:bg-gray-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi-file-import"></span>
+            <span class="mdi-file-import"></span>
             <span>Import Markers</span>
           </button>
           <button
             id="import-fpl-btn"
-            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+            class="btn flex items-center w-full justify-start bg-blue-100 hover:bg-gray-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi-file-import"></span>
+            <span class="mdi-file-import"></span>
             <span>Import FPL</span>
           </button>
           <button
             id="export-btn"
-            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded hover:bg-gray-100 bg-blue-100"
+            class="btn flex items-center w-full justify-start bg-blue-100 hover:bg-gray-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi-file-export"></span>
+            <span class="mdi-file-export"></span>
             <span>Export Markers</span>
           </button>
           <button
             id="remove-all-markers-btn"
-            class="flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded text-red-700 hover:bg-red-100"
+            class="btn flex items-center w-full justify-start text-red-700 hover:bg-red-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi mdi-delete-sweep"></span>
+            <span class="mdi mdi-delete-sweep"></span>
             <span>Remove all markers</span>
           </button>
           <button
             id="clear-fpl-btn"
-            class="hidden flex items-center w-full px-3 py-1.5 text-sm font-medium text-left rounded text-red-700 hover:bg-red-100"
+            class="hidden btn flex items-center w-full justify-start text-red-700 hover:bg-red-100 px-3"
           >
-            <span class="mr-2 w-4 h-4 mdi mdi-delete"></span>
+            <span class="mdi mdi-delete"></span>
             <span>Clear FPL</span>
           </button>
         </div>
         <button
           id="import-export-btn"
-          class="flex items-center w-full px-3 block py-1.5 mb-1 text-sm font-medium rounded hover:bg-gray-100 bg-blue-100"
+          class="btn flex items-center w-full justify-start mb-1 bg-blue-100 hover:bg-gray-100 px-3"
         >
-          <span class="mr-2 w-4 h-4 mdi-swap-vertical"></span>
+          <span class="mdi-swap-vertical"></span>
           <span>Import/Export</span>
         </button>
         <button
           id="base-layers-btn"
-          class="flex items-center w-full px-3 block py-1.5 text-sm font-medium rounded hover:bg-gray-100 bg-blue-100"
+          class="btn flex items-center w-full justify-start bg-blue-100 hover:bg-gray-100 px-3"
         >
-          <span class="mr-2 w-4 h-4 mdi-layers"></span>
+          <span class="mdi-layers"></span>
           <span>Base Layers</span>
         </button>
       </div>
