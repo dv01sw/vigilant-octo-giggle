@@ -18,7 +18,7 @@ defmodule CaseManagerWeb.CaseLive.Edit do
       CaseManager.Cases.subscribe()
     end
 
-    {:ok, socket, layout: {CaseManagerWeb.Layouts, :column}}
+    {:ok, socket}
   end
 
   @impl true

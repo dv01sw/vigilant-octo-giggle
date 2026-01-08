@@ -19,7 +19,7 @@ defmodule CaseManagerWeb.CaseLive.Show do
       CaseManager.Cases.subscribe()
     end
 
-    {:ok, socket, layout: {CaseManagerWeb.Layouts, :column}}
+    {:ok, socket}
   end
 
   @impl true
