@@ -1,4 +1,5 @@
 defmodule CaseManager.Auth.Permissions do
+  @moduledoc false
   use Permit.Ecto.Permissions, actions_module: CaseManager.Auth.Actions
 
   # defp cutoff_time() do

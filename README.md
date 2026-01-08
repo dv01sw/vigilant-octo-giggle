@@ -9,7 +9,8 @@
 - **Event Automation**: Configurable worker services (e.g., IMAP, Slack, Live Positions) that automatically ingest information and match it to relevant cases, to reduce workload when documenting.
 - **Real-time Collaboration**: Changes done by any user are pushed immidiately to all other connected clients.
 
-<img src="screenshots/Map.png" width="48%" /> <img src="screenshots/Form.png" width="48%" />
+<img src="screenshots/Map.png" width="48%" /> 
+<img src="screenshots/Form.png" width="48%" />
 
 ## Requirements
 

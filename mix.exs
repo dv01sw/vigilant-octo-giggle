@@ -6,6 +6,10 @@ defmodule CaseManager.MixProject do
       app: :case_manager,
       version: "2.3.0",
       elixir: "~> 1.15",
+      name: "CaseManager",
+      source_url: "https://gitlab.com/civilcasemanager/civilcasemanager",
+      homepage_url: "https://gitlab.com/civilcasemanager/civilcasemanager",
+      docs: &docs/0,
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
@@ -33,6 +37,14 @@ defmodule CaseManager.MixProject do
         summary: [threshold: 60]
       ],
       dialyzer: [plt_add_apps: [:mix]]
+    ]
+  end
+
+  defp docs do
+    [
+      main: "readme",
+      logo: "priv/static/images/logo.png",
+      extras: ["README.md", "DEVELOPING.md", "guides/REST_API.md", "guides/LIVEMAP.md"]
     ]
   end
 
@@ -112,7 +124,7 @@ defmodule CaseManager.MixProject do
       {:permit, "~> 0.3.0"},
       {:permit_ecto, "~> 0.2.4"},
       {:permit_phoenix, "~> 0.3.1"},
-      {:igniter, "~> 0.6", only: [:dev, :test]}
+      {:ex_doc, "~> 0.39.3", only: :dev, runtime: false, warn_if_outdated: true}
     ]
   end
 
@@ -143,7 +155,12 @@ defmodule CaseManager.MixProject do
         "phx.copy default",
         "phx.digest"
       ],
-      precommit: ["compile --warning-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: ["compile --warning-as-errors", "deps.unlock --unused", "format", "test"],
+      docs: ["docs", &copy_images/1]
     ]
+  end
+
+  defp copy_images(_) do
+    File.cp_r("screenshots", "doc/screenshots")
   end
 end
