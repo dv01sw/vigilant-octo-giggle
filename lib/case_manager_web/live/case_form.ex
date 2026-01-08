@@ -630,7 +630,7 @@ defmodule CaseManagerWeb.CaseForm do
         {:noreply,
          socket
          |> put_flash(:info, "Case updated successfully")
-         |> push_navigate(to: socket.assigns.patch)}
+         |> push_navigate(to: Map.get(socket.assigns, :patch, ~p"/cases"))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         Logger.error("Error updating case: #{inspect(changeset.errors)}", context: changeset)
@@ -649,7 +649,7 @@ defmodule CaseManagerWeb.CaseForm do
         {:noreply,
          socket
          |> put_flash(:info, "Case created successfully")
-         |> push_patch(to: socket.assigns.patch)}
+         |> push_navigate(to: Map.get(socket.assigns, :patch, ~p"/cases/#{case}"))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign_form(socket, changeset)}

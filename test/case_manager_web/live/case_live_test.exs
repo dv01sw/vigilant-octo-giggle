@@ -5,6 +5,7 @@ defmodule CaseManagerWeb.CaseLiveTest do
   import Phoenix.LiveViewTest
   import CaseManager.CasesFixtures
   import CaseManagerWeb.LoginUtils
+  alias CaseManager.Cases
 
   @create_attrs %{
     name: "AP9001-2022",
@@ -131,13 +132,12 @@ defmodule CaseManagerWeb.CaseLiveTest do
              |> form("#case-form", case: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
 
-      assert index_live
-             |> form("#case-form", case: @create_attrs)
-             |> render_submit()
+      assert {:ok, _show_live, html} =
+               index_live
+               |> form("#case-form", case: @create_attrs)
+               |> render_submit()
+               |> follow_redirect(conn)
 
-      assert_patch(index_live, ~p"/cases")
-
-      html = render(index_live)
       assert html =~ "Case created successfully"
       assert html =~ "some notes"
     end
@@ -321,6 +321,38 @@ defmodule CaseManagerWeb.CaseLiveTest do
 
       assert html =~ "Case updated successfully"
       assert html =~ "some updated notes"
+    end
+
+    test "imported-from is set but never overwritten", %{conn: conn} do
+      {:ok, index_live, _html} = live(conn, ~p"/cases/new")
+
+      assert {:ok, _show_live, html} =
+               index_live
+               |> form("#case-form", case: @create_attrs)
+               |> render_submit()
+               |> follow_redirect(conn)
+
+      assert html =~ "Case created successfully"
+      assert html =~ "cm-form"
+
+      {:ok, manual_case} =
+        CaseManager.Cases.create_case(
+          Map.merge(@create_attrs, %{
+            name: "DC9999-2020",
+            imported_from: "manual_import"
+          })
+        )
+
+      {:ok, edit_live, _html} = live(conn, ~p"/cases/#{manual_case}/show/edit")
+
+      assert {:ok, _show_live, html} =
+               edit_live
+               |> form("#case-form", case: %{notes: "Updated notes"})
+               |> render_submit()
+               |> follow_redirect(conn, ~p"/cases/#{manual_case}")
+
+      assert html =~ "Case updated successfully"
+      assert Cases.get_case!(manual_case.id).imported_from == "manual_import"
     end
 
     test "refreshes edit form after external update", %{conn: conn, caseStruct: case} do

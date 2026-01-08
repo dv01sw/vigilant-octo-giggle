@@ -184,9 +184,13 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
 
       attrs = %{name: "DC0011-2023", occurred_at: ~U[2023-01-01 10:00:00Z]}
 
-      view
-      |> form("#case-form", case: attrs)
-      |> render_submit() =~ "Case created successfully"
+      assert {:ok, _view, html} =
+               view
+               |> form("#case-form", case: attrs)
+               |> render_submit()
+               |> follow_redirect(conn)
+
+      assert html =~ "Case created successfully"
 
       case = Cases.get_cases_by_name(attrs.name) |> Cases.preload_assoc() |> hd()
       assert length(case.actors_other) == 1

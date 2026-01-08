@@ -45,11 +45,13 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
         occurred_at: ~U[2023-01-01 10:00:00Z]
       }
 
-      assert view
-             |> form("#case-form", case: attrs)
-             |> render_submit() =~ "Case created successfully"
+      assert {:ok, _view, html} =
+               view
+               |> form("#case-form", case: attrs)
+               |> render_submit()
+               |> follow_redirect(conn)
 
-      assert_patch(view, ~p"/cases")
+      assert html =~ "Case created successfully"
 
       assert length(Cases.get_cases_by_name(attrs.name)) == 1
     end
@@ -325,9 +327,13 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
         occurred_at: ~U[2023-01-01 10:00:00Z]
       }
 
-      assert view
-             |> form("#case-form", case: attrs)
-             |> render_submit() =~ "Case created successfully"
+      assert {:ok, _view, html} =
+               view
+               |> form("#case-form", case: attrs)
+               |> render_submit()
+               |> follow_redirect(conn)
+
+      assert html =~ "Case created successfully"
 
       # Verify the tag was saved to the database
       case = Cases.get_cases_by_name(attrs.name) |> hd() |> Cases.preload_assoc()
