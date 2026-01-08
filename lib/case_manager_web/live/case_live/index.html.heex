@@ -1,102 +1,109 @@
-<.header class="flex-wrap" action_class="!flex-initial flex-wrap">
-  All Cases
-  <:actions>
-    <div class="w-full flex flex-row justify-between gap-y-2">
-      <.link :if={can(@current_user) |> create?(Case)} patch={~p"/cases/new"}>
-        <.button>Open New Case</.button>
-      </.link>
-    </div>
-  </:actions>
-</.header>
-<%= if assigns[:meta] do %>
-  <.filter_form
-    fields={[
-      name: [
-        label: "Identifier",
-        op: :ilike_and,
-        type: "text",
-        rest: [
-          placeholder: gettext("Identifier")
-        ]
-      ],
-      status: [
-        label: "Status",
-        type: "select",
-        prompt: "All",
-        options: Cases.get_assignable_case_statuses()
-      ],
-      occurred_at: [
-        label: "Occurred After",
-        type: "date",
-        op: :>=,
-        allow_nil: true,
-        rest: [
-          placeholder: "YYYY-MM-DD"
-        ]
-      ],
-      occurred_at: [
-        label: "Occurred Before",
-        type: "date",
-        op: :<=,
-        allow_nil: true,
-        rest: [
-          placeholder: "YYYY-MM-DD"
-        ]
-      ],
-      outcome: [
-        label: "Outcome",
-        type: "select",
-        prompt: "All",
-        options: Ecto.Enum.values(CaseManager.Cases.Case, :outcome)
-      ],
-      actors_involved_generated: [
-        label: "Actors Involved",
-        op: :ilike_and,
-        type: "text",
-        rest: [
-          placeholder: gettext("Actors Involved")
-        ]
-      ]
-    ]}
-    meta={@meta}
-    id="user-filter-form"
-    class="w-full mb-10"
-  />
-  <h2 class="text-xl font-semibold leading-8 text-zinc-800 dark:text-zinc-200 mb-8">
-    Listing {@meta.total_count} Cases
-  </h2>
-<% end %>
-
-<div phx-hook="ParentMount" id="cases" class="grid gap-4" phx-update="stream">
-  <%= for {id, group} <- @streams.cases do %>
-    <div id={id} class="col-span-full">
-      <h2 class="text-lg font-semibold mb-2">{key_to_string(group.id)}</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
-        <%= for case <- group.case_list do %>
-          <.live_component
-            module={CaseManagerWeb.Components.CaseCardComponent}
-            id={"cases-#{escape_id(case.id)}"}
-            case={case}
-            current_user={@current_user}
-          />
-        <% end %>
+<Layouts.app flash={@flash}>
+  <.header class="flex-wrap" action_class="!flex-initial flex-wrap">
+    All Cases
+    <:actions>
+      <div class="w-full flex flex-row justify-between gap-y-2">
+        <.link :if={can(@current_user) |> create?(Case)} patch={~p"/cases/new"}>
+          <.button>Open New Case</.button>
+        </.link>
       </div>
-    </div>
+    </:actions>
+  </.header>
+  <%= if assigns[:meta] do %>
+    <.filter_form
+      fields={[
+        name: [
+          label: "Identifier",
+          op: :ilike_and,
+          type: "text",
+          rest: [
+            placeholder: gettext("Identifier")
+          ]
+        ],
+        status: [
+          label: "Status",
+          type: "select",
+          prompt: "All",
+          options: Cases.get_assignable_case_statuses()
+        ],
+        occurred_at: [
+          label: "Occurred After",
+          type: "date",
+          op: :>=,
+          allow_nil: true,
+          rest: [
+            placeholder: "YYYY-MM-DD"
+          ]
+        ],
+        occurred_at: [
+          label: "Occurred Before",
+          type: "date",
+          op: :<=,
+          allow_nil: true,
+          rest: [
+            placeholder: "YYYY-MM-DD"
+          ]
+        ],
+        outcome: [
+          label: "Outcome",
+          type: "select",
+          prompt: "All",
+          options: Ecto.Enum.values(CaseManager.Cases.Case, :outcome)
+        ],
+        actors_involved_generated: [
+          label: "Actors Involved",
+          op: :ilike_and,
+          type: "text",
+          rest: [
+            placeholder: gettext("Actors Involved")
+          ]
+        ]
+      ]}
+      meta={@meta}
+      id="user-filter-form"
+      class="w-full mb-10"
+    />
+    <h2 class="text-xl font-semibold leading-8 text-zinc-800 dark:text-zinc-200 mb-8">
+      Listing {@meta.total_count} Cases
+    </h2>
   <% end %>
-</div>
 
-<.pagination :if={@live_action in [:index]} meta={@meta} path={~p"/cases"} />
+  <div phx-hook="ParentMount" id="cases" class="grid gap-4" phx-update="stream">
+    <%= for {id, group} <- @streams.cases do %>
+      <div id={id} class="col-span-full">
+        <h2 class="text-lg font-semibold mb-2">{key_to_string(group.id)}</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
+          <%= for case <- group.case_list do %>
+            <.live_component
+              module={CaseManagerWeb.Components.CaseCardComponent}
+              id={"cases-#{escape_id(case.id)}"}
+              case={case}
+              current_user={@current_user}
+            />
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
 
-<.modal :if={@live_action in [:new, :edit]} id="case-modal" show on_cancel={JS.patch(~p"/cases")}>
-  <.live_component
-    module={CaseManagerWeb.CaseForm}
-    id={@case.id || :new}
-    title={@page_title}
-    action={@live_action}
-    case={@case}
-    current_user={@current_user}
-    patch={~p"/cases"}
-    validate_now={false}
-    flash_copy={@flash}
-  />
-</.modal>
+  <.pagination :if={@live_action in [:index]} meta={@meta} path={~p"/cases"} />
+
+  <.modal
+    :if={@live_action in [:new, :edit]}
+    id="case-modal"
+    show
+    on_cancel={JS.patch(~p"/cases")}
+  >
+    <.live_component
+      module={CaseManagerWeb.CaseForm}
+      id={@case.id || :new}
+      title={@page_title}
+      action={@live_action}
+      case={@case}
+      current_user={@current_user}
+      patch={~p"/cases"}
+      validate_now={false}
+      flash_copy={@flash}
+    />
+  </.modal>
+</Layouts.app>

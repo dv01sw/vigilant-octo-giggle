@@ -1,54 +1,56 @@
-<.header>
-  Listing Passengers
-  <:actions>
-    <.link :if={can(@current_user) |> create?(Passenger)} patch={~p"/passengers/new"}>
-      <.button>New Passenger</.button>
-    </.link>
-  </:actions>
-</.header>
+<Layouts.app flash={@flash}>
+  <.header>
+    Listing Passengers
+    <:actions>
+      <.link :if={can(@current_user) |> create?(Passenger)} patch={~p"/passengers/new"}>
+        <.button>New Passenger</.button>
+      </.link>
+    </:actions>
+  </.header>
 
-<.table
-  id="passengers"
-  rows={@streams.passengers}
-  row_click={fn {_id, passenger} -> JS.navigate(~p"/passengers/#{passenger}") end}
->
-  <:col :let={{_id, passenger}} label="Name">{passenger.name}</:col>
-  <:col :let={{_id, passenger}} label="Description">{passenger.description}</:col>
-  <:action :let={{_id, passenger}}>
-    <div class="sr-only">
-      <.link navigate={~p"/passengers/#{passenger}"}>Show</.link>
-    </div>
-    <.link
-      :if={can(@current_user) |> update?(Passenger)}
-      patch={~p"/passengers/#{passenger}/edit"}
-    >
-      Edit
-    </.link>
-  </:action>
-  <:action :let={{id, passenger}}>
-    <.link
-      :if={can(@current_user) |> delete?(Passenger)}
-      phx-click={JS.push("delete", value: %{id: passenger.id}) |> hide("##{id}")}
-      data-confirm="Are you sure?"
-    >
-      Delete
-    </.link>
-  </:action>
-</.table>
+  <.table
+    id="passengers"
+    rows={@streams.passengers}
+    row_click={fn {_id, passenger} -> JS.navigate(~p"/passengers/#{passenger}") end}
+  >
+    <:col :let={{_id, passenger}} label="Name">{passenger.name}</:col>
+    <:col :let={{_id, passenger}} label="Description">{passenger.description}</:col>
+    <:action :let={{_id, passenger}}>
+      <div class="sr-only">
+        <.link navigate={~p"/passengers/#{passenger}"}>Show</.link>
+      </div>
+      <.link
+        :if={can(@current_user) |> update?(Passenger)}
+        patch={~p"/passengers/#{passenger}/edit"}
+      >
+        Edit
+      </.link>
+    </:action>
+    <:action :let={{id, passenger}}>
+      <.link
+        :if={can(@current_user) |> delete?(Passenger)}
+        phx-click={JS.push("delete", value: %{id: passenger.id}) |> hide("##{id}")}
+        data-confirm="Are you sure?"
+      >
+        Delete
+      </.link>
+    </:action>
+  </.table>
 
-<.modal
-  :if={@live_action in [:new, :edit]}
-  id="passenger-modal"
-  show
-  on_cancel={JS.patch(~p"/passengers")}
->
-  <.live_component
-    module={CaseManagerWeb.PassengerLive.FormComponent}
-    id={@passenger.id || :new}
-    title={@page_title}
-    action={@live_action}
-    passenger={@passenger}
-    current_user={@current_user}
-    patch={~p"/passengers"}
-  />
-</.modal>
+  <.modal
+    :if={@live_action in [:new, :edit]}
+    id="passenger-modal"
+    show
+    on_cancel={JS.patch(~p"/passengers")}
+  >
+    <.live_component
+      module={CaseManagerWeb.PassengerLive.FormComponent}
+      id={@passenger.id || :new}
+      title={@page_title}
+      action={@live_action}
+      passenger={@passenger}
+      current_user={@current_user}
+      patch={~p"/passengers"}
+    />
+  </.modal>
+</Layouts.app>

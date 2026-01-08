@@ -1,44 +1,46 @@
-<.header>
-  Listing Tags
-  <:actions>
-    <.link patch={~p"/tags/new"}>
-      <.button>New Tag</.button>
-    </.link>
-  </:actions>
-</.header>
+<Layouts.app flash={@flash}>
+  <.header>
+    Listing Tags
+    <:actions>
+      <.link patch={~p"/tags/new"}>
+        <.button>New Tag</.button>
+      </.link>
+    </:actions>
+  </.header>
 
-<.table
-  id="tags"
-  rows={@streams.tags}
-  row_click={fn {_id, tag} -> JS.navigate(~p"/tags/#{tag}") end}
->
-  <:col :let={{_id, tag}} label="Name">{tag.name}</:col>
-  <:col :let={{_id, tag}} label="Comment">{tag.comment}</:col>
-  <:col :let={{_id, tag}} label="Color">{tag.color}</:col>
-  <:action :let={{_id, tag}}>
-    <div class="sr-only">
-      <.link navigate={~p"/tags/#{tag}"}>Show</.link>
-    </div>
-    <.link :if={can(@current_user) |> update?(Tag)} patch={~p"/tags/#{tag}/edit"}>Edit</.link>
-  </:action>
-  <:action :let={{id, tag}}>
-    <.link
-      :if={can(@current_user) |> delete?(Tag)}
-      phx-click={JS.push("delete", value: %{id: tag.id}) |> hide("##{id}")}
-      data-confirm="Are you sure?"
-    >
-      Delete
-    </.link>
-  </:action>
-</.table>
+  <.table
+    id="tags"
+    rows={@streams.tags}
+    row_click={fn {_id, tag} -> JS.navigate(~p"/tags/#{tag}") end}
+  >
+    <:col :let={{_id, tag}} label="Name">{tag.name}</:col>
+    <:col :let={{_id, tag}} label="Comment">{tag.comment}</:col>
+    <:col :let={{_id, tag}} label="Color">{tag.color}</:col>
+    <:action :let={{_id, tag}}>
+      <div class="sr-only">
+        <.link navigate={~p"/tags/#{tag}"}>Show</.link>
+      </div>
+      <.link :if={can(@current_user) |> update?(Tag)} patch={~p"/tags/#{tag}/edit"}>Edit</.link>
+    </:action>
+    <:action :let={{id, tag}}>
+      <.link
+        :if={can(@current_user) |> delete?(Tag)}
+        phx-click={JS.push("delete", value: %{id: tag.id}) |> hide("##{id}")}
+        data-confirm="Are you sure?"
+      >
+        Delete
+      </.link>
+    </:action>
+  </.table>
 
-<.modal :if={@live_action in [:new, :edit]} id="tag-modal" show on_cancel={JS.patch(~p"/tags")}>
-  <.live_component
-    module={CaseManagerWeb.TagLive.FormComponent}
-    id={@tag.id || :new}
-    title={@page_title}
-    action={@live_action}
-    tag={@tag}
-    patch={~p"/tags"}
-  />
-</.modal>
+  <.modal :if={@live_action in [:new, :edit]} id="tag-modal" show on_cancel={JS.patch(~p"/tags")}>
+    <.live_component
+      module={CaseManagerWeb.TagLive.FormComponent}
+      id={@tag.id || :new}
+      title={@page_title}
+      action={@live_action}
+      tag={@tag}
+      patch={~p"/tags"}
+    />
+  </.modal>
+</Layouts.app>

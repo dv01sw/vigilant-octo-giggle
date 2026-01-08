@@ -1,45 +1,47 @@
-<.header>
-  Position {@position.id}
-  <:subtitle>This is a position record from your database.</:subtitle>
-  <:actions>
-    <.link
-      :if={can(@current_user) |> update?(@position)}
-      patch={~p"/positions/#{@position}/show/edit"}
-      phx-click={JS.push_focus()}
-    >
-      <.button>Edit position</.button>
-    </.link>
-  </:actions>
-</.header>
+<Layouts.app flash={@flash}>
+  <.header>
+    Position {@position.id}
+    <:subtitle>This is a position record from your database.</:subtitle>
+    <:actions>
+      <.link
+        :if={can(@current_user) |> update?(@position)}
+        patch={~p"/positions/#{@position}/show/edit"}
+        phx-click={JS.push_focus()}
+      >
+        <.button>Edit position</.button>
+      </.link>
+    </:actions>
+  </.header>
 
-<.list>
-  <:item title="Internal ID">{@position.id}</:item>
-  <:item title="Altitude">{@position.altitude}</:item>
-  <:item title="Course">{@position.course}</:item>
-  <:item title="Heading">{@position.heading}</:item>
-  <:item title="Lat">{@position.pos_geo.coordinates |> elem(1)}</:item>
-  <:item title="Lon">{@position.pos_geo.coordinates |> elem(0)}</:item>
-  <:item title="Source">{@position.source}</:item>
-  <:item title="Speed">{@position.speed}</:item>
-  <:item title="Timestamp">{@position.timestamp}</:item>
-  <:item title="Imported from">{@position.imported_from}</:item>
-</.list>
+  <.list>
+    <:item title="Internal ID">{@position.id}</:item>
+    <:item title="Altitude">{@position.altitude}</:item>
+    <:item title="Course">{@position.course}</:item>
+    <:item title="Heading">{@position.heading}</:item>
+    <:item title="Lat">{@position.pos_geo.coordinates |> elem(1)}</:item>
+    <:item title="Lon">{@position.pos_geo.coordinates |> elem(0)}</:item>
+    <:item title="Source">{@position.source}</:item>
+    <:item title="Speed">{@position.speed}</:item>
+    <:item title="Timestamp">{@position.timestamp}</:item>
+    <:item title="Imported from">{@position.imported_from}</:item>
+  </.list>
 
-<.back navigate={~p"/positions"}>Back to positions</.back>
+  <.back navigate={~p"/positions"}>Back to positions</.back>
 
-<.modal
-  :if={@live_action == :edit}
-  id="position-modal"
-  show
-  on_cancel={JS.patch(~p"/positions/#{@position}")}
->
-  <.live_component
-    module={CaseManagerWeb.PositionLive.FormComponent}
-    id={@position.id}
-    title={@page_title}
-    action={@live_action}
-    position={@position}
-    current_user={@current_user}
-    patch={~p"/positions/#{@position}"}
-  />
-</.modal>
+  <.modal
+    :if={@live_action == :edit}
+    id="position-modal"
+    show
+    on_cancel={JS.patch(~p"/positions/#{@position}")}
+  >
+    <.live_component
+      module={CaseManagerWeb.PositionLive.FormComponent}
+      id={@position.id}
+      title={@page_title}
+      action={@live_action}
+      position={@position}
+      current_user={@current_user}
+      patch={~p"/positions/#{@position}"}
+    />
+  </.modal>
+</Layouts.app>

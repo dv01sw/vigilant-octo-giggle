@@ -1,52 +1,54 @@
-<.header class=" flex-wrap mb-4" action_class="!flex-initial flex-wrap">
-  Open Cases
-  <:actions>
-    <div class="w-full flex flex-row justify-between gap-y-2 items-center">
-      <.link :if={@current_user.role != :readonly} patch={~p"/dashboard/new"}>
-        <.button>Open New Case</.button>
-      </.link>
-    </div>
-  </:actions>
-</.header>
+<Layouts.app flash={@flash}>
+  <.header class=" flex-wrap mb-4" action_class="!flex-initial flex-wrap">
+    Open Cases
+    <:actions>
+      <div class="w-full flex flex-row justify-between gap-y-2 items-center">
+        <.link :if={@current_user.role != :readonly} patch={~p"/dashboard/new"}>
+          <.button>Open New Case</.button>
+        </.link>
+      </div>
+    </:actions>
+  </.header>
 
-<%= if assigns[:meta] do %>
-  <h2 class="text-xl font-semibold leading-8 text-zinc-800 dark:text-zinc-200 mb-8">
-    Listing {@meta.total_count} Cases
-  </h2>
-<% end %>
-
-<div
-  id="cases"
-  class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4"
-  phx-update="stream"
->
-  <%= for {dom_id, case} <- @streams.cases do %>
-    <.live_component
-      module={CaseManagerWeb.Components.CaseCardComponent}
-      id={dom_id}
-      case={case}
-      current_user={@current_user}
-      size={:large}
-      patch_prefix={~p"/dashboard"}
-    />
+  <%= if assigns[:meta] do %>
+    <h2 class="text-xl font-semibold leading-8 text-zinc-800 dark:text-zinc-200 mb-8">
+      Listing {@meta.total_count} Cases
+    </h2>
   <% end %>
-</div>
 
-<.modal
-  :if={@live_action in [:new, :edit]}
-  id="case-modal"
-  show
-  on_cancel={JS.patch(~p"/dashboard")}
->
-  <.live_component
-    module={CaseManagerWeb.CaseForm}
-    id={@case.id || :new}
-    title={@page_title}
-    action={@live_action}
-    case={@case}
-    current_user={@current_user}
-    patch={~p"/dashboard"}
-    validate_now={false}
-    flash_copy={@flash}
-  />
-</.modal>
+  <div
+    id="cases"
+    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4"
+    phx-update="stream"
+  >
+    <%= for {dom_id, case} <- @streams.cases do %>
+      <.live_component
+        module={CaseManagerWeb.Components.CaseCardComponent}
+        id={dom_id}
+        case={case}
+        current_user={@current_user}
+        size={:large}
+        patch_prefix={~p"/dashboard"}
+      />
+    <% end %>
+  </div>
+
+  <.modal
+    :if={@live_action in [:new, :edit]}
+    id="case-modal"
+    show
+    on_cancel={JS.patch(~p"/dashboard")}
+  >
+    <.live_component
+      module={CaseManagerWeb.CaseForm}
+      id={@case.id || :new}
+      title={@page_title}
+      action={@live_action}
+      case={@case}
+      current_user={@current_user}
+      patch={~p"/dashboard"}
+      validate_now={false}
+      flash_copy={@flash}
+    />
+  </.modal>
+</Layouts.app>

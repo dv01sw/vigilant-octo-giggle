@@ -1,37 +1,39 @@
-<.header>
-  Passenger {@passenger.id}
-  <:subtitle>This is a passenger record from your database.</:subtitle>
-  <:actions>
-    <.link
-      :if={can(@current_user) |> update?(Passenger)}
-      patch={~p"/passengers/#{@passenger}/show/edit"}
-      phx-click={JS.push_focus()}
-    >
-      <.button>Edit passenger</.button>
-    </.link>
-  </:actions>
-</.header>
+<Layouts.app flash={@flash}>
+  <.header>
+    Passenger {@passenger.id}
+    <:subtitle>This is a passenger record from your database.</:subtitle>
+    <:actions>
+      <.link
+        :if={can(@current_user) |> update?(Passenger)}
+        patch={~p"/passengers/#{@passenger}/show/edit"}
+        phx-click={JS.push_focus()}
+      >
+        <.button>Edit passenger</.button>
+      </.link>
+    </:actions>
+  </.header>
 
-<.list>
-  <:item title="Name">{@passenger.name}</:item>
-  <:item title="Description">{@passenger.description}</:item>
-</.list>
+  <.list>
+    <:item title="Name">{@passenger.name}</:item>
+    <:item title="Description">{@passenger.description}</:item>
+  </.list>
 
-<.back navigate={~p"/passengers"}>Back to passengers</.back>
+  <.back navigate={~p"/passengers"}>Back to passengers</.back>
 
-<.modal
-  :if={@live_action == :edit}
-  id="passenger-modal"
-  show
-  on_cancel={JS.patch(~p"/passengers/#{@passenger}")}
->
-  <.live_component
-    module={CaseManagerWeb.PassengerLive.FormComponent}
-    id={@passenger.id}
-    title={@page_title}
-    action={@live_action}
-    passenger={@passenger}
-    current_user={@current_user}
-    patch={~p"/passengers/#{@passenger}"}
-  />
-</.modal>
+  <.modal
+    :if={@live_action == :edit}
+    id="passenger-modal"
+    show
+    on_cancel={JS.patch(~p"/passengers/#{@passenger}")}
+  >
+    <.live_component
+      module={CaseManagerWeb.PassengerLive.FormComponent}
+      id={@passenger.id}
+      title={@page_title}
+      action={@live_action}
+      passenger={@passenger}
+      current_user={@current_user}
+      patch={~p"/passengers/#{@passenger}"}
+    />
+  </.modal>
+</Layouts.app>

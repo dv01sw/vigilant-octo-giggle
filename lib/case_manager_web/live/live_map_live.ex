@@ -260,7 +260,7 @@ defmodule CaseManagerWeb.LiveMapLive do
       send(self(), :push_initial_data)
     end
 
-    {:ok, socket, layout: {CaseManagerWeb.Layouts, :fullscreen}}
+    {:ok, socket}
   end
 
   @impl true
@@ -353,7 +353,9 @@ defmodule CaseManagerWeb.LiveMapLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <.full_map width="w-full" height="h-full" padding="p-0" case_positions={@case_positions} />
+    <Layouts.fullscreen flash={@flash}>
+      <.full_map width="w-full" height="h-full" padding="p-0" case_positions={@case_positions} />
+    </Layouts.fullscreen>
     """
   end
 end

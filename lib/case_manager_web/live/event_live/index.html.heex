@@ -1,54 +1,56 @@
-<.header class="py-5">
-  All CaseManager
-  <:actions>
-    <.link :if={can(@current_user) |> create?(Event)} patch={~p"/events/new"}>
-      <.button class="bg-calypso-700">New manual Event</.button>
-    </.link>
-  </:actions>
-</.header>
+<Layouts.app flash={@flash}>
+  <.header class="py-5">
+    All CaseManager
+    <:actions>
+      <.link :if={can(@current_user) |> create?(Event)} patch={~p"/events/new"}>
+        <.button class="bg-calypso-700">New manual Event</.button>
+      </.link>
+    </:actions>
+  </.header>
 
-<div phx-hook="ParentMount" id="events" class="flex flex-wrap -mx-4" phx-update="stream">
-  <%= for {id, event} <- @streams.events do %>
-    <div
-      id={id}
-      phx-click={JS.navigate(~p"/events/#{event}")}
-      phx-hook="FadeIn"
-      class="p-3 w-full"
-    >
-      <.event_card event={event} navigate_to={~p"/events/#{event}"}>
-        <:actions>
-          <.link :if={can(@current_user) |> update?(Event)} patch={~p"/events/#{event}/edit"}>
-            {gettext("Edit Event")}
-          </.link>
-          <.link
-            :if={can(@current_user) |> delete?(Event)}
-            class="block"
-            phx-click={JS.push("delete", value: %{id: event.id}) |> hide("##{id}")}
-            data-confirm="Are you sure?"
-          >
-            {gettext("Delete Event")}
-          </.link>
-        </:actions>
-      </.event_card>
-    </div>
-  <% end %>
-</div>
+  <div phx-hook="ParentMount" id="events" class="flex flex-wrap -mx-4" phx-update="stream">
+    <%= for {id, event} <- @streams.events do %>
+      <div
+        id={id}
+        phx-click={JS.navigate(~p"/events/#{event}")}
+        phx-hook="FadeIn"
+        class="p-3 w-full"
+      >
+        <.event_card event={event} navigate_to={~p"/events/#{event}"}>
+          <:actions>
+            <.link :if={can(@current_user) |> update?(Event)} patch={~p"/events/#{event}/edit"}>
+              {gettext("Edit Event")}
+            </.link>
+            <.link
+              :if={can(@current_user) |> delete?(Event)}
+              class="block"
+              phx-click={JS.push("delete", value: %{id: event.id}) |> hide("##{id}")}
+              data-confirm="Are you sure?"
+            >
+              {gettext("Delete Event")}
+            </.link>
+          </:actions>
+        </.event_card>
+      </div>
+    <% end %>
+  </div>
 
-<.pagination :if={@live_action in [:index]} meta={@meta} path={~p"/events"} />
+  <.pagination :if={@live_action in [:index]} meta={@meta} path={~p"/events"} />
 
-<.modal
-  :if={@live_action in [:new, :edit]}
-  id="event-modal"
-  show
-  on_cancel={JS.patch(~p"/events")}
->
-  <.live_component
-    module={CaseManagerWeb.EventLive.FormComponent}
-    id={@event.id || :new}
-    title={@page_title}
-    action={@live_action}
-    event={@event}
-    current_user={@current_user}
-    patch={~p"/events"}
-  />
-</.modal>
+  <.modal
+    :if={@live_action in [:new, :edit]}
+    id="event-modal"
+    show
+    on_cancel={JS.patch(~p"/events")}
+  >
+    <.live_component
+      module={CaseManagerWeb.EventLive.FormComponent}
+      id={@event.id || :new}
+      title={@page_title}
+      action={@live_action}
+      event={@event}
+      current_user={@current_user}
+      patch={~p"/events"}
+    />
+  </.modal>
+</Layouts.app>

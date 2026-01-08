@@ -41,8 +41,7 @@ defmodule CaseManagerWeb do
   def controller do
     quote do
       use Phoenix.Controller,
-        formats: [:html, :json],
-        layouts: [html: CaseManagerWeb.Layouts]
+        formats: [:html, :json]
 
       import Plug.Conn
       use Gettext, backend: CaseManagerWeb.Gettext
@@ -57,7 +56,7 @@ defmodule CaseManagerWeb do
         authorization_module: CaseManager.Auth.Authorization
 
       import CaseManager.Auth.Authorization
-
+      alias CaseManagerWeb.Layouts
       @impl true
       def fetch_subject(socket, session) do
         # Normally the current_user should be set and does not need to be queried anymore
@@ -71,8 +70,7 @@ defmodule CaseManagerWeb do
           end
       end
 
-      use Phoenix.LiveView,
-        layout: {CaseManagerWeb.Layouts, :app}
+      use Phoenix.LiveView
 
       unquote(html_helpers())
     end

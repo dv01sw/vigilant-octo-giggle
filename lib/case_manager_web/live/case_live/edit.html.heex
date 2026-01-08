@@ -1,35 +1,37 @@
-<div class="flex gap-4 h-full overflow-hidden" phx-window-keyup="keyup" id="case-form-wrapper">
-  <div class="w-1/2 overflow-y-auto pr-4" id="left-column">
-    <div class="left-column-content">
-      <.live_component
-        module={CaseManagerWeb.CaseForm}
-        id={@case.id}
-        title={@page_title}
-        action={@live_action}
-        case={@case}
-        current_user={@current_user}
-        patch={~p"/cases/#{@case}"}
-        validate_now={false}
-        flash_copy={@flash}
-        actor_suggestions={[]}
-      />
+<Layouts.app flash={@flash}>
+  <div class="flex gap-4 h-full overflow-hidden" phx-window-keyup="keyup" id="case-form-wrapper">
+    <div class="w-1/2 overflow-y-auto pr-4" id="left-column">
+      <div class="left-column-content">
+        <.live_component
+          module={CaseManagerWeb.CaseForm}
+          id={@case.id}
+          title={@page_title}
+          action={@live_action}
+          case={@case}
+          current_user={@current_user}
+          patch={~p"/cases/#{@case}"}
+          validate_now={false}
+          flash_copy={@flash}
+          actor_suggestions={[]}
+        />
+      </div>
+    </div>
+
+    <.column_toggle_button count={@assoc_events_counts} />
+
+    <div class="w-1/2 overflow-y-auto pr-4" id="right-column">
+      <div class="flex justify-between items-center">
+        <.h1 class="">Associated Messages</.h1>
+      </div>
+      <div phx-update="stream" id="assoc_events">
+        <%= for {id, event} <- @streams.assoc_events do %>
+          <div id={id} phx-hook="FadeIn" class="py-3">
+            <.event_card event={event} display_time={true} navigate_to={~p"/events/#{event}"} />
+          </div>
+        <% end %>
+      </div>
     </div>
   </div>
 
-  <.column_toggle_button count={@assoc_events_counts} />
-
-  <div class="w-1/2 overflow-y-auto pr-4" id="right-column">
-    <div class="flex justify-between items-center">
-      <.h1 class="">Associated Messages</.h1>
-    </div>
-    <div phx-update="stream" id="assoc_events">
-      <%= for {id, event} <- @streams.assoc_events do %>
-        <div id={id} phx-hook="FadeIn" class="py-3">
-          <.event_card event={event} display_time={true} navigate_to={~p"/events/#{event}"} />
-        </div>
-      <% end %>
-    </div>
-  </div>
-</div>
-
-<.bottom_bar_back_link navigate={~p"/cases"} />
+  <.bottom_bar_back_link navigate={~p"/cases"} />
+</Layouts.app>
