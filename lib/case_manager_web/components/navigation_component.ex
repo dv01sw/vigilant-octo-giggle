@@ -25,7 +25,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
           <% end %>
         <% end %>
       </ul>
-      <div class="ml-auto flex items-center gap-2 ">
+      <ul class="ml-auto flex items-center gap-2 ">
         <.theme_toggle />
         <%= if @current_user.role != :map_only do %>
           <.dropdown
@@ -35,6 +35,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
               %{label: "Log out", to: ~p"/users/log_out", method: :delete}
             ]}
             class="dropdown-end ml-2 hidden md:block"
+            aria-label="User Menu"
           >
             <:label>
               <.avatar color={@current_user.color} />
@@ -49,7 +50,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
             Log out
           </.link>
         <% end %>
-      </div>
+      </ul>
       <div class="flex items-center md:hidden">
         <button
           type="button"

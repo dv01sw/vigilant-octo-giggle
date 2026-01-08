@@ -129,6 +129,11 @@ defmodule CaseManagerWeb.ExtendedComponents do
   attr :chevron, :boolean, default: true
   slot :label, required: true
 
+  attr :rest, :global,
+    include:
+      ~w(autocomplete name rel action enctype method novalidate target multipart aria-label),
+    doc: "the arbitrary HTML attributes to apply to the form tag"
+
   def dropdown(assigns) do
     ~H"""
     <li class={["dropdown", @class, @chevron && "chevron"]}>
@@ -136,6 +141,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
         tabindex="0"
         role="button"
         class="font-medium text-content-primary focus-visible:text-inherit! focus-visible:ring-2 rounded-field cursor-pointer"
+        {@rest}
       >
         {render_slot(@label)}
       </div>
@@ -199,10 +205,10 @@ defmodule CaseManagerWeb.ExtendedComponents do
       class="dropdown-end"
     >
       <:label>
-        <button type="button" class="btn btn-ghost btn-circle p-0 w-10 h-10">
+        <div class="btn btn-ghost btn-circle p-0 w-10 h-10">
           <span class="sr-only">Toggle theme</span>
           <.icon name="hero-sun" class="w-6 h-6" />
-        </button>
+        </div>
       </:label>
     </.dropdown>
     """

@@ -27,12 +27,14 @@ defmodule CaseManagerWeb.LiveMapLive do
           class="w-12 h-12 bg-lime-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl hover:bg-lime-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
         >
           <span class="mdi mdi-map-marker-plus"></span>
+          <span class="sr-only">Add marker</span>
         </button>
         <button
           id="playback-toggle-btn"
           class="mt-2 w-10 h-10 bg-gray-600 text-white rounded-full shadow-lg flex items-center justify-center text-xl hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
         >
           <span class="mdi mdi-history"></span>
+          <span class="sr-only">Toggle playback</span>
         </button>
       </div>
 
@@ -219,6 +221,7 @@ defmodule CaseManagerWeb.LiveMapLive do
           class="w-8 h-8 flex items-center justify-center text-lg rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
         >
           <span class="mdi mdi-play"></span>
+          <span class="sr-only">Play/Pause</span>
         </button>
         <div class="flex-grow flex flex-col items-center">
           <input
