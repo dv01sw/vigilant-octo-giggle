@@ -17,7 +17,7 @@ defmodule CaseManagerWeb.CaseForm do
       <%= if assigns[:flash_copy] && @flash_copy["info"] do %>
         <div
           id="loader"
-          class="fixed inset-0 flex items-center justify-center z-1  text-4xl font-bold "
+          class="fixed inset-0 flex items-center justify-center z-1  text-4xl font-bold pointer-events-none"
           style="animation: fadeOut 700ms 100ms forwards, hide 800ms 1ms forwards;"
         >
           <div class="p-5 rounded-lg bg-gray-800 bg-opacity-75 text-white">Opening next Case...</div>
