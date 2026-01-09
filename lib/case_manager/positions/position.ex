@@ -25,6 +25,7 @@ defmodule CaseManager.Positions.Position do
     field :lat, :decimal, virtual: true
     field :lon, :decimal, virtual: true
     field :imported_from, :string
+    field :type, :string
     field :pos_geo, Geo.PostGIS.Geometry
     belongs_to :case, CaseManager.Cases.Case, foreign_key: :case_id, type: CaseManager.StringId
 
@@ -48,6 +49,7 @@ defmodule CaseManager.Positions.Position do
       :speed,
       :timestamp,
       :imported_from,
+      :type,
       :short_code,
       :case_id,
       :lat,

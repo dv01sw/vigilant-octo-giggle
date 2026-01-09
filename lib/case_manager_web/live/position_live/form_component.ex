@@ -33,6 +33,7 @@ defmodule CaseManagerWeb.PositionLive.FormComponent do
         <.input field={@form[:speed]} type="number" label="Speed" step="any" />
         <.input field={@form[:timestamp]} type="datetime-local" label="Timestamp" />
         <.input field={@form[:imported_from]} type="text" label="Imported from" />
+        <.input field={@form[:type]} type="text" label="Type" />
         <.input field={@form[:case_id]} type="text" label="Case ID" />
         <:actions>
           <.button phx-disable-with="Saving...">Save Position</.button>
