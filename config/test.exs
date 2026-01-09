@@ -12,7 +12,7 @@ config :case_manager, CaseManager.Repo,
   username: System.get_env("POSTGRES_USER") || "casemanager",
   password: System.get_env("POSTGRES_PASSWORD") || "casemanager",
   database:
-    System.get_env("POSTGRES_DB") || "sarchive_test#{System.get_env("MIX_TEST_PARTITION")}",
+    System.get_env("POSTGRES_DB") || "casemanager_test#{System.get_env("MIX_TEST_PARTITION")}",
   hostname: System.get_env("POSTGRES_HOST") || "localhost",
   pool: Ecto.Adapters.SQL.Sandbox,
   pool_size: System.schedulers_online() * 2,
