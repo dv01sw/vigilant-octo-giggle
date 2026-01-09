@@ -288,14 +288,14 @@ defmodule CaseManager.Cases do
   end
 
   @doc """
-  Get a case by the specified name.
+  Get a case by the specified name/name combinations (precise matching).
 
   ## Examples
 
-      iex> get_case_by_name!("EB123")
+      iex> get_case_by_name!("EB0123-2025")
       %Case{}
 
-      iex> get_case_by_name!("EB123")
+      iex> get_case_by_name!("EB0123-2025")
       ** (Ecto.NoResultsError)
   end
   """
