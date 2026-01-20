@@ -3,9 +3,10 @@ defmodule CaseManager.FetchEvent do
   defstruct type: "",
             body: "",
             from: "",
+            to: "",
             title: "",
             received_at: DateTime.utc_now(),
-            metadata: "",
+            metadata: %{},
             case: nil,
             cases: []
 end
