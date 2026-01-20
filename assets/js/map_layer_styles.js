@@ -42,6 +42,10 @@ const darkColors = {
 
 export const getLayerStyles = (isDark) => {
   const colors = isDark ? darkColors : lightColors;
+  const textColor = isDark ? "#ffffff" : "#000000";
+  const textHaloColor = isDark ? "#000000" : "#ffffff";
+  const textHaloWidth = 1;
+  const textRadialOffset = 1.2;
 
   const vis = settingsProvider.get().visibility;
   const visibility = (isVisible) => (isVisible ? "visible" : "none");
@@ -58,6 +62,17 @@ export const getLayerStyles = (isDark) => {
   const favShipTrackVisibility = visibility(vis.ships.ngo.track);
   const shipPosVisibility = visibility(vis.ships.other.point);
   const shipTrackVisibility = visibility(vis.ships.other.track);
+
+  const variableAnchors = [
+    "top",
+    "bottom",
+    "left",
+    "right",
+    "top-left",
+    "top-right",
+    "bottom-left",
+    "bottom-right",
+  ];
 
   return {
     backgroundLayers: [
@@ -287,19 +302,20 @@ export const getLayerStyles = (isDark) => {
           "icon-size": 0.8,
           "icon-rotate": ["get", "course"],
           "icon-allow-overlap": true,
-          "text-allow-overlap": true,
-          "text-variable-anchor": ["bottom", "left", "top"],
+          "text-allow-overlap": false,
+          "text-optional": true,
+          "text-variable-anchor": variableAnchors,
           visibility: stateAircraftPosVisibility,
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular"],
           "text-size": 10,
-          "text-offset": [0, 1.5],
-          "text-anchor": "top",
+          "text-radial-offset": textRadialOffset,
+          "text-justify": "auto",
         },
         paint: {
-          "text-color": "#000000",
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 1,
+          "text-color": textColor,
+          "text-halo-color": textHaloColor,
+          "text-halo-width": textHaloWidth,
         },
       },
       {
@@ -317,19 +333,20 @@ export const getLayerStyles = (isDark) => {
           "icon-size": 0.8,
           "icon-rotate": ["get", "course"],
           "icon-allow-overlap": true,
-          "text-allow-overlap": true,
+          "text-allow-overlap": false,
+          "text-optional": true,
+          "text-variable-anchor": variableAnchors,
           visibility: ngoAircraftPosVisibility,
-          "text-variable-anchor": ["bottom", "left", "top"],
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular"],
           "text-size": 10,
-          "text-offset": [0, 1.5],
-          "text-anchor": "top",
+          "text-radial-offset": textRadialOffset,
+          "text-justify": "auto",
         },
         paint: {
-          "text-color": "#000000",
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 1,
+          "text-color": textColor,
+          "text-halo-color": textHaloColor,
+          "text-halo-width": textHaloWidth,
         },
       },
 
@@ -348,21 +365,22 @@ export const getLayerStyles = (isDark) => {
           "icon-size": 0.75,
           "icon-rotate": ["get", "course"],
           "icon-allow-overlap": true,
-          "text-allow-overlap": true,
+          "text-allow-overlap": false,
+          "text-optional": true,
+          "text-variable-anchor": variableAnchors,
           visibility: favShipPosVisibility,
-          "text-variable-anchor": ["bottom", "left", "top"],
           "text-field": ["coalesce", ["get", "name"], ["get", "id"]],
           "text-font": ["Open Sans Regular"],
           "text-size": 10,
-          "text-offset": [0, 1.5],
-          "text-anchor": "top",
+          "text-radial-offset": textRadialOffset,
+          "text-justify": "auto",
         },
         paint: {
           "icon-color": colors.shipsNgo,
           "icon-opacity": 1,
-          "text-color": "#000000",
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 1,
+          "text-color": textColor,
+          "text-halo-color": textHaloColor,
+          "text-halo-width": textHaloWidth,
         },
       },
     ],
@@ -412,13 +430,14 @@ export const getLayerStyles = (isDark) => {
           "text-field": ["get", "short_name"],
           "text-font": ["Open Sans Regular"],
           "text-size": 10,
-          "text-offset": [0, 1.5],
-          "text-anchor": "top",
+          "text-variable-anchor": variableAnchors,
+          "text-radial-offset": textRadialOffset,
+          "text-justify": "auto",
         },
         paint: {
-          "text-color": "#000000",
-          "text-halo-color": "#ffffff",
-          "text-halo-width": 1,
+          "text-color": textColor,
+          "text-halo-color": textHaloColor,
+          "text-halo-width": textHaloWidth,
         },
       },
     ],
