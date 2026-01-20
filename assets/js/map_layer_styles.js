@@ -45,7 +45,7 @@ export const getLayerStyles = (isDark) => {
   const textColor = isDark ? "#ffffff" : "#000000";
   const textHaloColor = isDark ? "#000000" : "#ffffff";
   const textHaloWidth = 1;
-  const textRadialOffset = 1.2;
+  const textRadialOffset = 1.4;
 
   const vis = settingsProvider.get().visibility;
   const visibility = (isVisible) => (isVisible ? "visible" : "none");
