@@ -127,8 +127,17 @@
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
 @custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
 
-/* Use the data attribute for dark mode  */
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+/* Use the data attribute for dark mode or system preference if no theme is set */
+@custom-variant dark {
+    &:where([data-theme=dark], [data-theme=dark] *) {
+        @slot;
+    }
+    @media (prefers-color-scheme: dark) {
+        &:where(:not([data-theme] *)):not([data-theme]) {
+            @slot;
+        }
+    }
+}
 
 /* Make LiveView wrapper divs transparent for layout */
 [data-phx-session],
