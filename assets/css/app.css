@@ -5,6 +5,7 @@
 @source "../css";
 @source "../js";
 @source "../../lib/case_manager_web";
+@source "../../lib/datasources";
 
 /* A Tailwind plugin that makes "hero-#{ICON}" classes available.
    The heroicons installation itself is managed by your mix.exs */
@@ -129,7 +130,7 @@
 
 /* Use the data attribute for dark mode or system preference if no theme is set */
 @custom-variant dark {
-    &:where([data-theme=dark], [data-theme=dark] *) {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
         @slot;
     }
     @media (prefers-color-scheme: dark) {
