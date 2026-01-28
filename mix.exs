@@ -130,6 +130,7 @@ defmodule CaseManager.MixProject do
       {:permit, "~> 0.3.0"},
       {:permit_ecto, "~> 0.2.4"},
       {:permit_phoenix, "~> 0.3.1"},
+      {:ex_cldr_dates_times, "~> 2.0"},
       {:ex_doc, "~> 0.39.3", only: :dev, runtime: false, warn_if_outdated: true}
     ]
   end

@@ -10,7 +10,7 @@ defmodule CaseManagerWeb.EventCardComponentTest do
       type: "test-type",
       title: "Test Event Title",
       body: "Test event body.",
-      received_at: ~U[2024-01-01 12:00:00Z]
+      received_at: ~U[2024-01-16 12:00:00Z]
     }
   end
 
@@ -26,7 +26,7 @@ defmodule CaseManagerWeb.EventCardComponentTest do
     assert rendered =~ "Test Event Title"
     assert rendered =~ "test-type"
     assert rendered =~ "Test event body"
-    assert rendered =~ "2024-01-01"
+    assert rendered =~ "2024-01-16"
   end
 
   test "renders event card with navigation link" do

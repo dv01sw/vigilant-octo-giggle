@@ -1180,30 +1180,34 @@ defmodule CaseManagerWeb.CoreComponents do
     now = DateTime.utc_now()
     diff = DateTime.diff(now, timestamp)
 
-    timestring =
-      cond do
-        diff < 60 ->
-          "#{diff} seconds ago"
-
-        diff < 3600 ->
-          "#{div(diff, 60)} minutes ago"
-
-        diff < 86_400 ->
-          "#{div(diff, 3600)} hours ago"
-
-        assigns.display_time ->
-          "#{DateTime.to_string(timestamp)}"
-
-        true ->
-          "#{Date.to_string(timestamp)}"
+    time_string =
+      if assigns.display_time do
+        CaseManager.Cldr.DateTime.to_string!(timestamp, format: "yyyy-MM-dd, HH:mm'z'")
+      else
+        CaseManager.Cldr.DateTime.to_string!(timestamp, format: "yyyy-MM-dd")
       end
 
-    assigns = assign(assigns, :timestring, timestring)
+    diff_string =
+      cond do
+        diff < 86_400 ->
+          CaseManager.Cldr.DateTime.Relative.to_string!(-diff)
+
+        true ->
+          nil
+      end
+
+    assigns = assign(assigns, :diff_string, diff_string)
+    assigns = assign(assigns, :time_string, time_string)
 
     ~H"""
     <span class={["flex items-center gap-1 text-xs", @class]}>
       <i class="hero-clock text-gray-700 dark:text-gray-300  h-3 w-3"></i>
-      {@timestring}
+      <span :if={@diff_string}>
+        {@diff_string} ({@time_string})
+      </span>
+      <span :if={!@diff_string}>
+        {@time_string}
+      </span>
     </span>
     """
   end
