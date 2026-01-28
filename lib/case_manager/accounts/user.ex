@@ -15,7 +15,16 @@ defmodule CaseManager.Accounts.User do
     field :color, :string
 
     field :role, Ecto.Enum,
-      values: [:readonly, :user, :admin, :ops, :ops_admin, :documentation, :map_only]
+      values: [
+        :readonly,
+        :user,
+        :admin,
+        :ops,
+        :ops_admin,
+        :documentation,
+        :map_only,
+        :aggregated_data
+      ]
 
     field :permissions, {:array, Ecto.Enum}, values: [:api_access]
 
