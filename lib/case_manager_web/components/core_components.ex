@@ -487,7 +487,7 @@ defmodule CaseManagerWeb.CoreComponents do
           name={@name}
           id={"#{@id}_none"}
           value=""
-          checked={@value == ""}
+          checked={@value == "" || is_nil(@value)}
           class="sr-only peer"
           hidden
         />

@@ -65,6 +65,20 @@ defmodule CaseManagerWeb.TagLiveTest do
       assert html =~ "some name"
     end
 
+    test "shows error when color is missing on submit", %{conn: conn} do
+      {:ok, index_live, _html} = live(conn, ~p"/tags")
+
+      index_live |> element("a", "New Tag") |> render_click()
+      assert_patch(index_live, ~p"/tags/new")
+
+      html =
+        index_live
+        |> form("#tag-form", tag: %{name: "Valid Name", comment: "", color: ""})
+        |> render_submit()
+
+      assert html =~ "can&#39;t be blank"
+    end
+
     test "updates tag in listing", %{conn: conn, tag: tag} do
       {:ok, index_live, _html} = live(conn, ~p"/tags")
 
