@@ -9,8 +9,9 @@
   </.header>
 
   <.table
+    :if={Map.has_key?(assigns, :streams)}
     id="tags"
-    rows={@streams.tags}
+    rows={@streams.loaded_resources}
     row_click={fn {_id, tag} -> JS.navigate(~p"/tags/#{tag}") end}
   >
     <:col :let={{_id, tag}} label="Name">{tag.name}</:col>

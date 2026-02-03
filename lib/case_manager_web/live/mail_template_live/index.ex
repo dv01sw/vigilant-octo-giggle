@@ -8,8 +8,11 @@ defmodule CaseManagerWeb.MailTemplateLive.Index do
   def resource_module, do: MailTemplate
 
   @impl true
+  def use_stream?(_socket), do: true
+
+  @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :mail_templates, socket.assigns.loaded_resources)}
+    {:ok, socket}
   end
 
   @impl true
@@ -40,7 +43,7 @@ defmodule CaseManagerWeb.MailTemplateLive.Index do
         {CaseManagerWeb.MailTemplateLive.FormComponent, {:saved, mail_template}},
         socket
       ) do
-    {:noreply, stream_insert(socket, :mail_templates, mail_template)}
+    {:noreply, stream_insert(socket, :loaded_resources, mail_template)}
   end
 
   @impl true
@@ -48,6 +51,6 @@ defmodule CaseManagerWeb.MailTemplateLive.Index do
     mail_template = MailTemplates.get_mail_template!(id)
     {:ok, _} = MailTemplates.delete_mail_template(mail_template)
 
-    {:noreply, stream_delete(socket, :mail_templates, mail_template)}
+    {:noreply, stream_delete(socket, :loaded_resources, mail_template)}
   end
 end

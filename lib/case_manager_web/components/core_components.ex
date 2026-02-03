@@ -371,7 +371,7 @@ defmodule CaseManagerWeb.CoreComponents do
 
   attr :force_validate, :boolean,
     default: false,
-    doc: "whether to always validate the input even if the firm wasn't changed"
+    doc: "whether to always validate the input even if the form wasn't changed"
 
   attr :rest, :global,
     include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength

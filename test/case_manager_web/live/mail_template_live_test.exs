@@ -61,7 +61,7 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
       {:ok, index_live, _html} = live(conn, ~p"/mail_templates")
 
       assert index_live
-             |> element("#mail_templates-#{mail_template.id} a", "Edit")
+             |> element("#loaded_resources-#{mail_template.id} a", "Edit")
              |> render_click() =~
                "Edit Mail template"
 
@@ -86,10 +86,10 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
       {:ok, index_live, _html} = live(conn, ~p"/mail_templates")
 
       assert index_live
-             |> element("#mail_templates-#{mail_template.id} a", "Delete")
+             |> element("#loaded_resources-#{mail_template.id} a", "Delete")
              |> render_click()
 
-      refute has_element?(index_live, "#mail_templates-#{mail_template.id}")
+      refute has_element?(index_live, "#loaded_resources-#{mail_template.id}")
     end
   end
 

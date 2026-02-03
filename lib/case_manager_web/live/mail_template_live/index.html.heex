@@ -9,8 +9,9 @@
   </.header>
 
   <.table
+    :if={Map.has_key?(assigns, :streams)}
     id="mail_templates"
-    rows={@streams.mail_templates}
+    rows={@streams.loaded_resources}
     row_click={fn {_id, mail_template} -> JS.navigate(~p"/mail_templates/#{mail_template}") end}
   >
     <:col :let={{_id, mail_template}} label="Name">{mail_template.name}</:col>

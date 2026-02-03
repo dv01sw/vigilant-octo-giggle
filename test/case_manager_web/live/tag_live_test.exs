@@ -68,7 +68,7 @@ defmodule CaseManagerWeb.TagLiveTest do
     test "updates tag in listing", %{conn: conn, tag: tag} do
       {:ok, index_live, _html} = live(conn, ~p"/tags")
 
-      assert index_live |> element("#tags-#{tag.id} a", "Edit") |> render_click() =~
+      assert index_live |> element("#loaded_resources-#{tag.id} a", "Edit") |> render_click() =~
                "Edit Tag"
 
       assert_patch(index_live, ~p"/tags/#{tag}/edit")
@@ -91,8 +91,8 @@ defmodule CaseManagerWeb.TagLiveTest do
     test "deletes tag in listing", %{conn: conn, tag: tag} do
       {:ok, index_live, _html} = live(conn, ~p"/tags")
 
-      assert index_live |> element("#tags-#{tag.id} a", "Delete") |> render_click()
-      refute has_element?(index_live, "#tags-#{tag.id}")
+      assert index_live |> element("#loaded_resources-#{tag.id} a", "Delete") |> render_click()
+      refute has_element?(index_live, "#loaded_resources-#{tag.id}")
     end
   end
 

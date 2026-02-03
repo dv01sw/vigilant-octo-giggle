@@ -8,8 +8,11 @@ defmodule CaseManagerWeb.TagLive.Index do
   def resource_module, do: Tag
 
   @impl true
+  def use_stream?(_socket), do: true
+
+  @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :tags, socket.assigns.loaded_resources)}
+    {:ok, socket}
   end
 
   @impl true
@@ -17,10 +20,10 @@ defmodule CaseManagerWeb.TagLive.Index do
     {:noreply, apply_action(socket, socket.assigns.live_action, params)}
   end
 
-  defp apply_action(socket, :edit, %{"id" => id}) do
+  defp apply_action(socket, :edit, %{"id" => _id}) do
     socket
     |> assign(:page_title, "Edit Tag")
-    |> assign(:tag, Tags.get_tag!(id))
+    |> assign(:tag, socket.assigns.loaded_resource)
   end
 
   defp apply_action(socket, :new, _params) do
@@ -37,7 +40,7 @@ defmodule CaseManagerWeb.TagLive.Index do
 
   @impl true
   def handle_info({CaseManagerWeb.TagLive.FormComponent, {:saved, tag}}, socket) do
-    {:noreply, stream_insert(socket, :tags, tag)}
+    {:noreply, stream_insert(socket, :loaded_resources, tag)}
   end
 
   @impl true
@@ -45,6 +48,6 @@ defmodule CaseManagerWeb.TagLive.Index do
     tag = Tags.get_tag!(id)
     {:ok, _} = Tags.delete_tag(tag)
 
-    {:noreply, stream_delete(socket, :tags, tag)}
+    {:noreply, stream_delete(socket, :loaded_resources, tag)}
   end
 end
