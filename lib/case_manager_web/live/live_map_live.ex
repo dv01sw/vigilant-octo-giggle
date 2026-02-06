@@ -109,7 +109,6 @@ defmodule CaseManagerWeb.LiveMapLive do
         <button
           id="toggle-aircraft"
           phx-hook="LayerToggle"
-          phx-click="toggle-layer"
           phx-value-layer="aircraft"
           class="btn w-full justify-start bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
         >
@@ -119,7 +118,6 @@ defmodule CaseManagerWeb.LiveMapLive do
         <button
           id="toggle-ship"
           phx-hook="LayerToggle"
-          phx-click="toggle-layer"
           phx-value-layer="ship"
           class="btn w-full justify-start bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
         >
