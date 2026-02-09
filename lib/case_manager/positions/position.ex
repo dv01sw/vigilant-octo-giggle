@@ -21,6 +21,13 @@ defmodule CaseManager.Positions.Position do
     field :altitude, :decimal
     field :course, :decimal
     field :heading, :decimal
+
+    field :course_type, Ecto.Enum,
+      values: [
+        :adrift,
+        :erratic
+      ]
+
     field :short_code, :string, virtual: true
     field :lat, :decimal, virtual: true
     field :lon, :decimal, virtual: true
@@ -43,6 +50,7 @@ defmodule CaseManager.Positions.Position do
     |> cast(attrs, [
       :altitude,
       :course,
+      :course_type,
       :heading,
       :pos_geo,
       :source,
