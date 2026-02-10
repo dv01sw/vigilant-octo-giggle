@@ -144,7 +144,7 @@ defmodule CaseManagerWeb.Router do
 
     live_session :require_any_user,
       on_mount: [{CaseManagerWeb.UserLive.Auth, :ensure_authenticated}] do
-      live "/live-map", LiveMapLive, :index
+      live "/live-map", LiveMap.Show, :show
     end
   end
 
