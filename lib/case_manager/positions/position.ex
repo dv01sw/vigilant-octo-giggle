@@ -73,8 +73,8 @@ defmodule CaseManager.Positions.Position do
     |> unique_constraint([:timestamp, :case_id])
   end
 
-  def convert_short_code_to_geo(changeset) do
-    case get_change(changeset, :short_code) do
+  def convert_short_code_to_geo(changeset, field_name \\ :short_code) do
+    case get_change(changeset, field_name) do
       nil ->
         changeset
 
