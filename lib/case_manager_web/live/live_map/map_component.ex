@@ -17,6 +17,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           id="add-marker-btn"
           phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "marker:open"})}
           class="btn btn-circle  btn-xl bg-lime-600 text-white text-2xl hover:bg-lime-500 dark:bg-lime-700 dark:hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          title="Add marker"
         >
           <span class="mdi mdi-map-marker-plus"></span>
           <span class="sr-only">Add marker</span>
@@ -26,6 +27,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           id="playback-toggle-btn"
           phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "playback:toggle"})}
           class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          title="Toggle playback"
         >
           <span class="mdi mdi-history"></span>
           <span class="sr-only">Toggle playback</span>
@@ -34,6 +36,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           id="settings-btn"
           class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           phx-click={JS.toggle(to: "#settings-window-container")}
+          title="Settings"
         >
           <span class="mdi mdi-cog"></span>
           <span class="sr-only">Settings</span>
@@ -254,6 +257,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         <button
           id="play-pause-btn"
           class="w-8 h-8 flex items-center justify-center text-lg rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+          title="Play/Pause"
         >
           <span class="mdi mdi-play"></span>
           <span class="sr-only">Play/Pause</span>
