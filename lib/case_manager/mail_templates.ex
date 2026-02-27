@@ -197,7 +197,7 @@ defmodule CaseManager.MailTemplates do
       # Extract time in HH:MMZ format
       time =
         if timestamp do
-          pad_int(timestamp.hour) <> ":" <> pad_int(timestamp.minute) <> "Z"
+          pad_int(timestamp.hour) <> ":" <> pad_int(timestamp.minute) <> "UTC"
         else
           ""
         end
@@ -211,7 +211,7 @@ defmodule CaseManager.MailTemplates do
 
       srr_string = if srr, do: "#{srr.name}", else: ""
       fir_string = if fir, do: "(#{fir.name})", else: ""
-      boat_type = (case.boat_type || :unknown) |> to_string() |> String.upcase()
+      boat_type = ((case.boat_type || :unknown) |> to_string()) <> " boat"
 
       context = %{
         "FIR" => fir_string,

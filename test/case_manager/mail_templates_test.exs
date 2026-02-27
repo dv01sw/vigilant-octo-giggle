@@ -209,7 +209,7 @@ defmodule CaseManager.MailTemplatesTest do
       assert body =~ "SOG: 10.0 kt"
       assert body =~ "COG: 180.0 °"
       assert body =~ "POB: 4"
-      assert body =~ "Type: SAILING"
+      assert body =~ "Type: sailing boat"
       assert body =~ "Colors: red, white"
       assert body =~ "Zones: TEST SRR (TEST FIR)"
       assert body =~ "Timestamp: #{now}"
@@ -450,6 +450,6 @@ defmodule CaseManager.MailTemplatesTest do
       |> Time.to_string()
       |> String.slice(0..4)
 
-    "#{time_str}Z"
+    "#{time_str}UTC"
   end
 end
