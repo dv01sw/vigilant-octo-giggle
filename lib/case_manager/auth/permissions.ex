@@ -87,6 +87,20 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
+  def can(%{role: :commenter, id: user_id}) do
+    permit()
+    |> read(CaseManager.Cases.Case)
+    |> read(CaseManager.Positions.Position)
+    |> read(CaseManager.Places.Place)
+    |> read(CaseManager.Actors.Actor)
+    |> read(CaseManager.Zones.Zone)
+    |> read(CaseManager.MailTemplates.MailTemplate)
+    |> read(CaseManager.Tags.Tag)
+    |> read(CaseManager.Events.Event)
+    |> create(CaseManager.Events.Event)
+    |> all(CaseManager.Accounts.User, id: user_id)
+  end
+
   def can(%{role: :ops_admin, id: user_id}) do
     permit()
     |> all(CaseManager.Cases.Case)
