@@ -89,9 +89,7 @@ defmodule CaseManager.Auth.Permissions do
 
   def can(%{role: :ops_admin, id: user_id}) do
     permit()
-    |> update(CaseManager.Cases.Case)
-    |> read(CaseManager.Cases.Case)
-    |> delete(CaseManager.Cases.Case)
+    |> all(CaseManager.Cases.Case)
     |> all(CaseManager.Places.Place)
     |> all(CaseManager.Actors.Actor)
     |> all(CaseManager.Zones.Zone)
