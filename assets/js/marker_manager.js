@@ -38,6 +38,13 @@ export class MarkerManager {
   }
 
   destroy() {
+    this.tempMarkers.forEach((marker) => {
+      if (marker) {
+        marker.remove();
+      }
+    });
+    this.tempMarkers = [];
+
     eventBus.off("marker:remove", this._onRemoveMarker);
     eventBus.off("marker:update", this._onUpdateMarker);
     eventBus.off("marker:add_temporary", this._onAddTemporaryMarker);

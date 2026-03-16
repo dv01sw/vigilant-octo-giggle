@@ -157,7 +157,7 @@ export class MarkerWindow {
 
   setupEventListeners() {
     this.cancelPlaceMarkerBtn.addEventListener("click", () => {
-      this.closeMarkerWindow();
+      this.close();
     });
 
     this.markerCoordsInput.addEventListener("input", (e) => {

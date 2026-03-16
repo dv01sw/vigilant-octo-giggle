@@ -94,14 +94,14 @@ defmodule CaseManagerWeb.LiveMapLive do
             <button
               type="button"
               id="cancel-place-marker"
-              class="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-sm"
+              class="btn text-sm"
             >
               Cancel
             </button>
             <button
               id="marker-form-submit-btn"
               type="submit"
-              class="px-4 py-2 rounded bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-sm"
+              class="btn btn-primary text-sm"
             >
               Place Marker
             </button>
