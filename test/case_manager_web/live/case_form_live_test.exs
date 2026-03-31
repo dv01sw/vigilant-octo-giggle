@@ -109,6 +109,51 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
     end
   end
 
+  describe "passengers" do
+    setup [:login_docs]
+
+    test "can add passenger", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/cases/new")
+
+      # Add first passenger
+      view
+      |> element("#case-form")
+      |> render_change(%{"case" => %{"passengers_sort" => ["new"]}})
+
+      # Add second passenger
+      view
+      |> element("#case-form")
+      |> render_change(%{"case" => %{"passengers_sort" => ["0", "new"]}})
+
+      # Fill in details for both passengers
+      attrs = %{
+        name: "AP0303-2001",
+        occurred_at: ~U[2023-01-01 10:00:00Z],
+        passengers: %{
+          "0" => %{name: "John Doe", description: "First passenger"},
+          "1" => %{name: "Jane Doe", description: "Second passenger"}
+        }
+      }
+
+      assert {:ok, _view, html} =
+               view
+               |> form("#case-form", case: attrs)
+               |> render_submit()
+               |> follow_redirect(conn)
+
+      assert html =~ "Case created successfully"
+
+      case = Cases.get_cases_by_name("AP0303-2001") |> hd() |> Cases.preload_assoc()
+      assert length(case.passengers) == 2
+
+      passengers = Enum.sort_by(case.passengers, & &1.name)
+      assert passengers |> Enum.at(0) |> Map.get(:name) == "Jane Doe"
+      assert passengers |> Enum.at(0) |> Map.get(:description) == "Second passenger"
+      assert passengers |> Enum.at(1) |> Map.get(:name) == "John Doe"
+      assert passengers |> Enum.at(1) |> Map.get(:description) == "First passenger"
+    end
+  end
+
   describe "boat colors" do
     setup [:login_docs]
 
