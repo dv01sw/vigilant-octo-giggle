@@ -125,10 +125,7 @@ defmodule CaseManagerWeb.CaseForm do
             name="case[positions_sort][]"
             value="new"
             phx-click={JS.dispatch("change")}
-            class={[
-              "phx-submit-loading:opacity-75 btn  rounded-lg bg-emerald-600 hover:dark:bg-emerald-700 w-9 h-9 py-1 px-2",
-              "text-sm font-semibold leading-5 text-white active:text-white/80"
-            ]}
+            class="btn btn-square btn-success btn-sm w-9 h-9"
           >
             <.icon name="hero-plus-circle" class="w-5 h-5 text-white" />
           </button>
@@ -147,7 +144,7 @@ defmodule CaseManagerWeb.CaseForm do
               type="button"
               name="case[positions_drop][]"
               value={ef.index}
-              class="w-9 h-9 bg-rose-600 hover:bg-rose-700 btn !border-none rounded-lg py-1 px-2"
+              class="btn btn-square btn-error btn-sm w-9 h-9"
               phx-click={JS.dispatch("change")}
               data-confirm="Are you sure to delete this position?"
             >
@@ -315,12 +312,25 @@ defmodule CaseManagerWeb.CaseForm do
             force_validate={true}
           />
         </div>
-        <h2 class="text-primary pt-4 font-semibold">
-          Nationalities on Board
-        </h2>
+        <div class="flex between items-baseline justify-between">
+          <h2 class="text-primary pt-4 font-semibold grow">
+            Nationalities on Board
+          </h2>
+          <button
+            type="button"
+            name="case[nationalities_sort][]"
+            value="new"
+            phx-click={
+              JS.dispatch("change") |> JS.set_attribute({"open", ""}, to: "#nationalities-details")
+            }
+            class="btn btn-square btn-success btn-sm w-9 h-9"
+          >
+            <.icon name="hero-plus-circle" class="w-5 h-5 text-white" />
+          </button>
+        </div>
         <div id="nationalities-container">
-          <details>
-            <summary class="text-sm pb-2">
+          <details id="nationalities-details">
+            <summary class="text-sm pb-2 cursor-pointer">
               <.nationalities_summary
                 nationalities={Ecto.Changeset.get_field(@form.source, :nationalities)}
                 use_bold={true}
@@ -346,25 +356,13 @@ defmodule CaseManagerWeb.CaseForm do
                   type="button"
                   name="case[nationalities_drop][]"
                   value={f_nat.index}
-                  class="w-9 h-9 bg-rose-600 hover:bg-rose-700 btn !border-none rounded-lg py-1 px-2"
+                  class="btn btn-square btn-error btn-sm w-9 h-9"
                   phx-click={JS.dispatch("change")}
                 >
                   <.icon name="hero-trash" class="w-5 h-5 text-white" />
                 </button>
               </div>
             </.inputs_for>
-            <button
-              type="button"
-              name="case[nationalities_sort][]"
-              value="new"
-              phx-click={JS.dispatch("change")}
-              class={[
-                "phx-submit-loading:opacity-75 rounded-lg bg-emerald-600 hover:dark:bg-emerald-700  py-2 px-3",
-                "text-sm font-semibold leading-5 text-white active:text-white/80"
-              ]}
-            >
-              Add Nationality
-            </button>
             <input type="hidden" name="case[nationalities_drop][]" />
           </details>
         </div>
@@ -378,10 +376,7 @@ defmodule CaseManagerWeb.CaseForm do
             name="case[passengers_sort][]"
             value="new"
             phx-click={JS.dispatch("change")}
-            class={[
-              "phx-submit-loading:opacity-75 btn rounded-lg bg-emerald-600 hover:dark:bg-emerald-700 w-9 h-9 py-1 px-2",
-              "text-sm font-semibold leading-5 text-white active:text-white/80"
-            ]}
+            class="btn btn-square btn-success btn-sm w-9 h-9"
           >
             <.icon name="hero-plus-circle" class="w-5 h-5 text-white" />
           </button>
@@ -405,7 +400,7 @@ defmodule CaseManagerWeb.CaseForm do
               type="button"
               name="case[passengers_drop][]"
               value={pg.index}
-              class="w-9 h-9 bg-rose-600 hover:bg-rose-700 btn !border-none rounded-lg py-1 px-2"
+              class="btn btn-square btn-error btn-sm w-9 h-9"
               phx-click={JS.dispatch("change")}
               data-confirm="Are you sure to delete this passenger?"
             >
