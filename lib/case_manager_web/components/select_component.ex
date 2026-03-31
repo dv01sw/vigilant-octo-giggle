@@ -79,56 +79,61 @@ defmodule CaseManagerWeb.Components.SelectComponent do
   def render(assigns) do
     ~H"""
     <div
-      class="flex flex-row items-baseline gap-4 break-inside-avoid"
+      class="fieldset mb-2 break-inside-avoid"
       phx-target={@myself}
       id={@id}
       phx-click-away="hide_suggestions"
     >
-      <.label>{@label}</.label>
-      <div class="w-full">
-        <div class=" flex-wrap items-center gap-1">
-          <%= if (@mode || :assoc) == :assoc do %>
-            <.inputs_for_assoc
-              form={@form}
-              color_function={@color_function}
-              field_name={@field_name}
-              target={@myself}
-              label_fn={@label_fn}
-            />
-          <% else %>
-            <.inputs_for_list
-              form={@form}
-              color_function={@color_function}
-              field_name={@field_name}
-              target={@myself}
-              label_fn={@label_fn}
-            />
-          <% end %>
-        </div>
-        <.input
-          field={@form[:"new_#{@field_name}"]}
-          type="text"
-          placeholder={@placeholder}
-          phx-keyup="autocomplete_key"
-          onkeydown="return (event.keyCode!=13);"
-          phx-target={@myself}
-          autocomplete="off"
-        />
-        <input type="hidden" name={"case[#{@field_name}_drop][]"} />
+      <label>
+        <span :if={@label} class="label mb-1">{@label}</span>
+        <div class="w-full">
+          <div class=" flex-wrap items-center gap-1">
+            <%= if (@mode || :assoc) == :assoc do %>
+              <.inputs_for_assoc
+                form={@form}
+                color_function={@color_function}
+                field_name={@field_name}
+                target={@myself}
+                label_fn={@label_fn}
+              />
+            <% else %>
+              <.inputs_for_list
+                form={@form}
+                color_function={@color_function}
+                field_name={@field_name}
+                target={@myself}
+                label_fn={@label_fn}
+              />
+            <% end %>
+          </div>
+          <input
+            id={Phoenix.HTML.Form.input_id(@form, :"new_#{@field_name}")}
+            name={Phoenix.HTML.Form.input_name(@form, :"new_#{@field_name}")}
+            value={Phoenix.HTML.Form.input_value(@form, :"new_#{@field_name}")}
+            type="text"
+            class="input input-bordered w-full"
+            placeholder={@placeholder}
+            phx-keyup="autocomplete_key"
+            onkeydown="return (event.keyCode!=13);"
+            phx-target={@myself}
+            autocomplete="off"
+          />
+          <input type="hidden" name={"case[#{@field_name}_drop][]"} />
 
-        <div>
-          <%= for {suggestion, index} <- Enum.with_index(@suggestions) do %>
-            <div
-              class={"suggestion #{if index == @selected_index, do: "bg-indigo-200"} rounded-sm p-1"}
-              phx-click="select_value"
-              phx-target={@myself}
-              phx-value-index={index}
-            >
-              {@label_fn.(suggestion)}
-            </div>
-          <% end %>
+          <div>
+            <%= for {suggestion, index} <- Enum.with_index(@suggestions) do %>
+              <div
+                class={"suggestion #{if index == @selected_index, do: "bg-indigo-200"} rounded-sm p-1"}
+                phx-click="select_value"
+                phx-target={@myself}
+                phx-value-index={index}
+              >
+                {@label_fn.(suggestion)}
+              </div>
+            <% end %>
+          </div>
         </div>
-      </div>
+      </label>
     </div>
     """
   end

@@ -3,16 +3,28 @@ defmodule CaseManagerWeb.CoreComponents do
   Provides core UI components.
 
   At first glance, this module may seem daunting, but its goal is to provide
-  core building blocks for your application, such as modals, tables, and
-  forms. The components consist mostly of markup and are well-documented
+  core building blocks for your application, such as tables, forms, and
+  inputs. The components consist mostly of markup and are well-documented
   with doc strings and declarative assigns. You may customize and style
   them in any way you want, based on your application growth and needs.
 
-  The default components use Tailwind CSS, a utility-first CSS framework.
-  See the [Tailwind CSS documentation](https://tailwindcss.com) to learn
-  how to customize them or feel free to swap in another framework altogether.
+  The foundation for styling is Tailwind CSS, a utility-first CSS framework,
+  augmented with daisyUI, a Tailwind CSS plugin that provides UI components
+  and themes. Here are useful references:
 
-  Icons are provided by [heroicons](https://heroicons.com). See `icon/1` for usage.
+    * [daisyUI](https://daisyui.com/docs/intro/) - a good place to get
+      started and see the available components.
+
+    * [Tailwind CSS](https://tailwindcss.com) - the foundational framework
+      we build on. You will use it for layout, sizing, flexbox, grid, and
+      spacing.
+
+    * [Heroicons](https://heroicons.com) - see `icon/1` for usage.
+
+    * [Phoenix.Component](https://hexdocs.pm/phoenix_live_view/Phoenix.Component.html) -
+      the component system used by Phoenix. Some components, such as `<.link>`
+      and `<.form>`, are defined there.
+
   """
   use Phoenix.Component
 
@@ -192,32 +204,40 @@ defmodule CaseManagerWeb.CoreComponents do
   end
 
   @doc """
-  Renders a button.
+  Renders a button with navigation support.
 
   ## Examples
 
       <.button>Send!</.button>
-      <.button phx-click="go" class="ml-2">Send!</.button>
+      <.button phx-click="go" variant="primary">Send!</.button>
+      <.button navigate={~p"/"}>Home</.button>
   """
-  attr :type, :string, default: nil
-  attr :class, :string, default: nil
-  attr :rest, :global, include: ~w(disabled form name value)
-
+  attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
+  attr :class, :any
+  attr :variant, :string, values: ~w(primary)
   slot :inner_block, required: true
 
-  def button(assigns) do
-    ~H"""
-    <button
-      type={@type}
-      class={[
-        "btn btn-neutral px-2 py-0 text-sm shadow-none px-3 phx-submit-loading:opacity-75",
-        @class
-      ]}
-      {@rest}
-    >
-      {render_slot(@inner_block)}
-    </button>
-    """
+  def button(%{rest: rest} = assigns) do
+    variants = %{"primary" => "btn-primary", nil => "btn-primary btn-soft"}
+
+    assigns =
+      assign_new(assigns, :class, fn ->
+        ["btn", Map.fetch!(variants, assigns[:variant])]
+      end)
+
+    if rest[:href] || rest[:navigate] || rest[:patch] do
+      ~H"""
+      <.link class={@class} {@rest}>
+        {render_slot(@inner_block)}
+      </.link>
+      """
+    else
+      ~H"""
+      <button class={@class} {@rest}>
+        {render_slot(@inner_block)}
+      </button>
+      """
+    end
   end
 
   @doc """
@@ -275,8 +295,7 @@ defmodule CaseManagerWeb.CoreComponents do
             {@main_title}
           </button>
         </a>
-        
-    <!-- Dropdown toggle -->
+        <!-- Dropdown toggle -->
         <button
           type="button"
           class={[
@@ -289,8 +308,7 @@ defmodule CaseManagerWeb.CoreComponents do
         >
           <.icon name="hero-chevron-down-solid" class="h-4 mt-1 w-3" />
         </button>
-        
-    <!-- Dropdown menu -->
+        <!-- Dropdown menu -->
         <div
           id={"#{@id}-menu"}
           class="hidden absolute left-0 top-full mt-1 w-full rounded-lg bg-zinc-900 dark:bg-zinc-700 shadow-lg z-1"
@@ -333,13 +351,27 @@ defmodule CaseManagerWeb.CoreComponents do
     * For live file uploads, see `Phoenix.Component.live_file_input/1`
 
   See https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input
-  for more information. Unsupported types, such as hidden and radio,
-  are best written directly in your templates.
+  for more information. Unsupported types, such as radio, are best
+  written directly in your templates.
 
   ## Examples
 
-      <.input field={@form[:email]} type="email" />
-      <.input name="my-input" errors={["oh no!"]} />
+  ```heex
+  <.input field={@form[:email]} type="email" />
+  <.input name="my-input" errors={["oh no!"]} />
+  ```
+
+  ## Select type
+
+  When using `type="select"`, you must pass the `options` and optionally
+  a `value` to mark which option should be preselected.
+
+  ```heex
+  <.input field={@form[:user_type]} type="select" options={["Admin": "admin", "User": "user"]} />
+  ```
+
+  For more information on what kind of data can be passed to `options` see
+  [`options_for_select`](https://hexdocs.pm/phoenix_html/Phoenix.HTML.Form.html#options_for_select/2).
   """
   attr :id, :any, default: nil
   attr :name, :any
@@ -349,8 +381,8 @@ defmodule CaseManagerWeb.CoreComponents do
   attr :type, :string,
     default: "text",
     values:
-      ~w(checkbox color color_palette date datetime-local email file hidden month number password
-               range radio search select tel text textarea time url week radiogroup)
+      ~w(checkbox radio color color_palette date datetime-local email file month number password
+               search select tel text textarea time url week hidden)
 
   attr :field, Phoenix.HTML.FormField,
     doc: "a form field struct retrieved from the form, for example: @form[:email]"
@@ -365,9 +397,10 @@ defmodule CaseManagerWeb.CoreComponents do
     doc: "Whether to preprocess the options to add the current value as an option"
 
   attr :multiple, :boolean, default: false, doc: "the multiple flag for select inputs"
-  attr :class, :string, default: ""
-  attr :wrapper_class, :string, default: ""
-  attr :label_class, :string, default: ""
+  attr :class, :string, default: nil
+  attr :wrapper_class, :string, default: nil
+  attr :label_class, :string, default: nil
+  attr :error_class, :any, default: nil, doc: "the input error class to use over defaults"
 
   attr :force_validate, :boolean,
     default: false,
@@ -398,19 +431,27 @@ defmodule CaseManagerWeb.CoreComponents do
       end)
 
     ~H"""
-    <div class={["flex items-center gap-4  break-inside-avoid", @wrapper_class]}>
-      <.label for={@id} class={@label_class}>{@label}</.label>
-
-      <input type="hidden" name={@name} value="false" />
-      <input
-        type="checkbox"
-        id={@id}
-        name={@name}
-        value="true"
-        checked={@checked}
-        class={["checkbox", @class]}
-        {@rest}
-      />
+    <div class="fieldset mb-2">
+      <label for={@id}>
+        <input
+          type="hidden"
+          name={@name}
+          value="false"
+          disabled={@rest[:disabled]}
+          form={@rest[:form]}
+        />
+        <span class="label">
+          <input
+            type="checkbox"
+            id={@id}
+            name={@name}
+            value="true"
+            checked={@checked}
+            class={@class || "checkbox checkbox-sm"}
+            {@rest}
+          />{@label}
+        </span>
+      </label>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -418,28 +459,24 @@ defmodule CaseManagerWeb.CoreComponents do
 
   def input(%{type: "select"} = assigns) do
     ~H"""
-    <div class={["flex items-center gap-4 break-inside-avoid", @wrapper_class]}>
-      <.label :if={@label} for={@id} class={@label_class}>
-        {@label}
-      </.label>
-      <select
-        id={@id}
-        name={@name}
-        class={[
-          "select select-bordered w-full",
-          @errors != [] && "select-error has-errors",
-          @class
-        ]}
-        multiple={@multiple}
-        {@rest}
-      >
-        <option :if={@prompt} value="">{@prompt}</option>
-        <%= if @add_invalid_options do %>
-          {CaseManagerWeb.Components.FormOptions.options_for_select_with_invalid(@options, @value)}
-        <% else %>
-          {Phoenix.HTML.Form.options_for_select(@options, @value)}
-        <% end %>
-      </select>
+    <div class={["fieldset mb-2", @wrapper_class]} {@rest}>
+      <label for={@id}>
+        <span :if={@label} class="label mb-1">{@label}</span>
+        <select
+          id={@id}
+          name={@name}
+          class={[@class || "w-full select", @errors != [] && (@error_class || "select-error")]}
+          multiple={@multiple}
+          {@rest}
+        >
+          <option :if={@prompt} value="">{@prompt}</option>
+          <%= if @add_invalid_options do %>
+            {CaseManagerWeb.Components.FormOptions.options_for_select_with_invalid(@options, @value)}
+          <% else %>
+            {Phoenix.HTML.Form.options_for_select(@options, @value)}
+          <% end %>
+        </select>
+      </label>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -447,18 +484,21 @@ defmodule CaseManagerWeb.CoreComponents do
 
   def input(%{type: "radiogroup"} = assigns) do
     ~H"""
-    <div class={["flex  gap-4 break-inside-avoid", @wrapper_class]} {@rest}>
-      <.label :if={@label} class={@label_class}>{@label}</.label>
-      <div class="flex">
-        <.input
-          :for={value <- @options}
-          type="radio"
-          name={@name}
-          id={"#{@id}_#{value}"}
-          value={value}
-          checked={@value == value}
-        />
-      </div>
+    <div class={["fieldset mb-2", @wrapper_class]} {@rest}>
+      <label>
+        <span :if={@label} class="label mb-1">{@label}</span>
+        <div class="flex gap-4">
+          <.input
+            :for={value <- @options}
+            type="radio"
+            name={@name}
+            id={"#{@id}_#{value}"}
+            value={value}
+            checked={@value == value}
+          />
+        </div>
+      </label>
+      <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
   end
@@ -479,39 +519,41 @@ defmodule CaseManagerWeb.CoreComponents do
       ])
 
     ~H"""
-    <div class={["flex items-center gap-4 break-inside-avoid", @wrapper_class]} {@rest}>
-      <.label :if={@label} for={@id} class={@label_class}>{@label}</.label>
-      <div class="flex flex-wrap gap-2">
-        <input
-          type="radio"
-          name={@name}
-          id={"#{@id}_none"}
-          value=""
-          checked={@value == "" || is_nil(@value)}
-          class="sr-only peer"
-          hidden
-        />
-        <div :for={color <- @colors} class="relative">
+    <div class={["fieldset mb-2", @wrapper_class]} {@rest}>
+      <label>
+        <span :if={@label} class="label mb-1">{@label}</span>
+        <div class="flex flex-wrap gap-2">
           <input
             type="radio"
             name={@name}
-            id={"#{@id}_#{color}"}
-            value={color}
-            checked={@value == color}
+            id={"#{@id}_none"}
+            value=""
+            checked={@value == "" || is_nil(@value)}
             class="sr-only peer"
+            hidden
           />
-          <label
-            for={"#{@id}_#{color}"}
-            class={[
-              "w-8 h-8 rounded-md cursor-pointer border-2 border-transparent block",
-              color_class(color),
-              "peer-checked:ring-2 peer-checked:ring-offset-2 dark:peer-checked:ring-offset-zinc-800 peer-checked:ring-blue-500"
-            ]}
-            aria-label={color}
-          >
-          </label>
+          <div :for={color <- @colors} class="relative">
+            <input
+              type="radio"
+              name={@name}
+              id={"#{@id}_#{color}"}
+              value={color}
+              checked={@value == color}
+              class="sr-only peer"
+            />
+            <label
+              for={"#{@id}_#{color}"}
+              class={[
+                "w-8 h-8 rounded-md cursor-pointer border-2 border-transparent block",
+                color_class(color),
+                "peer-checked:ring-2 peer-checked:ring-offset-2 dark:peer-checked:ring-offset-zinc-800 peer-checked:ring-blue-500"
+              ]}
+              aria-label={color}
+            >
+            </label>
+          </div>
         </div>
-      </div>
+      </label>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -519,17 +561,21 @@ defmodule CaseManagerWeb.CoreComponents do
 
   def input(%{type: "radio"} = assigns) do
     ~H"""
-    <div class={["flex flex-row items-center gap-2 break-inside-avoid", @wrapper_class]} {@rest}>
-      <input
-        type="radio"
-        name={@name}
-        id={@id}
-        value={@value || nil}
-        checked={@checked}
-        class={["radio", @class]}
-        {@rest}
-      />
-      <.label for={@id} class={@label_class}>{@label || @value}</.label>
+    <div class={["fieldset mb-2", @wrapper_class]} {@rest}>
+      <label for={@id}>
+        <span class="label flex items-center gap-2">
+          <input
+            type="radio"
+            name={@name}
+            id={@id}
+            value={@value || nil}
+            checked={@checked}
+            class={["radio", @class]}
+            {@rest}
+          />
+          <span>{@label || @value}</span>
+        </span>
+      </label>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -538,21 +584,21 @@ defmodule CaseManagerWeb.CoreComponents do
   def input(%{type: "textarea"} = assigns) do
     ~H"""
     <div class={[
-      "flex flex-row items-center gap-4  break-inside-avoid tabular-nums slashed-zero",
+      "fieldset mb-2 break-inside-avoid tabular-nums slashed-zero",
       @wrapper_class
     ]}>
-      <.label :if={@label} for={@id} class={@label_class}>{@label}</.label>
-      <textarea
-        id={@id}
-        name={@name}
-        class={[
-          "textarea textarea-bordered w-full",
-          "min-h-[6rem]",
-          @errors != [] && "textarea-error has-errors",
-          @class
-        ]}
-        {@rest}
-      ><%= Phoenix.HTML.Form.normalize_value("textarea", @value) %></textarea>
+      <label for={@id}>
+        <span :if={@label} class="label mb-1">{@label}</span>
+        <textarea
+          id={@id}
+          name={@name}
+          class={[
+            @class || "w-full textarea",
+            @errors != [] && (@error_class || "textarea-error")
+          ]}
+          {@rest}
+        >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
+      </label>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -560,40 +606,29 @@ defmodule CaseManagerWeb.CoreComponents do
 
   def input(%{type: "hidden"} = assigns) do
     ~H"""
-    <div class={["invisible inline", @wrapper_class]}>
-      <input
-        type={@type}
-        name={@name}
-        id={@id}
-        value={Phoenix.HTML.Form.normalize_value(@type, @value)}
-        {@rest}
-      />
-    </div>
+    <input type="hidden" id={@id} name={@name} value={@value} {@rest} />
     """
   end
 
   # All other inputs text, datetime-local, url, password, etc. are handled here...
   def input(assigns) do
     ~H"""
-    <div class={["flex flex-row items-center gap-4 break-inside-avoid ", @wrapper_class]}>
-      <%= if (is_binary(@label) && String.trim(@label) != "") do %>
-        <.label for={@id} class={@label_class}>{@label}</.label>
-      <% end %>
-      <div class="w-full">
+    <div class={["fieldset mb-2 tabular-nums slashed-zero", @wrapper_class]}>
+      <label for={@id}>
+        <span :if={@label} class="label mb-1">{@label}</span>
         <input
           type={@type}
           name={@name}
           id={@id}
           value={Phoenix.HTML.Form.normalize_value(@type, @value)}
           class={[
-            "input input-bordered w-full",
-            @errors != [] && "input-error has-errors",
-            @class
+            @class || "w-full input",
+            @errors != [] && (@error_class || "input-error")
           ]}
           {@rest}
         />
-        <.error :for={msg <- @errors}>{msg}</.error>
-      </div>
+      </label>
+      <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
   end
@@ -697,7 +732,7 @@ defmodule CaseManagerWeb.CoreComponents do
         <.h1>
           {render_slot(@inner_block)}
         </.h1>
-        <p :if={@subtitle != []} class="mt-2 text-sm leading-5 text-zinc-700 dark:text-zinc-300">
+        <p :if={@subtitle != []} class="mt-2 text-sm leading-5 text-base-content/70">
           {render_slot(@subtitle)}
         </p>
       </div>
@@ -811,11 +846,10 @@ defmodule CaseManagerWeb.CoreComponents do
   ## Examples
 
       <.table id="users" rows={@users}>
-        <:col :let={user} label="id"><%= user.id %></:col>
-        <:col :let={user} label="username"><%= user.username %></:col>
+        <:col :let={user} label="id">{user.id}</:col>
+        <:col :let={user} label="username">{user.username}</:col>
       </.table>
   """
-
   attr :id, :string, required: true
   attr :rows, :list, required: true
   attr :row_id, :any, default: nil, doc: "the function for generating the row id"
@@ -896,14 +930,16 @@ defmodule CaseManagerWeb.CoreComponents do
 
   def list(assigns) do
     ~H"""
-    <div class="mt-4">
-      <dl class="-my-4 divide-y divide-zinc-100 dark:divide-zinc-800">
-        <div :for={item <- @item} class="flex gap-4 py-2 text-sm leading-5 sm:gap-8">
-          <dt class="w-1/4 flex-none dark:text-zinc-300">{item.title}</dt>
-          <dd class="text-zinc-700 dark:text-zinc-300 break-words">{render_slot(item)}</dd>
+    <ul class="list px-0">
+      <li :for={item <- @item} class="list-row py-2 px-0 flex gap-4 sm:gap-8 items-baseline">
+        <div class="w-1/4 flex-none font-semibold text-zinc-500 dark:text-zinc-300">
+          {item.title}
         </div>
-      </dl>
-    </div>
+        <div class="text-zinc-700 dark:text-zinc-300 break-words">
+          {render_slot(item)}
+        </div>
+      </li>
+    </ul>
     """
   end
 
@@ -943,15 +979,15 @@ defmodule CaseManagerWeb.CoreComponents do
   width, height, and background color classes.
 
   Icons are extracted from the `deps/heroicons` directory and bundled within
-  your compiled main.css by the plugin in your `assets/tailwind.config.js`.
+  your compiled app.css by the plugin in `assets/vendor/heroicons.js`.
 
   ## Examples
 
-      <.icon name="hero-x-mark-solid" />
-      <.icon name="hero-arrow-path" class="ml-1 w-3 h-3 animate-spin" />
+      <.icon name="hero-x-mark" />
+      <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
   """
   attr :name, :string, required: true
-  attr :class, :string, default: nil
+  attr :class, :any, default: "size-4"
 
   def icon(%{name: "hero-" <> _} = assigns) do
     ~H"""

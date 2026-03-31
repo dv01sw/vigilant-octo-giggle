@@ -63,7 +63,6 @@ defmodule CaseManagerWeb.CaseForm do
         />
         <.input
           field={@form[:notes]}
-          class="h-48"
           type="textarea"
           label="Notes"
           force_validate={@validate_now}
@@ -135,20 +134,20 @@ defmodule CaseManagerWeb.CaseForm do
           </button>
         </div>
         <.inputs_for :let={ef} field={@form[:positions]}>
-          <div class="break-inside-avoid-column flex flex-row gap-4">
+          <div class="break-inside-avoid-column flex flex-row items-center gap-4 mb-2" id={ef.id}>
             <input type="hidden" name="case[positions_sort][]" value={ef.index} />
             <.input
               type="text"
               field={ef[:short_code]}
               placeholder="DEG MIN (SEC) / DEG MIN (SEC)"
-              wrapper_class="flex-grow"
+              wrapper_class="flex-grow !mb-0"
             />
-            <.input type="datetime-local" field={ef[:timestamp]} wrapper_class="flex-grow" />
+            <.input type="datetime-local" field={ef[:timestamp]} wrapper_class="flex-grow !mb-0" />
             <button
               type="button"
               name="case[positions_drop][]"
               value={ef.index}
-              class="w-9 h-9 bg-rose-600 hover:bg-rose-700 btn rounded-lg py-1 px-2"
+              class="w-9 h-9 bg-rose-600 hover:bg-rose-700 btn !border-none rounded-lg py-1 px-2"
               phx-click={JS.dispatch("change")}
               data-confirm="Are you sure to delete this position?"
             >
@@ -239,12 +238,12 @@ defmodule CaseManagerWeb.CaseForm do
           force_validate={@validate_now}
         />
 
-        <div class="flex gap-4 flex-row flex-wrap">
+        <div class="flex gap-x-4 gap-y-0.5 flex-row flex-wrap">
           <.input
             field={@form[:boat_number_of_engines]}
             type="number"
             label="Total Number of Engines"
-            wrapper_class="flex flex-row items-baseline gap-4 break-inside-avoid  w-2/5 flex-grow"
+            wrapper_class="flex flex-row items-baseline gap-4 break-inside-avoid  w-2/5 flex-grow !mb-0 py-1"
             force_validate={@validate_now}
           />
           <.input
@@ -252,67 +251,67 @@ defmodule CaseManagerWeb.CaseForm do
             type="number"
             label="Number of Running Engines"
             min="0"
-            wrapper_class="flex flex-row items-baseline gap-4 break-inside-avoid  w-2/5 flex-grow"
+            wrapper_class="flex flex-row items-baseline gap-4 break-inside-avoid  w-2/5 flex-grow !mb-0 py-1"
             force_validate={@validate_now}
           />
         </div>
 
         <h1 class="text-primary pt-8 font-semibold">People on Board</h1>
-        <div class="flex gap-4 flex-row flex-wrap">
+        <div class="flex gap-x-4 gap-y-0.5 flex-row flex-wrap">
           <.input
             field={@form[:pob_total]}
             type="number"
             label="Total"
-            wrapper_class="w-2/5 flex-grow"
+            wrapper_class="w-2/5 flex-grow !mb-0 py-1"
             force_validate={true}
           />
           <.input
             field={@form[:pob_men]}
             type="number"
             label="Men"
-            wrapper_class="w-2/5 flex-grow"
+            wrapper_class="w-2/5 flex-grow !mb-0 py-1"
             force_validate={true}
           />
           <.input
             field={@form[:pob_women]}
             type="number"
             label="Women"
-            wrapper_class="w-2/5 flex-grow"
+            wrapper_class="w-2/5 flex-grow !mb-0 py-1"
             force_validate={true}
           />
           <.input
             field={@form[:pob_minors]}
             type="number"
             label="Minors"
-            wrapper_class="w-2/5 flex-grow"
+            wrapper_class="w-2/5 flex-grow !mb-0 py-1"
             force_validate={true}
           />
           <.input
             field={@form[:pob_gender_ambiguous]}
             type="number"
-            label="Gender ambigous"
-            wrapper_class="w-2/5 flex-grow"
+            label="Gender ambiguous"
+            wrapper_class="w-2/5 flex-grow !mb-0 py-1"
             force_validate={true}
           />
           <.input
             field={@form[:pob_medical_cases]}
             type="number"
             label="Medical Cases"
-            wrapper_class="w-2/5 flex-grow"
+            wrapper_class="w-2/5 flex-grow !mb-0 py-1"
             force_validate={true}
           />
           <.input
             field={@form[:people_dead]}
             type="number"
             label="Dead"
-            wrapper_class="w-2/5 flex-grow"
+            wrapper_class="w-2/5 flex-grow !mb-0 py-1"
             force_validate={true}
           />
           <.input
             field={@form[:people_missing]}
             type="number"
             label="Missing"
-            wrapper_class="w-2/5 flex-grow"
+            wrapper_class="w-2/5 flex-grow !mb-0 py-1"
             force_validate={true}
           />
         </div>
@@ -328,24 +327,26 @@ defmodule CaseManagerWeb.CaseForm do
               />
             </summary>
             <.inputs_for :let={f_nat} field={@form[:nationalities]}>
-              <div class="flex items-center space-x-2 mb-2" id={"nationality-#{f_nat.index}"}>
+              <div class="flex items-center space-x-2 mb-2" id={f_nat.id}>
                 <.input
                   field={f_nat[:country]}
                   type="select"
                   options={CaseManager.CountryCodes.get_country_codes()}
                   add_invalid_options={true}
+                  wrapper_class="!mb-0"
                 />
                 <.input
                   field={f_nat[:count]}
                   type="number"
                   min="0"
                   placeholder="Leave empty if unknown"
+                  wrapper_class="!mb-0"
                 />
                 <button
                   type="button"
                   name="case[nationalities_drop][]"
                   value={f_nat.index}
-                  class="w-9 h-9 mt-2 bg-rose-600 hover:bg-rose-700 rounded-lg py-1 px-2"
+                  class="w-9 h-9 bg-rose-600 hover:bg-rose-700 btn !border-none rounded-lg py-1 px-2"
                   phx-click={JS.dispatch("change")}
                 >
                   <.icon name="hero-trash" class="w-5 h-5 text-white" />
@@ -369,7 +370,7 @@ defmodule CaseManagerWeb.CaseForm do
         </div>
 
         <div class="flex between items-baseline justify-between">
-          <h2 class="text-primary pt-4 font-semibold">
+          <h2 class="text-primary pt-4 font-semibold grow">
             Individual Passengers
           </h2>
           <button
@@ -385,26 +386,26 @@ defmodule CaseManagerWeb.CaseForm do
             <.icon name="hero-plus-circle" class="w-5 h-5 text-white" />
           </button>
         </div>
-        <.inputs_for :let={ef} field={@form[:passengers]}>
-          <div class="break-inside-avoid-column flex flex-row gap-4">
-            <input type="hidden" name="case[passengers_sort][]" value={ef.index} />
+        <.inputs_for :let={pg} field={@form[:passengers]}>
+          <div class="break-inside-avoid-column flex flex-row items-center gap-4 mb-2" id={pg.id}>
+            <input type="hidden" name="case[passengers_sort][]" value={pg.index} />
             <.input
               type="text"
-              field={ef[:name]}
+              field={pg[:name]}
               placeholder="Name of person"
-              wrapper_class="flex-grow"
+              wrapper_class="flex-grow !mb-0"
             />
             <.input
-              type="textarea"
-              field={ef[:description]}
-              wrapper_class="flex-grow"
+              type="text"
+              field={pg[:description]}
+              wrapper_class="flex-grow !mb-0"
               placeholder="Details of the person"
             />
             <button
               type="button"
               name="case[passengers_drop][]"
-              value={ef.index}
-              class="w-9 h-9 mt-2 bg-rose-600 hover:bg-rose-700 rounded-lg py-1 px-2"
+              value={pg.index}
+              class="w-9 h-9 bg-rose-600 hover:bg-rose-700 btn !border-none rounded-lg py-1 px-2"
               phx-click={JS.dispatch("change")}
               data-confirm="Are you sure to delete this passenger?"
             >
@@ -413,6 +414,7 @@ defmodule CaseManagerWeb.CaseForm do
           </div>
         </.inputs_for>
 
+        <input type="hidden" name="case[passengers_drop][]" />
         <h1 class="text-primary pt-8 font-semibold">Outcome</h1>
         <.input
           field={@form[:outcome]}
