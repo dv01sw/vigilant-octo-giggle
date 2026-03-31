@@ -261,7 +261,8 @@ body.initial-mount-complete .fade-in {
 }
 
 @layer utilities {
-    .input {
+    .input,
+    .textarea {
         @supports (color: color-mix(in lab, red, red)) {
             --input-color: color-mix(
                 in oklab,
