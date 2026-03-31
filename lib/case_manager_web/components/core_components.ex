@@ -634,43 +634,14 @@ defmodule CaseManagerWeb.CoreComponents do
   end
 
   @doc """
-  Renders a label.
-  """
-  attr :for, :string, default: nil
-  attr :class, :string, default: ""
-  slot :inner_block, required: true
-
-  def label(assigns) do
-    ~H"""
-    <%= if (@inner_block) do %>
-      <label
-        for={@for}
-        class={[
-          "block text-sm font-semibold leading-5 text-zinc-800 dark:text-zinc-200 w-28 shrink-0",
-          @class
-        ]}
-      >
-        {render_slot(@inner_block)}
-      </label>
-    <% end %>
-    """
-  end
-
-  @doc """
   Generates a generic error message.
   """
   slot :inner_block, required: true
-  attr :is_warning, :boolean, default: false
 
   def error(assigns) do
     ~H"""
-    <p class={["mt-1 flex gap-2 text-sm leading-5 text-rose-600", @is_warning && "!text-amber-600"]}>
-      <.icon
-        name={
-          if @is_warning, do: "hero-exclamation-triangle-mini", else: "hero-exclamation-circle-mini"
-        }
-        class="mt-0.25 h-5 w-5 flex-none"
-      />
+    <p class="mt-1 flex gap-2 text-sm leading-5 text-rose-600">
+      <.icon name="hero-exclamation-circle-mini" class="mt-0.25 h-5 w-5 flex-none" />
       {render_slot(@inner_block)}
     </p>
     """
@@ -687,31 +658,6 @@ defmodule CaseManagerWeb.CoreComponents do
       <.icon name="hero-exclamation-triangle-mini" class="mt-0.5 h-5 w-5 flex-none" />
       {render_slot(@inner_block)}
     </p>
-    """
-  end
-
-  @doc """
-  Generates a hint if the data could not be processed automatically.
-  """
-  attr :field_name, :string
-  attr :use_structured, :boolean, default: false
-  attr :is_warning, :boolean, default: false
-  slot :inner_block, required: true
-
-  def parsing_hint(assigns) do
-    ~H"""
-    <.error is_warning={@is_warning}>
-      <%= if @use_structured do %>
-        An unknown place was set. Please choose an existing place and clear this field.
-      <% else %>
-        <%= if @is_warning do %>
-          Please check the value for {@field_name}:
-        <% else %>
-          Couldn't process the value for {@field_name}:
-        <% end %>
-        <strong>{render_slot(@inner_block)}</strong>
-      <% end %>
-    </.error>
     """
   end
 
@@ -1348,45 +1294,6 @@ defmodule CaseManagerWeb.CoreComponents do
       <div class={["markdown", @class]}>
         {sanitize(Earmark.as_html!(@processed_text, breaks: true), :basic_html)}
       </div>
-    <% end %>
-    """
-  end
-
-  @doc """
-  Renders a parsing hint for imported case data if the specified key exists.
-  Takes the assigns map, the key to check for in the imported case, and a human-readable field description.
-
-  ## Examples
-
-      <.imported_case_hint assigns={assigns} key={:departed_at_string} field_name="Time of departure" />
-  """
-  attr :assigns, :map, required: true
-  attr :key, :atom, required: true
-  attr :field_name, :string, required: true
-  attr :use_structured, :boolean, default: false
-  attr :is_warning, :boolean, default: false
-
-  def imported_case_hint(assigns) do
-    value =
-      with true <- is_map_key(assigns.assigns, :imported_case),
-           imported_case when not is_nil(imported_case) <- assigns.assigns.imported_case,
-           true <- Map.has_key?(imported_case, assigns.key) do
-        Map.get(imported_case, assigns.key)
-      else
-        _ -> nil
-      end
-
-    assigns = assign(assigns, :value, value)
-
-    ~H"""
-    <%= if @value do %>
-      <.parsing_hint
-        field_name={@field_name}
-        use_structured={@use_structured}
-        is_warning={@is_warning}
-      >
-        {@value}
-      </.parsing_hint>
     <% end %>
     """
   end
