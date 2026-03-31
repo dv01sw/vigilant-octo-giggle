@@ -261,6 +261,9 @@ body.initial-mount-complete .fade-in {
 }
 
 @layer utilities {
+    .label {
+        color: var(--color-base-content);
+    }
     .input,
     .textarea {
         @supports (color: color-mix(in lab, red, red)) {
