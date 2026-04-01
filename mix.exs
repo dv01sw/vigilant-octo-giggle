@@ -113,7 +113,7 @@ defmodule CaseManager.MixProject do
       {:flop_phoenix, "~> 0.25.3"},
       {:earmark, "== 1.4.45"},
       {:geo_postgis, "~> 3.6"},
-      {:credo, "~> 1.7.7", only: [:dev, :test], runtime: false},
+      {:credo, "== 1.7.13", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.14.0", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:csv, "~> 3.2.1"},
