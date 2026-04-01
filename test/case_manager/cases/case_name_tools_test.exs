@@ -96,6 +96,23 @@ defmodule CaseManager.Cases.CaseNameToolsTest do
              ]
     end
 
+    test "returns multiple CaseNames for multiple matches with ambigous" do
+      assert parse_case_names("EB1234-2023 and ADC5678-2024") == [
+               %CaseName{
+                 classification: "EB",
+                 counter: 1234,
+                 suffix: nil,
+                 year: 2023
+               },
+               %CaseName{
+                 classification: "ADC",
+                 counter: 5678,
+                 suffix: nil,
+                 year: 2024
+               }
+             ]
+    end
+
     test "returns multiple case names if present" do
       assert parse_case_names("EB1234-2023/AP5678-2024") == [
                %CaseName{

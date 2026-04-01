@@ -7,7 +7,7 @@ defmodule CaseManager.Cases.CaseNameTools do
   end
 
   def valid_case_prefixes() do
-    Application.get_env(:case_manager, :valid_case_prefixes, ["DC", "AP", "3SC", "EB"])
+    Application.get_env(:case_manager, :valid_case_prefixes, ["ADC", "DC", "AP", "3SC", "EB"])
   end
 
   @doc """
@@ -148,15 +148,6 @@ defmodule CaseManager.Cases.CaseNameTools do
     Regex.scan(case_name_regex(loose), message)
     |> Enum.map(fn match -> handle_match(match, loose) end)
     |> Enum.reject(&is_nil/1)
-  end
-
-  def counter_group?(string) do
-    case string do
-      "DC" -> :dc
-      "EB" -> :dc
-      "AP" -> :ap
-      "3SC" -> :tsc
-    end
   end
 
   defp handle_match([_all, classification, counter, "", year], _loose) do
