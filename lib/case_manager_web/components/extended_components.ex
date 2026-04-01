@@ -34,7 +34,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
       phx-target={@target}
       phx-change={@on_change}
       phx-submit={@on_change}
-      class={["grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2", @class]}
+      class={["grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0", @class]}
     >
       <.filter_fields :let={i} form={@form} fields={@fields}>
         <.input
@@ -42,8 +42,6 @@ defmodule CaseManagerWeb.ExtendedComponents do
           label={i.label}
           type={i.type}
           phx-debounce={150}
-          class="inline mr-0"
-          label_class="mr-2 inline"
           {i.rest}
         />
       </.filter_fields>

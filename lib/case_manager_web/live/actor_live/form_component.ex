@@ -18,8 +18,9 @@ defmodule CaseManagerWeb.ActorLive.FormComponent do
         phx-target={@myself}
         phx-change="validate"
         phx-submit="save"
+        class="mt-4"
       >
-        <.input field={@form[:name]} type="text" class="mt-4" label="Name" />
+        <.input field={@form[:name]} type="text" label="Name" />
         <.input field={@form[:description]} type="textarea" label="Description" />
         <.input
           field={@form[:type]}
