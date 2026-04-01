@@ -39,8 +39,9 @@ if System.get_env("ENABLE_API_DANGEROUS_DELETE") == "true" do
 end
 
 maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
+pos_database_url = System.get_env("POS_DATABASE_URL")
 
-if pos_database_url = System.get_env("POS_DATABASE_URL") do
+if pos_database_url && config_env() != :test do
   config :case_manager, CaseManager.LivePositionsRepo,
     url: pos_database_url,
     pool_size: 3,
