@@ -167,7 +167,11 @@ const liveSocket = new LiveSocket("/live", Socket, {
   hooks: Hooks,
   dom: {
     onBeforeElUpdated: (fromEl, toEl) => {
-      if (["DIALOG", "DETAILS", "TEXTAREA"].indexOf(fromEl.tagName) >= 0) {
+      if (fromEl.tagName === "TEXTAREA") {
+        toEl.style.width = fromEl.style.width;
+        toEl.style.height = fromEl.style.height;
+      }
+      if (["DIALOG", "DETAILS"].indexOf(fromEl.tagName) >= 0) {
         Array.from(fromEl.attributes).forEach((attr) => {
           toEl.setAttribute(attr.name, attr.value);
         });

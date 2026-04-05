@@ -391,7 +391,7 @@ defmodule CaseManagerWeb.CaseForm do
               wrapper_class="flex-grow !mb-0"
             />
             <.input
-              type="text"
+              type="textarea"
               field={pg[:description]}
               wrapper_class="flex-grow !mb-0"
               placeholder="Details of the person"
