@@ -4,5 +4,21 @@
     height="h-full"
     padding="p-0"
     case_positions={@case_positions}
+    live_action={@live_action}
   />
+
+  <.live_component
+    module={CaseManagerWeb.LiveMap.SettingsWindowComponent}
+    id="settings-window-component"
+    live_action={@live_action}
+  />
+
+  <div :if={@live_action in [:add_marker, :edit_marker]}>
+    <.live_component
+      module={CaseManagerWeb.LiveMap.MarkerWindowComponent}
+      id="marker-window-component"
+      live_action={@live_action}
+      marker_id_to_edit={@marker_id_to_edit}
+    />
+  </div>
 </Layouts.fullscreen>

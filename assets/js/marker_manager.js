@@ -28,9 +28,14 @@ export class MarkerManager {
       loadFile((content) => this.importPositions(content), "application/json");
     this._onExportMarkers = () => this.downloadExportFile();
     this._onRemoveAllMarkers = () => this.removeAllMarkers();
+    this._onGetMarkerData = (e) => {
+      const { index, callback } = e.detail;
+      if (callback) callback(this.getMarker(index));
+    };
 
     eventBus.on("marker:remove", this._onRemoveMarker);
     eventBus.on("marker:update", this._onUpdateMarker);
+    eventBus.on("marker:get_data", this._onGetMarkerData);
     eventBus.on("marker:add_temporary", this._onAddTemporaryMarker);
     eventBus.on("markers:import", this._onImportMarkers);
     eventBus.on("markers:export", this._onExportMarkers);
@@ -47,6 +52,7 @@ export class MarkerManager {
 
     eventBus.off("marker:remove", this._onRemoveMarker);
     eventBus.off("marker:update", this._onUpdateMarker);
+    eventBus.off("marker:get_data", this._onGetMarkerData);
     eventBus.off("marker:add_temporary", this._onAddTemporaryMarker);
     eventBus.off("markers:import", this._onImportMarkers);
     eventBus.off("markers:export", this._onExportMarkers);

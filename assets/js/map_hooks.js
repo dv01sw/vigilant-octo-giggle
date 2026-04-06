@@ -20,7 +20,7 @@ import {
   initializeLayerTogglesUI,
 } from "./map_layer_manager.js";
 import { MarkerManager } from "./marker_manager.js";
-import { MarkerWindow } from "./marker_window.js";
+import "./marker_window.js";
 import { TrackInspection } from "./track_inspection_tools.js";
 import { PlaybackManager } from "./playback_tools.js";
 import { eventBus } from "./event_bus.js";
@@ -448,8 +448,6 @@ export const Mapbox = {
       new NotificationTools();
 
       if (!isEmbedded) {
-        new MarkerWindow(() => currentMarkerManager);
-
         window.addEventListener("keydown", (e) => {
           if (
             e.target.tagName === "INPUT" ||
@@ -470,9 +468,10 @@ export const Mapbox = {
 
         console.log("UI Initialized");
 
-        window.addEventListener("eventbus", (e) => {
-          if (e.detail.type) {
-            eventBus.dispatch(e.detail.type, e.detail);
+        // Proxy Phoenix JS.dispatch("eventbus") events into our custom EventBus class
+        document.body.addEventListener("eventbus", (e) => {
+          if (e.detail && e.detail.type) {
+            eventBus.dispatch(e.detail.type, e.detail, "phoenix_js");
           }
         });
 

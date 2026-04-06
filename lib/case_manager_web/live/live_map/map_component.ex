@@ -1,46 +1,113 @@
 defmodule CaseManagerWeb.LiveMap.MapComponent do
   use CaseManagerWeb, :live_component
+  alias CaseManagerWeb.LiveMap.MapButtons
+  alias CaseManagerWeb.LiveMap.EventBus
+
+  defp round_button_patch_path(current_live_action, action) do
+    if current_live_action == action do
+      ~p"/live-map"
+    else
+      case action do
+        :add_marker -> ~p"/live-map/add_marker"
+        :playback -> ~p"/live-map/playback"
+        _ -> ~p"/live-map"
+      end
+    end
+  end
+
+  defp main_layers do
+    [
+      %{
+        layer: "aircraft",
+        icon: "mdi-airplane",
+        title: "Aircrafts: Shown"
+      },
+      %{
+        layer: "ship",
+        icon: "mdi-ship-wheel",
+        title: "Ships: Shown"
+      }
+    ]
+  end
+
+  defp base_layers do
+    [
+      %{
+        layer: "oilAndGasPlatforms",
+        icon: "mdi-tower-fire",
+        title: "Oil & Gas Platforms"
+      },
+      %{
+        layer: "sarAndMilitary",
+        icon: "mdi-alert",
+        title: "SAR & Military Areas"
+      },
+      %{
+        layer: "territorialWaters",
+        icon: "mdi-waves",
+        title: "Territorial Waters"
+      }
+    ]
+  end
 
   attr :tracks, :list, default: []
   attr :case_positions, :list, default: []
   attr :width, :string, default: "w-full"
   attr :height, :string, default: "h-[300px]"
   attr :padding, :string, default: "p-20"
+  attr :live_action, :atom, default: nil
 
   def full_map(assigns) do
     ~H"""
     <div class="relative flex flex-col flex-1">
+      <div class="hidden">
+        <a id="edit-marker-link" phx-push="patch" href=""></a>
+      </div>
       <!-- Layer controls -->
       <div class="fixed top-20 left-4 z-2 flex flex-col">
-        <button
-          phx-update="ignore"
+        <MapButtons.round_button
           id="add-marker-btn"
-          phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "marker:open"})}
-          class="btn btn-circle  btn-xl bg-lime-600 text-white text-2xl hover:bg-lime-500 dark:bg-lime-700 dark:hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          patch_path={round_button_patch_path(@live_action, :add_marker)}
+          click={EventBus.dispatch("window:open", %{id: "add_marker"})}
+          action={:add_marker}
+          current_live_action={@live_action}
+          icon="mdi-map-marker-plus"
           title="Add marker"
-        >
-          <span class="mdi mdi-map-marker-plus"></span>
-          <span class="sr-only">Add marker</span>
-        </button>
-        <button
-          phx-update="ignore"
+          size="xl"
+          inactive_class="bg-lime-600 hover:bg-lime-500 dark:bg-lime-700 dark:hover:bg-lime-600"
+        />
+        <MapButtons.round_button
           id="playback-toggle-btn"
-          phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "playback:toggle"})}
-          class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          patch_path={round_button_patch_path(@live_action, :playback)}
+          click={EventBus.dispatch("window:open", %{id: "playback"})}
+          action={:playback}
+          current_live_action={@live_action}
+          icon="mdi-history"
           title="Toggle playback"
-        >
-          <span class="mdi mdi-history"></span>
-          <span class="sr-only">Toggle playback</span>
-        </button>
-        <button
+          class="mt-2"
+          inactive_class="bg-gray-600 hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600"
+        />
+
+        <MapButtons.round_button
           id="settings-btn"
-          class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          phx-click={JS.toggle(to: "#settings-window-container")}
+          click={
+            if @live_action == :settings do
+              Phoenix.LiveView.JS.hide(to: "#settings-window-container")
+              |> EventBus.dispatch("window:close", %{id: "settings"})
+              |> Phoenix.LiveView.JS.patch(~p"/live-map")
+            else
+              Phoenix.LiveView.JS.show(to: "#settings-window-container")
+              |> EventBus.dispatch("window:open", %{id: "settings"})
+              |> Phoenix.LiveView.JS.patch(~p"/live-map/settings")
+            end
+          }
+          action={:settings}
+          current_live_action={@live_action}
+          icon="mdi-cog"
           title="Settings"
-        >
-          <span class="mdi mdi-cog"></span>
-          <span class="sr-only">Settings</span>
-        </button>
+          class="mt-2"
+          inactive_class="bg-gray-600 hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600"
+        />
       </div>
       <div
         id="case-map"
@@ -52,84 +119,16 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       >
       </div>
 
-      <.focus_wrap
-        id="settings-window-container"
-        class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-4 rounded-lg shadow-lg z-50 dark:bg-gray-800 dark:text-white w-[400px]"
-        phx-update="ignore"
-        tabindex="-1"
-      >
-        <settings-window></settings-window>
-      </.focus_wrap>
-
-      <div
-        id="place-marker-window"
-        class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-4 rounded-lg shadow-lg z-50 dark:bg-gray-800 dark:text-white w-96"
-        phx-update="ignore"
-      >
-        <h3 id="marker-window-title" class="text-lg font-bold mb-4">Place Marker</h3>
-        <form id="place-marker-form">
-          <input type="hidden" id="marker-edit-index" />
-          <div class="mb-3">
-            <label for="marker-name" class="block text-sm font-medium">Name</label>
-            <input
-              type="text"
-              id="marker-name"
-              class="mt-1 w-full p-1 border rounded dark:bg-gray-700 dark:border-gray-600"
-            />
-          </div>
-          <div class="mb-3">
-            <label for="marker-coords" class="block text-sm font-medium">Coordinates</label>
-            <input
-              type="text"
-              id="marker-coords"
-              class="mt-1 w-full p-1 border rounded dark:bg-gray-700 dark:border-gray-600"
-              placeholder="e.g. 35.123, 12.456"
-            />
-            <parser-results id="parser-suggestions"></parser-results>
-          </div>
-          <div class="mb-4">
-            <label class="block text-sm font-medium">Color</label>
-            <color-picker id="marker-color-picker" for="marker-color"></color-picker>
-            <input type="hidden" id="marker-color" value="#FF0000" />
-          </div>
-          <div class="flex justify-end gap-2">
-            <button
-              type="button"
-              id="cancel-place-marker"
-              class="btn text-sm"
-            >
-              Cancel
-            </button>
-            <button
-              id="marker-form-submit-btn"
-              type="submit"
-              class="btn btn-primary text-sm"
-            >
-              Place Marker
-            </button>
-          </div>
-        </form>
-      </div>
-
       <div class="fixed bottom-4 left-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md z-10 flex flex-col gap-1">
-        <button
-          id="toggle-aircraft"
-          phx-hook="LayerToggle"
-          phx-value-layer="aircraft"
-          class="btn w-full justify-start bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-        >
-          <span class="mdi-airplane"></span>
-          <span>Aircrafts: Shown</span>
-        </button>
-        <button
-          id="toggle-ship"
-          phx-hook="LayerToggle"
-          phx-value-layer="ship"
-          class="btn w-full justify-start bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-        >
-          <span class="mdi-ship-wheel"></span>
-          <span>Ships: Shown</span>
-        </button>
+        <%= for layer <- main_layers() do %>
+          <MapButtons.menu_button
+            id={"toggle-#{layer.layer}"}
+            phx-hook="LayerToggle"
+            phx-value-layer={layer.layer}
+            icon={layer.icon}
+            title={layer.title}
+          />
+        <% end %>
       </div>
 
       <div
@@ -138,93 +137,48 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         class="fixed bottom-4 right-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md flex flex-col gap-1 z-10"
       >
         <div id="base-layers-menu" class="hidden flex flex-col gap-1 mb-1">
-          <button
-            id="toggle-oil-gas"
-            phx-hook="LayerToggle"
-            phx-value-layer="oilAndGasPlatforms"
-            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi-tower-fire"></span>
-            <span>Oil & Gas Platforms</span>
-          </button>
-          <button
-            id="toggle-sar-military"
-            phx-hook="LayerToggle"
-            phx-value-layer="sarAndMilitary"
-            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi-alert"></span>
-            <span>SAR & Military Areas</span>
-          </button>
-          <button
-            id="toggle-waters"
-            phx-hook="LayerToggle"
-            phx-value-layer="territorialWaters"
-            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi-waves"></span>
-            <span>Territorial Waters</span>
-          </button>
-          <button
-            id="toggle-hard-limits"
-            phx-hook="LayerToggle"
-            phx-value-layer="hardLimits"
-            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi-cancel"></span>
-            <span>Hard Limits</span>
-          </button>
-          <button
-            id="toggle-grid"
-            phx-hook="LayerToggle"
-            phx-value-layer="grid"
-            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi-grid"></span>
-            <span>Green Grid</span>
-          </button>
+          <%= for layer <- base_layers() do %>
+            <MapButtons.menu_button
+              id={"toggle-#{layer.layer}"}
+              phx-hook="LayerToggle"
+              phx-value-layer={layer.layer}
+              icon={layer.icon}
+              title={layer.title}
+            />
+          <% end %>
         </div>
         <div id="import-export-menu" class="hidden flex flex-col gap-1 mb-1">
-          <button
+          <MapButtons.menu_button
             id="import-btn"
-            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "markers:import"})}
-            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi-file-import"></span>
-            <span>Import Markers</span>
-          </button>
-          <button
+            phx-click={EventBus.dispatch("markers:import")}
+            icon="mdi-file-import"
+            title="Import Markers"
+          />
+          <MapButtons.menu_button
             id="import-fpl-btn"
-            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "fpl:import"})}
-            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi-file-import"></span>
-            <span>Import FPL</span>
-          </button>
-          <button
+            phx-click={EventBus.dispatch("fpl:import")}
+            icon="mdi-file-import"
+            title="Import FPL"
+          />
+          <MapButtons.menu_button
             id="export-btn"
-            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "markers:export"})}
-            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi-file-export"></span>
-            <span>Export Markers</span>
-          </button>
-          <button
+            phx-click={EventBus.dispatch("markers:export")}
+            icon="mdi-file-export"
+            title="Export Markers"
+          />
+          <MapButtons.menu_button
             id="remove-all-markers-btn"
-            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "markers:remove_all"})}
-            class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi mdi-delete-sweep"></span>
-            <span>Remove all markers</span>
-          </button>
-          <button
+            phx-click={EventBus.dispatch("markers:remove_all")}
+            icon="mdi-delete-sweep"
+            title="Remove all markers"
+          />
+          <MapButtons.menu_button
             id="clear-fpl-btn"
-            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "fpl:clear"})}
-            class="hidden btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-          >
-            <span class="mdi mdi-delete"></span>
-            <span>Clear FPL</span>
-          </button>
+            class="hidden"
+            phx-click={EventBus.dispatch("fpl:clear")}
+            icon="mdi-delete"
+            title="Clear FPL"
+          />
         </div>
         <button
           id="import-export-btn"
@@ -251,8 +205,10 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       </div>
       <div
         id="playback-container"
-        class="hidden fixed bottom-2 left-1/2 transform -translate-x-1/2 w-2/3 bg-white/80 p-2 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white flex items-center gap-4 z-20"
-        phx-update="ignore"
+        class={[
+          "fixed bottom-2 left-1/2 transform -translate-x-1/2 w-2/3 bg-white/80 p-2 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white flex items-center gap-4 z-20",
+          @live_action != :playback and "hidden"
+        ]}
       >
         <button
           id="play-pause-btn"

@@ -29,7 +29,6 @@ appsignal.use(plugin());
 import { eventBus } from "./event_bus.js";
 import { ColumnToggleHelper } from "./column_toggle.js";
 import { settingsProvider, TIME_ZONE } from "./settings_provider.js";
-import "./settings-window.js";
 import { initializeTimezone } from "./timezone.js";
 window.eventBus = eventBus;
 window.settingsProvider = settingsProvider;
@@ -39,13 +38,14 @@ initializeTimezone();
 // Establish Phoenix Socket and LiveView configuration.
 import { Socket } from "phoenix";
 import { LiveSocket } from "phoenix_live_view";
+import { hooks as colocatedHooks } from "phoenix-colocated/case_manager";
 import topbar from "../vendor/topbar";
 import { Mapbox, LayerToggle } from "./map_hooks";
 
 // Formatting buttons
 import "@github/markdown-toolbar-element";
 
-let Hooks = {};
+let Hooks = { ...colocatedHooks };
 
 Hooks.Mapbox = Mapbox;
 Hooks.LayerToggle = LayerToggle;

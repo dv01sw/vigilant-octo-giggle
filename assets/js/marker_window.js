@@ -1,11 +1,5 @@
 import "./color_picker.js";
-import {
-  parseCoordinates,
-  isCoordinatesParserSuccess,
-} from "coordinate-formats";
-
 import { formatLatLonDMS } from "./geospatial_calculations.js";
-import { eventBus } from "./event_bus.js";
 
 class ParserResults extends HTMLElement {
   constructor() {
@@ -34,6 +28,10 @@ class ParserResults extends HTMLElement {
 
   get selectedIndex() {
     return this._selectedIndex;
+  }
+
+  connectedCallback() {
+    this.render();
   }
 
   set selectedIndex(index) {
@@ -116,141 +114,3 @@ class ParserResults extends HTMLElement {
 }
 
 customElements.define("parser-results", ParserResults);
-
-export class MarkerWindow {
-  constructor(getMarkerManager) {
-    this.getMarkerManager = getMarkerManager;
-    this.addMarkerBtn = document.getElementById("add-marker-btn");
-    this.placeMarkerWindow = document.getElementById("place-marker-window");
-    this.cancelPlaceMarkerBtn = document.getElementById("cancel-place-marker");
-    this.placeMarkerForm = document.getElementById("place-marker-form");
-    this.markerNameInput = document.getElementById("marker-name");
-    this.markerCoordsInput = document.getElementById("marker-coords");
-    this.markerColorInput = document.getElementById("marker-color");
-    this.markerEditIndexInput = document.getElementById("marker-edit-index");
-    this.parserSuggestions = document.getElementById("parser-suggestions");
-    this.markerWindowTitle = document.getElementById("marker-window-title");
-    this.markerFormSubmitBtn = document.getElementById(
-      "marker-form-submit-btn",
-    );
-
-    this.colorPicker = document.getElementById("marker-color-picker");
-
-    this.userEditedCoords = false;
-    this.keyHandler = this.onKeyDown.bind(this);
-
-    this.setupEventListeners();
-
-    // The editMarker function is used from popups
-    eventBus.on("marker:edit", (e) => {
-      this.openMarkerWindow({ index: e.detail.index });
-    });
-    eventBus.on("marker:open", () => this.openMarkerWindow());
-  }
-
-  updateParserSuggestions(inputValue) {
-    const matchingParsers = parseCoordinates(inputValue).filter(
-      isCoordinatesParserSuccess,
-    );
-    this.parserSuggestions.parsers = matchingParsers;
-  }
-
-  setupEventListeners() {
-    this.cancelPlaceMarkerBtn.addEventListener("click", () => {
-      this.close();
-    });
-
-    this.markerCoordsInput.addEventListener("input", (e) => {
-      this.userEditedCoords = true;
-      this.updateParserSuggestions(e.target.value);
-    });
-
-    this.placeMarkerForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = this.markerNameInput.value;
-      const coordsStr = this.markerCoordsInput.value;
-      const color = this.markerColorInput.value;
-      const editIndex = this.markerEditIndexInput.value;
-
-      const selectedCoords = this.parserSuggestions.selectedLatLon;
-      const parserIndex = this.parserSuggestions.selectedIndex;
-
-      let coords = null;
-      if (selectedCoords) {
-        coords = { lat: selectedCoords.lat, lng: selectedCoords.lon };
-      }
-
-      if (coords) {
-        if (editIndex !== "") {
-          const payload = {
-            label: name,
-            color: color,
-            lngLat: coords,
-            parserIndex: parserIndex,
-          };
-          if (this.userEditedCoords) {
-            payload.coordinatesString = coordsStr;
-          }
-          eventBus.dispatch("marker:update", {
-            index: parseInt(editIndex, 10),
-            payload,
-          });
-        } else {
-          eventBus.dispatch("marker:add_temporary", {
-            lngLat: coords,
-            color,
-            label: name,
-            coordinatesString: coordsStr,
-            parserIndex,
-          });
-        }
-        this.placeMarkerWindow.classList.add("hidden");
-      }
-    });
-  }
-
-  close() {
-    this.placeMarkerWindow.classList.add("hidden");
-    window.removeEventListener("keydown", this.keyHandler);
-  }
-
-  onKeyDown(e) {
-    if (e.key === "Escape") {
-      this.close();
-    }
-  }
-
-  openMarkerWindow(options = {}) {
-    this.placeMarkerForm.reset();
-    this.parserSuggestions.parsers = [];
-    this.userEditedCoords = false;
-
-    if (options.index !== undefined) {
-      const markerData = this.getMarkerManager().getMarker(options.index);
-      if (!markerData) return;
-      this.markerWindowTitle.textContent = "Edit Marker";
-      this.markerFormSubmitBtn.textContent = "Save Changes";
-      this.markerNameInput.value = markerData.label;
-      this.markerCoordsInput.value =
-        markerData.coordinatesString || `${markerData.lat}, ${markerData.lng}`;
-      this.updateParserSuggestions(this.markerCoordsInput.value);
-      if (
-        markerData.parserIndex !== undefined &&
-        markerData.parserIndex !== null
-      ) {
-        this.parserSuggestions.selectedIndex = markerData.parserIndex;
-      }
-      this.markerEditIndexInput.value = options.index;
-      this.colorPicker.setColor(markerData.color);
-    } else {
-      this.markerWindowTitle.textContent = "Place Marker";
-      this.markerFormSubmitBtn.textContent = "Place Marker";
-      this.markerEditIndexInput.value = "";
-      if (options.lngLat) {
-        this.markerCoordsInput.value = `${options.lngLat.lat}, ${options.lngLat.lng}`;
-      }
-    }
-    this.placeMarkerWindow.classList.remove("hidden");
-    window.addEventListener("keydown", this.keyHandler);
-  }
-}

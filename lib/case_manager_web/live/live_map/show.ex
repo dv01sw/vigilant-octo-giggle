@@ -13,7 +13,8 @@ defmodule CaseManagerWeb.LiveMap.Show do
       |> assign(
         case_positions: case_positions,
         page_title: "Live Map",
-        show_all_tracks: true
+        show_all_tracks: true,
+        marker_id_to_edit: nil
       )
 
     if connected?(socket) do
