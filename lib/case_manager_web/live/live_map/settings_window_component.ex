@@ -66,7 +66,7 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
             registerToolVisibility(this, "settings");
 
             // Listen for changes from outside (e.g. quick toggle)
-            window.eventBus.on("settings:changed", (e) => {
+            window.eventBus.on("settings:updated", (e) => {
                this.syncFromProvider()
             })
 

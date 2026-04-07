@@ -134,7 +134,7 @@ export class PlaybackManager {
       btn.classList.add(...activeClasses);
 
       window.addEventListener("keydown", this.keyHandler);
-      eventBus.dispatch("playback:started");
+      eventBus.dispatch("map:playback_started");
       this.start();
     } else {
       coordinatesDisplay.classList.remove("hidden");
@@ -144,7 +144,7 @@ export class PlaybackManager {
       btn.classList.add(...inactiveClasses);
 
       window.removeEventListener("keydown", this.keyHandler);
-      eventBus.dispatch("playback:stopped");
+      eventBus.dispatch("map:playback_stopped");
       this.stop();
     }
   }

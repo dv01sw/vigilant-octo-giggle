@@ -40,10 +40,10 @@ export function initializeTimezone() {
   const timezone = settingsProvider.get()[TIME_ZONE] || "utc";
   document.body.dataset.timezone = timezone;
 
-  eventBus.on("settings:changed", (e) => {
+  eventBus.on("settings:updated", (e) => {
     if (e.detail.keys.join(".") === TIME_ZONE) {
       document.body.dataset.timezone = e.detail.value;
-      eventBus.dispatch("timezone:changed");
+      eventBus.dispatch("settings:timezone_changed");
     }
   });
 }

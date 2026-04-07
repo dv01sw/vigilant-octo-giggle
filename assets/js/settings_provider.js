@@ -102,7 +102,7 @@ class SettingsProvider {
     current[keys[keys.length - 1]] = value;
 
     this.save();
-    eventBus.dispatch("settings:changed", { keys, value }, origin);
+    eventBus.dispatch("settings:updated", { keys, value }, origin);
   }
 
   migrateOldSettings() {

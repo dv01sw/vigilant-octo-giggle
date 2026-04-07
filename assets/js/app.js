@@ -60,7 +60,7 @@ Hooks.TimezoneToggle = {
       settingsProvider.set(TIME_ZONE, next);
     });
 
-    eventBus.on("settings:changed", (e) => {
+    eventBus.on("settings:updated", (e) => {
       if (e.detail.keys.join(".") === TIME_ZONE) {
         this.updateButton();
       }
