@@ -84,6 +84,21 @@ export const WindowTool = {
   },
 };
 
+export const CoordinatesDisplay = {
+  mounted() {
+    this.handleMouseMove = (e) => {
+      const { lngLat } = e.detail;
+      const decimal = `${lngLat.lat.toFixed(4)}, ${lngLat.lng.toFixed(4)}`;
+      const dms = formatLatLonDMS(lngLat.lat, lngLat.lng);
+      this.el.textContent = `${dms} (${decimal})`;
+    };
+    eventBus.on("map:mousemove", this.handleMouseMove);
+  },
+  destroyed() {
+    eventBus.off("map:mousemove", this.handleMouseMove);
+  },
+};
+
 export const Mapbox = {
   mounted() {
     const self = this;
@@ -199,15 +214,6 @@ export const Mapbox = {
     function processTrackUpdate(payload, tracks) {
       const { track } = payload;
       tracks[track.id] = track;
-    }
-
-    function updateCoordinatesDisplay(lngLat) {
-      const coordinatesText = document.getElementById("coordinates-text");
-      if (coordinatesText) {
-        const decimal = `${lngLat.lat.toFixed(4)}, ${lngLat.lng.toFixed(4)}`;
-        const dms = formatLatLonDMS(lngLat.lat, lngLat.lng);
-        coordinatesText.textContent = `${dms} (${decimal})`;
-      }
     }
 
     console.log("Mapbox mount");
@@ -389,7 +395,7 @@ export const Mapbox = {
           .addTo(map);
 
         // Update coordinates display on click
-        updateCoordinatesDisplay(e.lngLat);
+        eventBus.dispatch("map:mousemove", { lngLat: e.lngLat });
       });
 
       // Change cursor to pointer when hovering over markers
@@ -420,7 +426,7 @@ export const Mapbox = {
 
       // Add mouse move coordinates display
       map.on("mousemove", (e) => {
-        updateCoordinatesDisplay(e.lngLat);
+        eventBus.dispatch("map:mousemove", { lngLat: e.lngLat });
       });
 
       const isEmbedded = el.classList.contains("embedded");

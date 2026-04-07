@@ -40,7 +40,7 @@ import { Socket } from "phoenix";
 import { LiveSocket } from "phoenix_live_view";
 import { hooks as colocatedHooks } from "phoenix-colocated/case_manager";
 import topbar from "../vendor/topbar";
-import { Mapbox, LayerToggle, WindowTool } from "./map_hooks";
+import { Mapbox, LayerToggle, WindowTool, CoordinatesDisplay } from "./map_hooks";
 
 // Formatting buttons
 import "@github/markdown-toolbar-element";
@@ -50,6 +50,7 @@ let Hooks = { ...colocatedHooks };
 Hooks.Mapbox = Mapbox;
 Hooks.LayerToggle = LayerToggle;
 Hooks.WindowTool = WindowTool;
+Hooks.CoordinatesDisplay = CoordinatesDisplay;
 
 Hooks.TimezoneToggle = {
   mounted() {
