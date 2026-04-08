@@ -54,11 +54,11 @@ COPY lib lib
 COPY assets assets
 RUN mkdir -p priv/static/assets
 
-# compile assets
-RUN mix assets.deploy
-
 # Compile the release
 RUN mix compile
+
+# compile assets
+RUN mix assets.deploy
 
 # Changes to config/runtime.exs don't require recompiling the code
 COPY config/runtime.exs config/
