@@ -218,7 +218,6 @@ export const Mapbox = {
 
     console.log("Mapbox mount");
     const el = this.el;
-    mapboxgl.accessToken = el.dataset.token;
 
     let casePositions = el.dataset.casePositions
       ? JSON.parse(el.dataset.casePositions)
@@ -230,30 +229,42 @@ export const Mapbox = {
       : false;
 
     let pendingTracks = null;
+
     const lightStyle = "mapbox://styles/docsaibo/cmbunee06016101sc8rd97n9v/";
     const darkStyle = "mapbox://styles/docsaibo/cmgj2vexx003101qz9swt5c6n/";
 
     const isDark = getThemeIsDark();
 
-    const map = new mapboxgl.Map({
-      container: el,
-      style: isDark ? darkStyle : lightStyle,
-      center: [15, 35],
-      zoom: 6,
-    });
-    // Add zoom and rotation controls to the map.
-    map.addControl(new mapboxgl.NavigationControl());
+    let map = null;
+    if (mapboxgl.supported()) {
+      console.log("Mapbox supported, initializing...");
+      mapboxgl.accessToken = el.dataset.token;
+      map = new mapboxgl.Map({
+        container: el,
+        style: isDark ? darkStyle : lightStyle,
+        center: [15, 35],
+        zoom: 6,
+        failIfMajorPerformanceCaveat: false,
+      });
+      // Add zoom and rotation controls to the map.
+      map.addControl(new mapboxgl.NavigationControl());
 
-    map.getCanvas().style.cursor = "crosshair";
+      map.getCanvas().style.cursor = "crosshair";
+    } else {
+      console.log(
+        "Mapbox not supported (WebGL missing), skipping Mapbox initialization",
+      );
+    }
 
-    setupUIInteractivity.call(this);
+    setupUIInteractivity.call(this, map);
 
     window.addEventListener("phx:set-theme", (_e) => {
       const isDark = getThemeIsDark();
+      if (!map) return;
       const currentStyle = map.getStyle().name;
       const targetStyleName = isDark ? "Mapbox Dark" : "Mapbox Light";
 
-      if (map && currentStyle !== targetStyleName) {
+      if (currentStyle !== targetStyleName) {
         map.setStyle(isDark ? darkStyle : lightStyle, { diff: false });
       }
     });
@@ -507,7 +518,7 @@ export const Mapbox = {
       }
     }
 
-    function setupUIInteractivity() {
+    function setupUIInteractivity(currentMap) {
       const isEmbedded = el.classList.contains("embedded");
       const self = this;
 
@@ -558,34 +569,40 @@ export const Mapbox = {
         });
 
         initializeLayerTogglesUI();
-        new TrackInspection(map, positionData);
+        if (currentMap) new TrackInspection(currentMap, positionData);
       }
 
-      new ContextMenuTools(map);
-      eventBus.on("settings:updated", (e) =>
-        handleSettingsChanged(e, tracksData, map),
-      );
-      new MeasurementTools(map);
+      if (currentMap) {
+        new ContextMenuTools(currentMap);
+        eventBus.on("settings:updated", (e) =>
+          handleSettingsChanged(e, tracksData, currentMap),
+        );
+        new MeasurementTools(currentMap);
+      }
 
       if (!isEmbedded) {
-        const playbackManager = new PlaybackManager(map, positionData);
-        eventBus.on("settings:timezone_changed", () => {
-          playbackManager.updateTimeDisplay();
-        });
+        if (currentMap) {
+          const playbackManager = new PlaybackManager(currentMap, positionData);
+          eventBus.on("settings:timezone_changed", () => {
+            playbackManager.updateTimeDisplay();
+          });
+        }
         console.log("Map-dependent UI initialized");
       } else {
         console.log("Map-dependent UI initialized (embedded mode)");
       }
     }
 
-    map.on("style.load", () => {
-      initializeMap();
-      setupMapHandlers();
+    if (map) {
+      map.on("style.load", () => {
+        initializeMap();
+        setupMapHandlers();
 
-      if (!mapInitialized) {
-        mapInitialized = true;
-      }
-    });
+        if (!mapInitialized) {
+          mapInitialized = true;
+        }
+      });
+    }
   },
 };
 

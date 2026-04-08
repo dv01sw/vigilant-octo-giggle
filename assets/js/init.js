@@ -20,6 +20,8 @@
   window.addEventListener("phx:set-theme", (e) =>
     setTheme(e.target.dataset.phxTheme),
   );
+
+  window.isWallaby = navigator.userAgent.includes("Wallaby");
 })();
 
 import { ColumnToggleHelper } from "./column_toggle.js";

@@ -34,7 +34,7 @@ config :case_manager, CaseManager.LivePositionsRepo,
 config :case_manager, CaseManagerWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
   secret_key_base: "Fnpa7Af4poHa7oaXmmXZrP65Lta+fjwvca4An9s7X/aqBgkW4Z5PEBeMXXVnAnnS",
-  server: false
+  server: true
 
 # In test we don't send emails.
 config :case_manager, CaseManager.Mailer, adapter: Swoosh.Adapters.Test
@@ -52,3 +52,22 @@ config :phoenix, :plug_init_mode, :runtime
 # Enable helpful, but potentially expensive runtime checks
 config :phoenix_live_view,
   enable_expensive_runtime_checks: true
+
+config :wallaby,
+  otp_app: :case_manager,
+  chromedriver: [
+    capabilities: %{
+      chromeOptions: %{
+        args: [
+          "--use-gl=swiftshader",
+          "--enable-webgl",
+          "--ignore-gpu-blocklist",
+          "--enable-gpu-rasterization",
+          "--use-angle=metal",
+          "--disable-gpu-sandbox"
+        ]
+      }
+    }
+  ],
+  js_logger: :stder,
+  screenshot_dir: "_build/screenshots"
