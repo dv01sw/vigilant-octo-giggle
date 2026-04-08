@@ -25,9 +25,15 @@ export class TrackInspection {
     this.mouseMoveHandler = this.onMouseMove.bind(this);
     this.keyHandler = this.onKeyDown.bind(this);
 
-    eventBus.on("track:inspect", (e) => {
+    this.onTrackInspect = (e) => {
       this.start(this.positionData.tracks[e.detail.id]);
-    });
+    };
+    eventBus.on("track:inspect", this.onTrackInspect);
+  }
+
+  destroy() {
+    this.reset();
+    eventBus.off("track:inspect", this.onTrackInspect);
   }
 
   start(track) {

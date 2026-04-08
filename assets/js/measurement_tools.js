@@ -12,18 +12,30 @@ export class MeasurementTools {
     this.tempLine = null;
     this.tempText = null;
 
-    eventBus.on("measurement:toggle", (e) => {
+    this.onToggle = (e) => {
       const { lngLat, clean } = e.detail;
       this.toggleMeasurement(lngLat, clean);
-    });
+    };
+    eventBus.on("measurement:toggle", this.onToggle);
 
-    // Add click handler to map
-    this.map.on("click", (e) => {
+    this.onClick = (e) => {
       if (this.measurementMode) {
         this.toggleMeasurement(e.lngLat);
         this.measurementMode = false;
       }
-    });
+    };
+    // Add click handler to map
+    this.map.on("click", this.onClick);
+
+    this.onMouseMove = this.updateTempMeasurement.bind(this);
+  }
+
+  destroy() {
+    eventBus.off("measurement:toggle", this.onToggle);
+    if (this.map) {
+      this.map.off("click", this.onClick);
+      this.map.off("mousemove", this.onMouseMove);
+    }
   }
 
   getDistanceText(distance, bearing = 0) {
@@ -111,7 +123,7 @@ export class MeasurementTools {
       this.addMeasurePoint(lngLat);
 
       // Add mouse move handler for dynamic line
-      this.map.on("mousemove", this.updateTempMeasurement.bind(this));
+      this.map.on("mousemove", this.onMouseMove);
       this.map._canvasContainer.classList.add("!cursor-crosshair");
     } else {
       // Second point - complete measurement
@@ -119,7 +131,7 @@ export class MeasurementTools {
       this.addMeasurePoint(lngLat);
 
       // Disable mouse move tracking
-      this.map.off("mousemove", this.updateTempMeasurement.bind(this));
+      this.map.off("mousemove", this.onMouseMove);
       this.map._canvasContainer.classList.remove("!cursor-crosshair");
       // Exit measurement mode after placing second marker
       this.measurementMode = false;

@@ -10,7 +10,7 @@ export class FPLManager {
     this.map = map;
     this.feature = null;
 
-    eventBus.on("fpl:import", () => {
+    this.onImport = () => {
       loadFile((content) => {
         const feature = parseFPL(content);
         if (feature) {
@@ -19,8 +19,17 @@ export class FPLManager {
           alert("Could not parse FPL file.");
         }
       }, ".fpl, .xml");
-    });
-    eventBus.on("fpl:clear", () => this.clearFplLayer());
+    };
+
+    this.onClear = () => this.clearFplLayer();
+
+    eventBus.on("fpl:import", this.onImport);
+    eventBus.on("fpl:clear", this.onClear);
+  }
+
+  destroy() {
+    eventBus.off("fpl:import", this.onImport);
+    eventBus.off("fpl:clear", this.onClear);
   }
 
   initialize(isDark) {

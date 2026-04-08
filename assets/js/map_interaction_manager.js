@@ -24,6 +24,9 @@ export class MapInteractionManager {
     this.el = hook.el;
     this.currentMarkerManager = null;
     this.playbackManager = null;
+    this.trackInspection = null;
+    this.contextMenuTools = null;
+    this.measurementTools = null;
 
     this.setupMapHandlers();
     this.setupUIInteractivity();
@@ -82,18 +85,8 @@ export class MapInteractionManager {
     }
   };
 
-  destroy() {
-    window.removeEventListener("keydown", this.onKeyDown);
-    eventBus.off("settings:updated", this.onSettingsUpdated);
-    eventBus.off("settings:timezone_changed", this.onTimezoneChanged);
-  }
-
   setupMapHandlers() {
-    // We always want mousemove for coordinate display even if map is not supported (for tests)
-    if (!this.map) {
-      // In tests, we manually dispatch via execute_script, but if we had a fallback container we'd listen here.
-      return;
-    }
+    if (!this.map) return;
 
     const clickableLayers = [
       "cases",
@@ -191,7 +184,7 @@ export class MapInteractionManager {
             tracks: this.dataManager.tracksData,
             cases: this.dataManager.casePositions,
           };
-          new TrackInspection(this.map, positionData);
+          this.trackInspection = new TrackInspection(this.map, positionData);
           this.playbackManager = new PlaybackManager(this.map, positionData);
 
           eventBus.on("settings:timezone_changed", this.onTimezoneChanged);
@@ -200,8 +193,8 @@ export class MapInteractionManager {
     }
 
     if (this.map) {
-      new ContextMenuTools(this.map);
-      new MeasurementTools(this.map);
+      this.contextMenuTools = new ContextMenuTools(this.map);
+      this.measurementTools = new MeasurementTools(this.map);
     }
   }
 
@@ -269,5 +262,17 @@ export class MapInteractionManager {
       }
     }
     return mapping;
+  }
+
+  destroy() {
+    window.removeEventListener("keydown", this.onKeyDown);
+    eventBus.off("settings:updated", this.onSettingsUpdated);
+    eventBus.off("settings:timezone_changed", this.onTimezoneChanged);
+
+    if (this.currentMarkerManager) this.currentMarkerManager.destroy();
+    if (this.playbackManager) this.playbackManager.destroy();
+    if (this.trackInspection) this.trackInspection.destroy();
+    if (this.contextMenuTools) this.contextMenuTools.destroy();
+    if (this.measurementTools) this.measurementTools.destroy();
   }
 }

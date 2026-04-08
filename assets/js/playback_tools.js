@@ -43,29 +43,46 @@ export class PlaybackManager {
   }
 
   setupEventListeners() {
-    eventBus.on("tool:state_changed", (e) => {
+    this.onToolStateChanged = (e) => {
       const isPlaybackTool = e.detail.activeTool === "playback";
       if (isPlaybackTool && !this.active) {
         this.toggle();
       } else if (!isPlaybackTool && this.active) {
         this.toggle();
       }
-    });
+    };
+    eventBus.on("tool:state_changed", this.onToolStateChanged);
 
-    this.playPauseBtn.addEventListener("click", () => {
+    this.onPlayPauseClick = () => {
       if (this.playing) {
         this.pause();
       } else {
         this.play();
       }
-    });
+    };
+    this.playPauseBtn.addEventListener("click", this.onPlayPauseClick);
 
-    this.timeSlider.addEventListener("input", (e) => {
+    this.onTimeSliderInput = (e) => {
       if (this.playing) this.pause();
       this.currentTime = parseInt(e.target.value, 10);
       this.updateMapData();
       this.updateTimeDisplay();
-    });
+    };
+    this.timeSlider.addEventListener("input", this.onTimeSliderInput);
+  }
+
+  destroy() {
+    this.stop();
+    if (this.active) this.toggle(); // Ensure it cleans up its active state
+    
+    eventBus.off("tool:state_changed", this.onToolStateChanged);
+    
+    if (this.playPauseBtn) {
+      this.playPauseBtn.removeEventListener("click", this.onPlayPauseClick);
+    }
+    if (this.timeSlider) {
+      this.timeSlider.removeEventListener("input", this.onTimeSliderInput);
+    }
   }
 
   onKeyDown(e) {

@@ -85,14 +85,15 @@ export class ContextMenuTools {
   }
 
   setupEventHandlers() {
-    this.map.on("contextmenu", (e) => {
+    this.onContextMenu = (e) => {
       e.preventDefault();
       this.showMenu(e);
-    });
+    };
+    this.map.on("contextmenu", this.onContextMenu);
 
     // Handle long press on touch devices
     let pressTimer;
-    this.map.on("touchstart", (e) => {
+    this.onTouchStart = (e) => {
       // Skip multitouches
       if (e.originalEvent.touches && e.originalEvent.touches.length > 1) return;
       pressTimer = setTimeout(() => {
@@ -103,17 +104,20 @@ export class ContextMenuTools {
           lngLat: e.lngLat,
         });
       }, 500); // 500ms for long press
-    });
-    let clearTouchTimeout = () => {
+    };
+    this.map.on("touchstart", this.onTouchStart);
+
+    this.clearTouchTimeout = () => {
       clearTimeout(pressTimer);
     };
 
-    this.map.on("touchend", clearTouchTimeout);
-    this.map.on("touchmove", clearTouchTimeout);
+    this.map.on("touchend", this.clearTouchTimeout);
+    this.map.on("touchmove", this.clearTouchTimeout);
 
-    this.map.on("click", () => {
+    this.onClick = () => {
       this.hideMenu();
-    });
+    };
+    this.map.on("click", this.onClick);
 
     Array.from(this.contextMenu.children).forEach((item, index) => {
       item.addEventListener("click", () => {
@@ -125,6 +129,19 @@ export class ContextMenuTools {
         this.hideMenu();
       });
     });
+  }
+
+  destroy() {
+    if (this.map) {
+      this.map.off("contextmenu", this.onContextMenu);
+      this.map.off("touchstart", this.onTouchStart);
+      this.map.off("touchend", this.clearTouchTimeout);
+      this.map.off("touchmove", this.clearTouchTimeout);
+      this.map.off("click", this.onClick);
+    }
+    if (this.contextMenu && this.contextMenu.parentNode) {
+      this.contextMenu.parentNode.removeChild(this.contextMenu);
+    }
   }
 
   showMenu(e) {
