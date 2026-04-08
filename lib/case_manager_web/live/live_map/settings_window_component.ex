@@ -55,7 +55,7 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
       <script :type={Phoenix.LiveView.ColocatedHook} name=".Settings">
         import { eventBus } from "@/js/event_bus.js";
         import { settingsProvider, TIME_ZONE, VISIBILITY } from "@/js/settings_provider"
-        import { registerToolVisibility, unregisterToolVisibility } from "@/js/map_hooks";
+        import { registerToolVisibility, unregisterToolVisibility } from "@/js/window_tool";
 
         export default {
           mounted() {

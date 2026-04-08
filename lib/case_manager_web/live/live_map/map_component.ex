@@ -93,7 +93,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         <%= for layer <- main_layers() do %>
           <MapButtons.menu_button
             id={"toggle-#{layer.layer}"}
-            phx-hook="LayerToggle"
+            phx-hook=".LayerToggle"
             phx-value-layer={layer.layer}
             icon={layer.icon}
             title={layer.title}
@@ -110,7 +110,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           <%= for layer <- base_layers() do %>
             <MapButtons.menu_button
               id={"toggle-#{layer.layer}"}
-              phx-hook="LayerToggle"
+              phx-hook=".LayerToggle"
               phx-value-layer={layer.layer}
               icon={layer.icon}
               title={layer.title}
@@ -196,13 +196,66 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           <div id="current-time-display" class="text-center text-xs mt-1 tabular-nums"></div>
         </div>
       </div>
-      <div
-        id="coordinates-display"
-        class="fixed bottom-2 left-1/2 transform -translate-x-1/2 bg-white/80 px-3 py-1 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white"
-      >
-        <span id="coordinates-text" phx-hook="CoordinatesDisplay" phx-update="ignore">0, 0</span>
-      </div>
+      <CaseManagerWeb.LiveMap.CoordinatesDisplay.render_coordinates assigns={assigns} />
     </div>
+
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".LayerToggle">
+      import { eventBus } from "@/js/event_bus.js";
+      import { settingsProvider, AIRCRAFTS, SHIPS } from "@/js/settings_provider.js";
+      import { VESSEL_LAYER_STATES } from "@/js/constants.js";
+      import { toggleVesselTypeLayers, toggleBackgroundLayer } from "@/js/map_layer_manager.js";
+
+      export default {
+        mounted() {
+          this.layer = this.el.getAttribute("phx-value-layer");
+          this.isVesselToggle = ["aircraft", "ship"].includes(this.layer);
+
+          this.el.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            if (this.isVesselToggle) {
+              toggleVesselTypeLayers(this.layer, this.el);
+            } else {
+              toggleBackgroundLayer(this.layer, this.el);
+            }
+          });
+
+          if (this.isVesselToggle) {
+            this.updateVesselToggleLabel();
+            eventBus.on("settings:updated", () => this.updateVesselToggleLabel());
+          }
+        },
+
+        updateVesselToggleLabel() {
+          const isAircraft = this.layer === "aircraft";
+          const categoryKey = isAircraft ? AIRCRAFTS : SHIPS;
+          const settings = settingsProvider.get();
+          const categorySettings = settings.visibility[categoryKey];
+
+          const subSettings = Object.values(categorySettings);
+          const allPointsVisible = subSettings.every((s) => s.point);
+          const allTracksVisible = subSettings.every((s) => s.track);
+          const noPointsVisible = subSettings.every((s) => !s.point);
+
+          let state;
+          if (allPointsVisible && allTracksVisible) {
+            state = 0; // Shown
+          } else if (allPointsVisible && !allTracksVisible) {
+            const someTracksVisible = subSettings.some((s) => s.track);
+            state = someTracksVisible ? 3 : 1; // Custom or Latest only
+          } else if (noPointsVisible) {
+            state = 2; // Hidden
+          } else {
+            state = 3; // Custom
+          }
+
+          const layerName = this.layer.charAt(0).toUpperCase() + this.layer.slice(1);
+          this.el.querySelector("span:last-child").textContent =
+            `${layerName}s: ${VESSEL_LAYER_STATES[state]}`;
+        }
+      }
+    </script>
     """
   end
 end

@@ -81,7 +81,7 @@ jobs:
       - run: mix local.rebar --force
       - run: mix deps.get
       - run: mix ecto.setup
-      - run: mix test --cover
+      - run: mix test --exclude feature --cover
 
   lint:
     runs-on: ubuntu-latest

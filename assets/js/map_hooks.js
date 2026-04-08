@@ -34,70 +34,6 @@ import {
 } from "./settings_provider.js";
 import { getThemeIsDark } from "./theme.js";
 import { FPLManager } from "./fpl_manager.js";
-import { VESSEL_LAYER_STATES } from "./constants.js";
-
-/**
- * Reusable logic for tool windows to react to the centralized ToolStateManager.
- * Toggles the 'hidden' class and optionally calls a callback when opened.
- */
-export const registerToolVisibility = (hook, toolId, onOpened) => {
-  hook.toolId = toolId;
-  hook.handleToolStateChange = ({ detail: { activeTool, payload } }) => {
-    if (activeTool === toolId) {
-      console.log(`[ToolVisibility:${toolId}] Opening tool`);
-      hook.el.classList.remove("hidden");
-      if (onOpened) onOpened(payload);
-    } else {
-      hook.el.classList.add("hidden");
-    }
-  };
-  eventBus.on("tool:state_changed", hook.handleToolStateChange);
-
-  // Instantly sync state on mount to prevent race conditions
-  const currentTool = toolStateManager.getActiveTool();
-  if (currentTool === toolId) {
-    hook.el.classList.remove("hidden");
-    if (onOpened) onOpened(toolStateManager.getActiveToolPayload());
-  }
-};
-
-export const unregisterToolVisibility = (hook) => {
-  if (hook.handleToolStateChange) {
-    eventBus.off("tool:state_changed", hook.handleToolStateChange);
-  }
-};
-
-export const WindowTool = {
-  mounted() {
-    const toolId = this.el.dataset.toolId;
-    if (!toolId) {
-      console.error(
-        "WindowTool hook requires a data-tool-id attribute",
-        this.el,
-      );
-      return;
-    }
-    registerToolVisibility(this, toolId);
-  },
-  destroyed() {
-    unregisterToolVisibility(this);
-  },
-};
-
-export const CoordinatesDisplay = {
-  mounted() {
-    this.handleMouseMove = (e) => {
-      const { lngLat } = e.detail;
-      const decimal = `${lngLat.lat.toFixed(4)}, ${lngLat.lng.toFixed(4)}`;
-      const dms = formatLatLonDMS(lngLat.lat, lngLat.lng);
-      this.el.textContent = `${dms} (${decimal})`;
-    };
-    eventBus.on("map:mousemove", this.handleMouseMove);
-  },
-  destroyed() {
-    eventBus.off("map:mousemove", this.handleMouseMove);
-  },
-};
 
 export const Mapbox = {
   mounted() {
@@ -603,57 +539,5 @@ export const Mapbox = {
         }
       });
     }
-  },
-};
-
-export const LayerToggle = {
-  mounted() {
-    this.layer = this.el.getAttribute("phx-value-layer");
-    this.isVesselToggle = ["aircraft", "ship"].includes(this.layer);
-
-    this.el.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-
-      if (this.isVesselToggle) {
-        toggleVesselTypeLayers(this.layer, this.el);
-      } else {
-        toggleBackgroundLayer(this.layer, this.el);
-      }
-    });
-
-    if (this.isVesselToggle) {
-      this.updateVesselToggleLabel();
-      eventBus.on("settings:updated", () => this.updateVesselToggleLabel());
-    }
-  },
-
-  updateVesselToggleLabel() {
-    const isAircraft = this.layer === "aircraft";
-    const categoryKey = isAircraft ? AIRCRAFTS : SHIPS;
-    const settings = settingsProvider.get();
-    const categorySettings = settings.visibility[categoryKey];
-
-    const subSettings = Object.values(categorySettings);
-    const allPointsVisible = subSettings.every((s) => s.point);
-    const allTracksVisible = subSettings.every((s) => s.track);
-    const noPointsVisible = subSettings.every((s) => !s.point);
-
-    let state;
-    if (allPointsVisible && allTracksVisible) {
-      state = 0; // Shown
-    } else if (allPointsVisible && !allTracksVisible) {
-      // This could be "Latest only" or "Custom"
-      const someTracksVisible = subSettings.some((s) => s.track);
-      state = someTracksVisible ? 3 : 1; // Custom or Latest only
-    } else if (noPointsVisible) {
-      state = 2; // Hidden
-    } else {
-      state = 3; // Custom
-    }
-
-    const layerName = this.layer.charAt(0).toUpperCase() + this.layer.slice(1);
-    this.el.querySelector("span:last-child").textContent =
-      `${layerName}s: ${VESSEL_LAYER_STATES[state]}`;
   },
 };

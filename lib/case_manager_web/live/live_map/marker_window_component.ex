@@ -70,7 +70,7 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
           isCoordinatesParserSuccess,
         } from "coordinate-formats";
         import { eventBus } from "@/js/event_bus.js";
-        import { registerToolVisibility, unregisterToolVisibility } from "@/js/map_hooks";
+        import { registerToolVisibility, unregisterToolVisibility } from "@/js/window_tool";
 
         export default {
           mounted() {
