@@ -1,5 +1,7 @@
 defmodule(CaseManagerWeb.LoginUtils) do
-  use CaseManagerWeb.ConnCase, async: true
+  import Phoenix.ConnTest
+  import Plug.Conn
+  use CaseManagerWeb, :verified_routes
 
   alias CaseManagerWeb.UserLive.Auth
   import CaseManager.AccountsFixtures

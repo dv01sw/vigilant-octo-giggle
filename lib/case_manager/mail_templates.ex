@@ -203,7 +203,7 @@ defmodule CaseManager.MailTemplates do
         end
 
       colors =
-        if case.boat_colors && length(case.boat_colors) > 0 do
+        if case.boat_colors && case.boat_colors != [] do
           Enum.join(case.boat_colors, ", ")
         else
           ""

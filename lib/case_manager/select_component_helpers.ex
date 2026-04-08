@@ -14,7 +14,9 @@ defmodule CaseManager.SelectComponentHelpers do
   and puts it via Changeset.put_assoc/3.
   """
   def put_assoc_from_form(changeset, assoc, attrs, module) do
-    if resource = attrs[to_string(assoc)] || attrs[assoc] do
+    resource = attrs[to_string(assoc)] || attrs[assoc]
+
+    if resource do
       normalized = get_assoc_from_form(module, resource)
       Changeset.put_assoc(changeset, assoc, normalized)
     else

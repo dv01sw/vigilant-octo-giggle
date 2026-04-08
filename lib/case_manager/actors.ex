@@ -349,7 +349,7 @@ defmodule CaseManager.Actors do
         |> Enum.map(&String.trim(&1, "*"))
         |> Enum.reject(&(&1 == ""))
 
-      if length(actor_names) > 0 do
+      if actor_names != [] do
         actors = Enum.map(actor_names, &find_or_create_actor/1)
 
         existing_actors = Ecto.Changeset.get_field(changeset, target_field)
