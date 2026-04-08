@@ -14,7 +14,6 @@ import {
   VISIBILITY,
   BACKGROUND,
   AIRCRAFTS,
-  SHIPS,
 } from "./settings_provider.js";
 
 export class MapInteractionManager {
@@ -43,16 +42,31 @@ export class MapInteractionManager {
     switch (e.key) {
       case "m":
         e.preventDefault();
-        toolStateManager.setActiveTool("marker", { action: "add" }, "user", this.hook.pushEvent.bind(this.hook));
+        toolStateManager.setActiveTool(
+          "marker",
+          { action: "add" },
+          "user",
+          this.hook.pushEvent.bind(this.hook),
+        );
         break;
       case ",":
         e.preventDefault();
-        toolStateManager.setActiveTool("settings", {}, "user", this.hook.pushEvent.bind(this.hook));
+        toolStateManager.setActiveTool(
+          "settings",
+          {},
+          "user",
+          this.hook.pushEvent.bind(this.hook),
+        );
         break;
       case "Escape":
         if (currentTool) {
           e.preventDefault();
-          toolStateManager.setActiveTool(null, {}, "user", this.hook.pushEvent.bind(this.hook));
+          toolStateManager.setActiveTool(
+            null,
+            {},
+            "user",
+            this.hook.pushEvent.bind(this.hook),
+          );
         }
         break;
     }
@@ -135,7 +149,9 @@ export class MapInteractionManager {
   }
 
   fitBoundsToCases() {
-    const zoomToCases = this.el.dataset.zoomToCases ? JSON.parse(this.el.dataset.zoomToCases) : false;
+    const zoomToCases = this.el.dataset.zoomToCases
+      ? JSON.parse(this.el.dataset.zoomToCases)
+      : false;
     if (!zoomToCases) return;
 
     const bounds = new mapboxgl.LngLatBounds();
@@ -162,7 +178,7 @@ export class MapInteractionManager {
       window.addEventListener("keydown", this.onKeyDown);
 
       initializeLayerTogglesUI();
-      
+
       if (!isEmbedded) {
         if (this.currentMarkerManager) {
           this.currentMarkerManager.destroy();
@@ -177,7 +193,7 @@ export class MapInteractionManager {
           };
           new TrackInspection(this.map, positionData);
           this.playbackManager = new PlaybackManager(this.map, positionData);
-          
+
           eventBus.on("settings:timezone_changed", this.onTimezoneChanged);
         }
       }
