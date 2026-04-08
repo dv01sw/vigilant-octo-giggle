@@ -514,59 +514,6 @@ export const Mapbox = {
       new NotificationTools();
 
       if (!isEmbedded) {
-        const toolButtons = {
-          marker: document.getElementById("add-marker-btn"),
-          playback: document.getElementById("playback-toggle-btn"),
-          settings: document.getElementById("settings-btn"),
-        };
-
-        // Handle tool button clicks
-        Object.entries(toolButtons).forEach(([id, btn]) => {
-          if (btn) {
-            btn.addEventListener("click", () => {
-              console.log(`[UI] Tool button clicked: ${id}`);
-              const payload = id === "marker" ? { action: "add" } : {};
-              if (toolStateManager.getActiveTool() === id) {
-                toolStateManager.setActiveTool(
-                  null,
-                  {},
-                  "user",
-                  self.pushEvent.bind(self),
-                );
-              } else {
-                toolStateManager.setActiveTool(
-                  id,
-                  payload,
-                  "user",
-                  self.pushEvent.bind(self),
-                );
-              }
-            });
-          }
-        });
-
-        // Handle button style updates
-        eventBus.on("tool:state_changed", ({ detail: { activeTool } }) => {
-          Object.entries(toolButtons).forEach(([id, btn]) => {
-            if (!btn) return;
-            const isActive = id === activeTool;
-            const activeClasses = (btn.dataset.activeClass || "")
-              .split(" ")
-              .filter((c) => c);
-            const inactiveClasses = (btn.dataset.inactiveClass || "")
-              .split(" ")
-              .filter((c) => c);
-
-            if (isActive) {
-              btn.classList.remove(...inactiveClasses);
-              btn.classList.add(...activeClasses);
-            } else {
-              btn.classList.remove(...activeClasses);
-              btn.classList.add(...inactiveClasses);
-            }
-          });
-        });
-
         // Handle keyboard shortcuts
         window.addEventListener("keydown", (e) => {
           if (

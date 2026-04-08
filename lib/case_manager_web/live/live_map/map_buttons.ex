@@ -21,6 +21,8 @@ defmodule CaseManagerWeb.LiveMap.MapButtons do
     ~H"""
     <button
       id={@id}
+      phx-hook=".ToolButton"
+      data-tool-id={@action}
       phx-update="ignore"
       class={[
         "btn btn-circle text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
@@ -36,6 +38,49 @@ defmodule CaseManagerWeb.LiveMap.MapButtons do
       <span class={"mdi " <> @icon}></span>
       <span class="sr-only">{@title}</span>
     </button>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".ToolButton">
+      import { eventBus } from "@/js/event_bus.js";
+      import { toolStateManager } from "@/js/tool_state_manager.js";
+
+      export default {
+        mounted() {
+          const toolId = this.el.dataset.toolId;
+          const activeClasses = (this.el.dataset.activeClass || "").split(" ").filter(c => c);
+          const inactiveClasses = (this.el.dataset.inactiveClass || "").split(" ").filter(c => c);
+
+          this.el.addEventListener("click", () => {
+            const payload = toolId === "marker" ? { action: "add" } : {};
+            const currentTool = toolStateManager.getActiveTool();
+
+            if (currentTool === toolId) {
+              toolStateManager.setActiveTool(null, {}, "user", this.pushEvent.bind(this));
+            } else {
+              toolStateManager.setActiveTool(toolId, payload, "user", this.pushEvent.bind(this));
+            }
+          });
+
+          this.handleToolChange = ({ detail: { activeTool } }) => {
+            const isActive = activeTool === toolId;
+            if (isActive) {
+              this.el.classList.remove(...inactiveClasses);
+              this.el.classList.add(...activeClasses);
+            } else {
+              this.el.classList.remove(...activeClasses);
+              this.el.classList.add(...inactiveClasses);
+            }
+          };
+
+          eventBus.on("tool:state_changed", this.handleToolChange);
+
+          // Sync initial state
+          const currentTool = toolStateManager.getActiveTool();
+          this.handleToolChange({ detail: { activeTool: currentTool } });
+        },
+        destroyed() {
+          eventBus.off("tool:state_changed", this.handleToolChange);
+        }
+      }
+    </script>
     """
   end
 
