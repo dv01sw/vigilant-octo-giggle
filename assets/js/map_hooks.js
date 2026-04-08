@@ -4,20 +4,11 @@ import { NotificationTools } from "./notification_tools.js";
 import { MeasurementTools } from "./measurement_tools.js";
 import { ContextMenuTools } from "./context_menu_tools.js";
 import {
-  calculateHeading,
-  formatLatLonDMS,
-  calculateSpeed,
-} from "./geospatial_calculations.js";
-import {
-  tracksToFeatures,
-  latestPositionsToFeatures,
-  casePositionsToFeatures,
   addBackgroundLayers,
   addVesselLayers,
   addCaseLayers,
-  toggleVesselTypeLayers,
-  toggleBackgroundLayer,
   initializeLayerTogglesUI,
+  casePositionsToFeatures,
 } from "./map_layer_manager.js";
 import { MarkerManager } from "./marker_manager.js";
 import "./marker_window.js";
@@ -34,169 +25,58 @@ import {
 } from "./settings_provider.js";
 import { getThemeIsDark } from "./theme.js";
 import { FPLManager } from "./fpl_manager.js";
+import { MapDataManager } from "./map_data_manager.js";
 
 export const Mapbox = {
   mounted() {
     const self = this;
-    let tracksData = {};
-    const positionData = {
-      tracks: tracksData,
-      cases: [],
-    };
-    let isPlaybackActive = false;
+    const el = this.el;
     let mapInitialized = false;
     let fplManager = null;
     let currentMarkerManager = null;
 
+    if (!mapboxgl.supported()) {
+      console.log(
+        "Mapbox not supported (WebGL missing), skipping Mapbox initialization",
+      );
+      setupUIInteractivity.call(this, null);
+      return;
+    }
+
+    mapboxgl.accessToken = el.dataset.token;
+    const isDark = getThemeIsDark();
+    const lightStyle = "mapbox://styles/docsaibo/cmbunee06016101sc8rd97n9v/";
+    const darkStyle = "mapbox://styles/docsaibo/cmgj2vexx003101qz9swt5c6n/";
+
+    const map = new mapboxgl.Map({
+      container: el,
+      style: isDark ? darkStyle : lightStyle,
+      center: [15, 35],
+      zoom: 6,
+      failIfMajorPerformanceCaveat: false,
+    });
+    map.addControl(new mapboxgl.NavigationControl());
+    map.getCanvas().style.cursor = "crosshair";
+
+    // Initialize Data Manager
+    this.dataManager = new MapDataManager(this, map);
+
     // Sync state with server on initial load
     this.handleEvent("set_initial_tool", ({ tool, payload }) => {
-      if (tool) {
-        toolStateManager.setActiveTool(
-          tool,
-          payload,
-          "server",
-          self.pushEvent.bind(self),
-        );
-      }
+      toolStateManager.setActiveTool(
+        tool,
+        payload,
+        "server",
+        self.pushEvent.bind(self),
+      );
     });
-
-    this.handlePositionUpdate = (payload) => {
-      console.log("POSITION UPDATE:", payload.id);
-      processPositionUpdate(payload, tracksData);
-      if (!isPlaybackActive && mapInitialized)
-        updateTrackSources(tracksData, map);
-
-      // Notify other components (if any)
-      eventBus.dispatch("data:position_updated", payload);
-    };
-
-    this.handleTrackUpdate = (payload) => {
-      console.log(
-        "TRACK UPDATE ARRIVED",
-        payload.track.id,
-        new Date().toISOString(),
-      );
-      processTrackUpdate(payload, tracksData);
-      if (!isPlaybackActive && mapInitialized)
-        updateTrackSources(tracksData, map);
-
-      // Notify other components
-      eventBus.dispatch("data:track_updated", payload);
-    };
-
-    this.handleTracksLoaded = ({ tracks }) => {
-      console.log("POSITIONS ARRIVED", new Date().toISOString());
-      // Store tracks for later use in popups
-      tracksData = tracks.reduce((acc, track) => {
-        acc[track.id] = track;
-        return acc;
-      }, {});
-      positionData.tracks = tracksData;
-
-      if (mapInitialized) {
-        console.log("APPLYING NOW");
-        updateTrackSources(tracksData, map);
-      } else {
-        pendingTracks = tracksData;
-      }
-
-      eventBus.dispatch("data:tracks_loaded", { tracks });
-    };
-
-    this.handleCasesUpdated = ({ case_positions }) => {
-      console.log(
-        "CASE UPDATE ARRIVED",
-        case_positions.length,
-        new Date().toISOString(),
-      );
-      casePositions = case_positions;
-      positionData.cases = case_positions;
-      if (mapInitialized) {
-        updateCases(case_positions, map);
-      }
-      eventBus.dispatch("data:cases_updated", { case_positions });
-    };
-
-    // --- LiveView Event Handlers ---
-    this.handleEvent("position_update", this.handlePositionUpdate);
-    this.handleEvent("track_update", this.handleTrackUpdate);
-    this.handleEvent("load_tracks", this.handleTracksLoaded);
-    this.handleEvent("case_update", this.handleCasesUpdated);
 
     eventBus.on("data:tracks_requested", () => {
       self.pushEvent("request_tracks", {});
     });
 
-    eventBus.on("map:playback_started", () => {
-      isPlaybackActive = true;
-    });
-
-    function processPositionUpdate(payload, tracks) {
-      const { id, timestamp, lat, lon, course } = payload;
-      const track = tracks[id];
-      if (track) {
-        const last = track.positions[0];
-        if (!(last && last[1] === lat && last[2] === lon)) {
-          track.positions.unshift([timestamp, lat, lon, course || 0]);
-        }
-      } else {
-        console.warn(
-          `Received update for position without having a track: ${id}. Requesting full set from server.`,
-        );
-        eventBus.dispatch("data:tracks_requested", {});
-      }
-    }
-
-    function processTrackUpdate(payload, tracks) {
-      const { track } = payload;
-      tracks[track.id] = track;
-    }
-
-    console.log("Mapbox mount");
-    const el = this.el;
-
-    let casePositions = el.dataset.casePositions
-      ? JSON.parse(el.dataset.casePositions)
-      : [];
-    positionData.cases = casePositions;
-
-    let zoomToCases = el.dataset.zoomToCases
-      ? JSON.parse(el.dataset.zoomToCases)
-      : false;
-
-    let pendingTracks = null;
-
-    const lightStyle = "mapbox://styles/docsaibo/cmbunee06016101sc8rd97n9v/";
-    const darkStyle = "mapbox://styles/docsaibo/cmgj2vexx003101qz9swt5c6n/";
-
-    const isDark = getThemeIsDark();
-
-    let map = null;
-    if (mapboxgl.supported()) {
-      console.log("Mapbox supported, initializing...");
-      mapboxgl.accessToken = el.dataset.token;
-      map = new mapboxgl.Map({
-        container: el,
-        style: isDark ? darkStyle : lightStyle,
-        center: [15, 35],
-        zoom: 6,
-        failIfMajorPerformanceCaveat: false,
-      });
-      // Add zoom and rotation controls to the map.
-      map.addControl(new mapboxgl.NavigationControl());
-
-      map.getCanvas().style.cursor = "crosshair";
-    } else {
-      console.log(
-        "Mapbox not supported (WebGL missing), skipping Mapbox initialization",
-      );
-    }
-
-    setupUIInteractivity.call(this, map);
-
     window.addEventListener("phx:set-theme", (_e) => {
       const isDark = getThemeIsDark();
-      if (!map) return;
       const currentStyle = map.getStyle().name;
       const targetStyleName = isDark ? "Mapbox Dark" : "Mapbox Light";
 
@@ -205,74 +85,7 @@ export const Mapbox = {
       }
     });
 
-    // Setup bounds (only used when data-zoom-to-cases is true)
     const bounds = new mapboxgl.LngLatBounds();
-
-    eventBus.on("map:playback_stopped", () => {
-      isPlaybackActive = false;
-      if (mapInitialized) {
-        updateTrackSources(tracksData, map);
-        updateCases(casePositions, map);
-      }
-    });
-
-    function getLatestPositionsFromTracks(tracks) {
-      // Calculate latest positions from tracks
-      return Object.values(tracks).map((track) => {
-        const firstPos = track.positions[0];
-        const secondPos = track.positions[1];
-        // Calculate course from track.positions
-        let course = calculateHeading(secondPos, firstPos) || 0;
-        const speed = calculateSpeed(secondPos, firstPos);
-        return {
-          lat: firstPos[1],
-          lon: firstPos[2],
-          id: track.id,
-          type: track.type,
-          actor: track.actor,
-          name: track.name,
-          timestamp: firstPos[0],
-          course: course,
-          speed: speed,
-          favourite: track.favourite,
-        };
-      });
-    }
-
-    function updateTrackSources(tracks, map) {
-      if (!map) return;
-      // Update tracks and positions sources
-      if (map.getSource("all-tracks")) {
-        map.getSource("all-tracks").setData({
-          type: "FeatureCollection",
-          features: tracksToFeatures(tracks),
-        });
-      } else {
-        console.error("NO LAYER");
-      }
-
-      if (map.getSource("positions")) {
-        const latestPositions = getLatestPositionsFromTracks(tracks);
-        map.getSource("positions").setData({
-          type: "FeatureCollection",
-          features: latestPositionsToFeatures(latestPositions),
-        });
-      }
-    }
-
-    function updateCases(cases, map) {
-      if (!map) return;
-      console.log("Updating cases");
-      const caseFeatures = casePositionsToFeatures(cases);
-      // Update the cases source data
-      if (map.getSource("cases")) {
-        map.getSource("cases").setData({
-          type: "FeatureCollection",
-          features: caseFeatures,
-        });
-      }
-      console.log("HERE");
-    }
 
     function updateBounds(map, bounds, zoomToCases) {
       if (zoomToCases && !bounds.isEmpty()) {
@@ -286,7 +99,6 @@ export const Mapbox = {
 
     function initializeMap() {
       console.log("MAP LOADED");
-
       const isDark = getThemeIsDark();
 
       if (!fplManager) {
@@ -295,21 +107,21 @@ export const Mapbox = {
 
       addBackgroundLayers(map, isDark);
       addVesselLayers(map, isDark);
-      const caseFeatures = casePositionsToFeatures(casePositions);
+
+      const caseFeatures = casePositionsToFeatures(
+        self.dataManager.casePositions,
+      );
       addCaseLayers(map, caseFeatures, isDark);
       fplManager.initialize(isDark);
 
-      if (pendingTracks) {
-        console.log("Has pending tracks");
-        updateTrackSources(pendingTracks, map);
-        tracksData = pendingTracks;
-        pendingTracks = null;
+      if (self.dataManager.pendingTracks) {
+        self.dataManager.updateTrackSources();
+        self.dataManager.pendingTracks = null;
       } else {
-        updateTrackSources(tracksData, map);
+        self.dataManager.updateTrackSources();
       }
 
-      // Update cases with initial positions
-      updateCases(casePositions, map);
+      self.dataManager.updateCases();
     }
 
     function setupMapHandlers() {
@@ -323,7 +135,6 @@ export const Mapbox = {
         "oilAndGasPlatforms",
       ];
 
-      // Add click interaction for position, case and temp markers
       map.on("click", clickableLayers, (e) => {
         const coordinates = e.features[0].geometry.coordinates.slice();
         const properties = {
@@ -341,11 +152,9 @@ export const Mapbox = {
           .addClassName("dark:text-black")
           .addTo(map);
 
-        // Update coordinates display on click
         eventBus.dispatch("map:mousemove", { lngLat: e.lngLat });
       });
 
-      // Change cursor to pointer when hovering over markers
       map.on("mouseenter", clickableLayers, () => {
         map.getCanvas().style.cursor = "pointer";
       });
@@ -354,16 +163,18 @@ export const Mapbox = {
         map.getCanvas().style.cursor = "crosshair";
       });
 
-      map.on("dragstart", clickableLayers, () => {
+      map.on("dragstart", () => {
         map.getCanvas().style.cursor = "";
       });
 
-      map.on("dragstop", clickableLayers, () => {
+      map.on("dragstop", () => {
         map.getCanvas().style.cursor = "crosshair";
       });
 
-      // Extend bounds to ensure all cases are shown
-      casePositions.forEach((caseData) => {
+      const zoomToCases = el.dataset.zoomToCases
+        ? JSON.parse(el.dataset.zoomToCases)
+        : false;
+      self.dataManager.casePositions.forEach((caseData) => {
         if (caseData.positions) {
           caseData.positions.forEach((pos) => bounds.extend([pos[2], pos[1]]));
         }
@@ -371,7 +182,6 @@ export const Mapbox = {
 
       updateBounds(map, bounds, zoomToCases);
 
-      // Add mouse move coordinates display
       map.on("mousemove", (e) => {
         eventBus.dispatch("map:mousemove", { lngLat: e.lngLat });
       });
@@ -384,32 +194,33 @@ export const Mapbox = {
         currentMarkerManager = new MarkerManager(map);
         currentMarkerManager.loadMarkers();
 
-        // Make showTrack available to popups
+        const positionData = {
+          tracks: self.dataManager.tracksData,
+          cases: self.dataManager.casePositions,
+        };
         new TrackInspection(map, positionData);
       }
     }
 
-    function handleSettingsChanged(e, tracksData, currentMap) {
+    function handleSettingsChanged(e, currentMap) {
       const { keys, value } = e.detail;
       const visibility = value ? "visible" : "none";
       if (!currentMap) return;
 
       if (keys.includes("trackWindow")) {
-        updateTrackSources(tracksData, currentMap);
+        self.dataManager.updateTrackSources();
       }
 
-      // background layers
       if (
         keys.length === 3 &&
         keys[0] === VISIBILITY &&
         keys[1] === BACKGROUND
       ) {
-        const layerKey = keys[2];
         const backgroundLayerMapping = {
           sarAndMilitary: ["sarZone", "tunisiaMilArea"],
           grid: ["grid-lines", "grid-points"],
         };
-        const layerIds = backgroundLayerMapping[layerKey] || [layerKey];
+        const layerIds = backgroundLayerMapping[keys[2]] || [keys[2]];
         layerIds.forEach((id) => {
           if (currentMap.getLayer(id))
             currentMap.setLayoutProperty(id, "visibility", visibility);
@@ -417,25 +228,7 @@ export const Mapbox = {
         return;
       }
 
-      // Map settings to vessel layers (aircraft tracks are shown using two layers)
-      const vesselMapping = { visibility: {} };
-      const settings = settingsProvider.get();
-      for (const category in settings.visibility) {
-        if (category === BACKGROUND) continue;
-        vesselMapping.visibility[category] = {};
-        for (const subCategory in settings.visibility[category]) {
-          vesselMapping.visibility[category][subCategory] = {
-            point: [`${category}.${subCategory}.point`],
-            track: [`${category}.${subCategory}.track`],
-          };
-          if (category === AIRCRAFTS) {
-            vesselMapping.visibility[category][subCategory].track.push(
-              `${category}.${subCategory}.trackpoints`,
-            );
-          }
-        }
-      }
-
+      const vesselMapping = getVesselMapping();
       let layerIds = vesselMapping;
       for (const key of keys) {
         if (layerIds && typeof layerIds === "object") {
@@ -454,14 +247,32 @@ export const Mapbox = {
       }
     }
 
+    function getVesselMapping() {
+      const mapping = { visibility: {} };
+      const settings = settingsProvider.get();
+      for (const category in settings.visibility) {
+        if (category === BACKGROUND) continue;
+        mapping.visibility[category] = {};
+        for (const subCategory in settings.visibility[category]) {
+          mapping.visibility[category][subCategory] = {
+            point: [`${category}.${subCategory}.point`],
+            track: [`${category}.${subCategory}.track`],
+          };
+          if (category === AIRCRAFTS) {
+            mapping.visibility[category][subCategory].track.push(
+              `${category}.${subCategory}.trackpoints`,
+            );
+          }
+        }
+      }
+      return mapping;
+    }
+
     function setupUIInteractivity(currentMap) {
       const isEmbedded = el.classList.contains("embedded");
-      const self = this;
-
       new NotificationTools();
 
       if (!isEmbedded) {
-        // Handle keyboard shortcuts
         window.addEventListener("keydown", (e) => {
           if (
             e.target.tagName === "INPUT" ||
@@ -505,39 +316,47 @@ export const Mapbox = {
         });
 
         initializeLayerTogglesUI();
-        if (currentMap) new TrackInspection(currentMap, positionData);
+        if (currentMap) {
+          const positionData = {
+            tracks: self.dataManager.tracksData,
+            cases: self.dataManager.casePositions,
+          };
+          new TrackInspection(currentMap, positionData);
+        }
       }
 
       if (currentMap) {
         new ContextMenuTools(currentMap);
         eventBus.on("settings:updated", (e) =>
-          handleSettingsChanged(e, tracksData, currentMap),
+          handleSettingsChanged(e, currentMap),
         );
         new MeasurementTools(currentMap);
       }
 
       if (!isEmbedded) {
         if (currentMap) {
+          const positionData = {
+            tracks: self.dataManager.tracksData,
+            cases: self.dataManager.casePositions,
+          };
           const playbackManager = new PlaybackManager(currentMap, positionData);
           eventBus.on("settings:timezone_changed", () => {
             playbackManager.updateTimeDisplay();
           });
         }
         console.log("Map-dependent UI initialized");
-      } else {
-        console.log("Map-dependent UI initialized (embedded mode)");
       }
     }
 
-    if (map) {
-      map.on("style.load", () => {
-        initializeMap();
-        setupMapHandlers();
+    map.on("style.load", () => {
+      initializeMap();
+      setupMapHandlers();
+      if (!mapInitialized) {
+        mapInitialized = true;
+      }
+    });
 
-        if (!mapInitialized) {
-          mapInitialized = true;
-        }
-      });
-    }
+    setupUIInteractivity.call(this, map);
+    this.dataManager.syncInitialData(el.dataset);
   },
 };
