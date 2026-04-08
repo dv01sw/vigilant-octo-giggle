@@ -150,52 +150,26 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
             title="Clear FPL"
           />
         </div>
-        <button
+        <MapButtons.menu_button
           id="import-export-btn"
           phx-click={
             JS.toggle_class("hidden", to: "#import-export-menu")
             |> JS.add_class("hidden", to: "#base-layers-menu")
           }
-          class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-        >
-          <span class="mdi-swap-vertical"></span>
-          <span>Import/Export</span>
-        </button>
-        <button
+          icon="mdi-swap-vertical"
+          title="Import/Export"
+        />
+        <MapButtons.menu_button
           id="base-layers-btn"
           phx-click={
             JS.toggle_class("hidden", to: "#base-layers-menu")
             |> JS.add_class("hidden", to: "#import-export-menu")
           }
-          class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
-        >
-          <span class="mdi-layers"></span>
-          <span>Base Layers</span>
-        </button>
+          icon="mdi-layers"
+          title="Base Layers"
+        />
       </div>
-      <div
-        id="playback-container"
-        class="fixed bottom-2 left-1/2 transform -translate-x-1/2 w-2/3 bg-white/80 p-2 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white flex items-center gap-4 z-20 hidden"
-        phx-hook="WindowTool"
-        data-tool-id="playback"
-      >
-        <button
-          id="play-pause-btn"
-          class="w-8 h-8 flex items-center justify-center text-lg rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
-          title="Play/Pause"
-        >
-          <span class="mdi mdi-play"></span>
-          <span class="sr-only">Play/Pause</span>
-        </button>
-        <div class="flex-grow flex flex-col items-center">
-          <input
-            type="range"
-            id="time-slider"
-            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-          />
-          <div id="current-time-display" class="text-center text-xs mt-1 tabular-nums"></div>
-        </div>
-      </div>
+      <CaseManagerWeb.LiveMap.PlaybackComponent.render_playback assigns={assigns} />
       <CaseManagerWeb.LiveMap.CoordinatesDisplay.render_coordinates assigns={assigns} />
     </div>
 
