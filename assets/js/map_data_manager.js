@@ -57,15 +57,23 @@ export class MapDataManager {
     this.hook.handleEvent("load_tracks", this.hook.handleTracksLoaded);
     this.hook.handleEvent("case_update", this.hook.handleCasesUpdated);
 
-    eventBus.on("map:playback_started", () => {
-      this.isPlaybackActive = true;
-    });
+    eventBus.on("map:playback_started", this.onPlaybackStarted);
+    eventBus.on("map:playback_stopped", this.onPlaybackStopped);
+  }
 
-    eventBus.on("map:playback_stopped", () => {
-      this.isPlaybackActive = false;
-      this.updateTrackSources();
-      this.updateCases();
-    });
+  onPlaybackStarted = () => {
+    this.isPlaybackActive = true;
+  };
+
+  onPlaybackStopped = () => {
+    this.isPlaybackActive = false;
+    this.updateTrackSources();
+    this.updateCases();
+  };
+
+  destroy() {
+    eventBus.off("map:playback_started", this.onPlaybackStarted);
+    eventBus.off("map:playback_stopped", this.onPlaybackStopped);
   }
 
   processPositionUpdate(payload) {

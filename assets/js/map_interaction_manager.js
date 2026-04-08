@@ -1,0 +1,257 @@
+import mapboxgl from "mapbox-gl";
+import { eventBus } from "./event_bus.js";
+import { toolStateManager } from "./tool_state_manager.js";
+import { getPopupContent } from "./popup_templates.js";
+import { NotificationTools } from "./notification_tools.js";
+import { MarkerManager } from "./marker_manager.js";
+import { TrackInspection } from "./track_inspection_tools.js";
+import { ContextMenuTools } from "./context_menu_tools.js";
+import { MeasurementTools } from "./measurement_tools.js";
+import { PlaybackManager } from "./playback_tools.js";
+import { initializeLayerTogglesUI } from "./map_layer_manager.js";
+import {
+  settingsProvider,
+  VISIBILITY,
+  BACKGROUND,
+  AIRCRAFTS,
+  SHIPS,
+} from "./settings_provider.js";
+
+export class MapInteractionManager {
+  constructor(hook, map, dataManager) {
+    this.hook = hook;
+    this.map = map;
+    this.dataManager = dataManager;
+    this.el = hook.el;
+    this.currentMarkerManager = null;
+    this.playbackManager = null;
+
+    this.setupMapHandlers();
+    this.setupUIInteractivity();
+    this.setupSettingsListeners();
+  }
+
+  onKeyDown = (e) => {
+    if (
+      e.target.tagName === "INPUT" ||
+      e.target.tagName === "TEXTAREA" ||
+      e.target.isContentEditable
+    ) {
+      return;
+    }
+    const currentTool = toolStateManager.getActiveTool();
+    switch (e.key) {
+      case "m":
+        e.preventDefault();
+        toolStateManager.setActiveTool("marker", { action: "add" }, "user", this.hook.pushEvent.bind(this.hook));
+        break;
+      case ",":
+        e.preventDefault();
+        toolStateManager.setActiveTool("settings", {}, "user", this.hook.pushEvent.bind(this.hook));
+        break;
+      case "Escape":
+        if (currentTool) {
+          e.preventDefault();
+          toolStateManager.setActiveTool(null, {}, "user", this.hook.pushEvent.bind(this.hook));
+        }
+        break;
+    }
+  };
+
+  onSettingsUpdated = (e) => {
+    this.handleSettingsChanged(e);
+  };
+
+  onTimezoneChanged = () => {
+    if (this.playbackManager) {
+      this.playbackManager.updateTimeDisplay();
+    }
+  };
+
+  destroy() {
+    window.removeEventListener("keydown", this.onKeyDown);
+    eventBus.off("settings:updated", this.onSettingsUpdated);
+    eventBus.off("settings:timezone_changed", this.onTimezoneChanged);
+  }
+
+  setupMapHandlers() {
+    // We always want mousemove for coordinate display even if map is not supported (for tests)
+    if (!this.map) {
+      // In tests, we manually dispatch via execute_script, but if we had a fallback container we'd listen here.
+      return;
+    }
+
+    const clickableLayers = [
+      "cases",
+      "aircrafts.state.point",
+      "aircrafts.ngo.point",
+      "ships.ngo.point",
+      "ships.other.point",
+      "temp-markers-layer",
+      "oilAndGasPlatforms",
+    ];
+
+    this.map.on("click", clickableLayers, (e) => {
+      const coordinates = e.features[0].geometry.coordinates.slice();
+      const properties = {
+        ...e.features[0].properties,
+        lat: e.lngLat.lat,
+        lon: e.lngLat.lng,
+      };
+
+      while (Math.abs(e.lngLat.lng - coordinates[0]) > 180) {
+        coordinates[0] += e.lngLat.lng > coordinates[0] ? 360 : -360;
+      }
+      new mapboxgl.Popup()
+        .setLngLat(coordinates)
+        .setHTML(getPopupContent(properties))
+        .addClassName("dark:text-black")
+        .addTo(this.map);
+
+      eventBus.dispatch("map:mousemove", { lngLat: e.lngLat });
+    });
+
+    this.map.on("mouseenter", clickableLayers, () => {
+      this.map.getCanvas().style.cursor = "pointer";
+    });
+
+    this.map.on("mouseleave", clickableLayers, () => {
+      this.map.getCanvas().style.cursor = "crosshair";
+    });
+
+    this.map.on("dragstart", () => {
+      this.map.getCanvas().style.cursor = "";
+    });
+
+    this.map.on("dragstop", () => {
+      this.map.getCanvas().style.cursor = "crosshair";
+    });
+
+    this.map.on("mousemove", (e) => {
+      eventBus.dispatch("map:mousemove", { lngLat: e.lngLat });
+    });
+
+    this.fitBoundsToCases();
+  }
+
+  fitBoundsToCases() {
+    const zoomToCases = this.el.dataset.zoomToCases ? JSON.parse(this.el.dataset.zoomToCases) : false;
+    if (!zoomToCases) return;
+
+    const bounds = new mapboxgl.LngLatBounds();
+    this.dataManager.casePositions.forEach((caseData) => {
+      if (caseData.positions) {
+        caseData.positions.forEach((pos) => bounds.extend([pos[2], pos[1]]));
+      }
+    });
+
+    if (!bounds.isEmpty()) {
+      this.map.fitBounds(bounds, {
+        maxZoom: 7,
+        padding: 100,
+        animate: false,
+      });
+    }
+  }
+
+  setupUIInteractivity() {
+    const isEmbedded = this.el.classList.contains("embedded");
+    new NotificationTools();
+
+    if (!isEmbedded) {
+      window.addEventListener("keydown", this.onKeyDown);
+
+      initializeLayerTogglesUI();
+      
+      if (!isEmbedded) {
+        if (this.currentMarkerManager) {
+          this.currentMarkerManager.destroy();
+        }
+        if (this.map) {
+          this.currentMarkerManager = new MarkerManager(this.map);
+          this.currentMarkerManager.loadMarkers();
+
+          const positionData = {
+            tracks: this.dataManager.tracksData,
+            cases: this.dataManager.casePositions,
+          };
+          new TrackInspection(this.map, positionData);
+          this.playbackManager = new PlaybackManager(this.map, positionData);
+          
+          eventBus.on("settings:timezone_changed", this.onTimezoneChanged);
+        }
+      }
+    }
+
+    if (this.map) {
+      new ContextMenuTools(this.map);
+      new MeasurementTools(this.map);
+    }
+  }
+
+  setupSettingsListeners() {
+    if (!this.map) return;
+    eventBus.on("settings:updated", this.onSettingsUpdated);
+  }
+
+  handleSettingsChanged(e) {
+    const { keys, value } = e.detail;
+    const visibility = value ? "visible" : "none";
+
+    if (keys.includes("trackWindow")) {
+      this.dataManager.updateTrackSources();
+    }
+
+    if (keys.length === 3 && keys[0] === VISIBILITY && keys[1] === BACKGROUND) {
+      const backgroundLayerMapping = {
+        sarAndMilitary: ["sarZone", "tunisiaMilArea"],
+        grid: ["grid-lines", "grid-points"],
+      };
+      const layerIds = backgroundLayerMapping[keys[2]] || [keys[2]];
+      layerIds.forEach((id) => {
+        if (this.map.getLayer(id))
+          this.map.setLayoutProperty(id, "visibility", visibility);
+      });
+      return;
+    }
+
+    const vesselMapping = this.getVesselMapping();
+    let layerIds = vesselMapping;
+    for (const key of keys) {
+      if (layerIds && typeof layerIds === "object") {
+        layerIds = layerIds[key];
+      } else {
+        layerIds = undefined;
+        break;
+      }
+    }
+
+    if (layerIds && Array.isArray(layerIds)) {
+      layerIds.forEach((id) => {
+        if (this.map.getLayer(id))
+          this.map.setLayoutProperty(id, "visibility", visibility);
+      });
+    }
+  }
+
+  getVesselMapping() {
+    const mapping = { visibility: {} };
+    const settings = settingsProvider.get();
+    for (const category in settings.visibility) {
+      if (category === BACKGROUND) continue;
+      mapping.visibility[category] = {};
+      for (const subCategory in settings.visibility[category]) {
+        mapping.visibility[category][subCategory] = {
+          point: [`${category}.${subCategory}.point`],
+          track: [`${category}.${subCategory}.track`],
+        };
+        if (category === AIRCRAFTS) {
+          mapping.visibility[category][subCategory].track.push(
+            `${category}.${subCategory}.trackpoints`,
+          );
+        }
+      }
+    }
+    return mapping;
+  }
+}
