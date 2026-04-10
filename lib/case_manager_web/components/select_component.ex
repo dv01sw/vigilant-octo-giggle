@@ -84,56 +84,62 @@ defmodule CaseManagerWeb.Components.SelectComponent do
       id={@id}
       phx-click-away="hide_suggestions"
     >
-      <label>
-        <span :if={@label} class="label mb-1">{@label}</span>
-        <div class="w-full">
-          <div class=" flex-wrap items-center gap-1">
-            <%= if (@mode || :assoc) == :assoc do %>
-              <.inputs_for_assoc
-                form={@form}
-                color_function={@color_function}
-                field_name={@field_name}
-                target={@myself}
-                label_fn={@label_fn}
-              />
-            <% else %>
-              <.inputs_for_list
-                form={@form}
-                color_function={@color_function}
-                field_name={@field_name}
-                target={@myself}
-                label_fn={@label_fn}
-              />
-            <% end %>
-          </div>
-          <input
-            id={Phoenix.HTML.Form.input_id(@form, :"new_#{@field_name}")}
-            name={Phoenix.HTML.Form.input_name(@form, :"new_#{@field_name}")}
-            value={Phoenix.HTML.Form.input_value(@form, :"new_#{@field_name}")}
-            type="text"
-            class="input input-bordered w-full"
-            placeholder={@placeholder}
-            phx-keyup="autocomplete_key"
-            onkeydown="return (event.keyCode!=13);"
-            phx-target={@myself}
-            autocomplete="off"
-          />
-          <input type="hidden" name={"case[#{@field_name}_drop][]"} />
-
-          <div>
-            <%= for {suggestion, index} <- Enum.with_index(@suggestions) do %>
-              <div
-                class={"suggestion #{if index == @selected_index, do: "bg-indigo-200"} rounded-sm p-1"}
-                phx-click="select_value"
-                phx-target={@myself}
-                phx-value-index={index}
-              >
-                {@label_fn.(suggestion)}
-              </div>
-            <% end %>
-          </div>
-        </div>
+      <label :if={@label} for={Phoenix.HTML.Form.input_id(@form, :"new_#{@field_name}")}>
+        <span class="label mb-1">{@label}</span>
       </label>
+      <div class="w-full relative">
+        <div class="flex flex-wrap items-center gap-1">
+          <%= if (@mode || :assoc) == :assoc do %>
+            <.inputs_for_assoc
+              form={@form}
+              color_function={@color_function}
+              field_name={@field_name}
+              target={@myself}
+              label_fn={@label_fn}
+            />
+          <% else %>
+            <.inputs_for_list
+              form={@form}
+              color_function={@color_function}
+              field_name={@field_name}
+              target={@myself}
+              label_fn={@label_fn}
+            />
+          <% end %>
+        </div>
+        <input
+          id={Phoenix.HTML.Form.input_id(@form, :"new_#{@field_name}")}
+          name={Phoenix.HTML.Form.input_name(@form, :"new_#{@field_name}")}
+          value={Phoenix.HTML.Form.input_value(@form, :"new_#{@field_name}")}
+          type="text"
+          class="input input-bordered w-full mt-1"
+          placeholder={@placeholder}
+          phx-keyup="autocomplete_key"
+          onkeydown="return (event.keyCode!=13);"
+          phx-target={@myself}
+          autocomplete="off"
+        />
+        <input type="hidden" name={"case[#{@field_name}_drop][]"} />
+
+        <div
+          :if={@suggestions != []}
+          class="absolute z-50 w-full mt-1 bg-base-100 border border-base-300 rounded-md shadow-lg max-h-60 overflow-y-auto"
+        >
+          <%= for {suggestion, index} <- Enum.with_index(@suggestions) do %>
+            <div
+              class={[
+                "suggestion p-2 cursor-pointer hover:bg-base-200",
+                index == @selected_index && "bg-indigo-100 dark:bg-indigo-900"
+              ]}
+              phx-click="select_value"
+              phx-target={@myself}
+              phx-value-index={index}
+            >
+              {@label_fn.(suggestion)}
+            </div>
+          <% end %>
+        </div>
+      </div>
     </div>
     """
   end

@@ -63,8 +63,26 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
       |> element("#case_new_actors_other")
       |> render_keyup(%{key: "ArrowDown"})
 
-      refute view |> has_element?(".suggestion.bg-indigo-200", "Adam")
-      assert view |> has_element?(".suggestion.bg-indigo-200", "Adana")
+      refute view |> has_element?(".suggestion.bg-indigo-100", "Adam")
+      assert view |> has_element?(".suggestion.bg-indigo-100", "Adana")
+    end
+
+    test "adds selected actor by clicking on a suggestion", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/cases/new")
+
+      view
+      |> element("#case_new_actors_other")
+      |> render_keyup(%{key: "a", value: "Ad"})
+
+      assert view |> has_element?(".suggestion", "Adam")
+
+      view
+      |> element(".suggestion", "Adam")
+      |> render_click()
+
+      assert has_element?(view, ".tag-badge", "Adam")
+      # Suggestions should be hidden after selection
+      refute has_element?(view, ".suggestion", "Adam")
     end
 
     test "adds selected actor with enter key", %{conn: conn} do
