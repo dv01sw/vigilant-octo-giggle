@@ -1,6 +1,7 @@
 defmodule CaseManagerWeb.LiveMap.MapComponent do
   use CaseManagerWeb, :live_component
   alias CaseManagerWeb.LiveMap.MapButtons
+  alias CaseManagerWeb.LiveMap.EventBus
 
   defp main_layers do
     [
@@ -120,32 +121,32 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         <div id="import-export-menu" class="hidden flex flex-col gap-1 mb-1">
           <MapButtons.menu_button
             id="import-btn"
-            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("markers:import")}
+            phx-click={EventBus.dispatch("markers:import")}
             icon="mdi-file-import"
             title="Import Markers"
           />
           <MapButtons.menu_button
             id="import-fpl-btn"
-            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("fpl:import")}
+            phx-click={EventBus.dispatch("fpl:import")}
             icon="mdi-file-import"
             title="Import FPL"
           />
           <MapButtons.menu_button
             id="export-btn"
-            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("markers:export")}
+            phx-click={EventBus.dispatch("markers:export")}
             icon="mdi-file-export"
             title="Export Markers"
           />
           <MapButtons.menu_button
             id="remove-all-markers-btn"
-            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("markers:remove_all")}
+            phx-click={EventBus.dispatch("markers:remove_all")}
             icon="mdi-delete-sweep"
             title="Remove all markers"
           />
           <MapButtons.menu_button
             id="clear-fpl-btn"
             class="hidden"
-            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("fpl:clear")}
+            phx-click={EventBus.dispatch("fpl:clear")}
             icon="mdi-delete"
             title="Clear FPL"
           />
