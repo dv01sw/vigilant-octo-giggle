@@ -26,14 +26,7 @@ import { appsignal } from "./appsignal";
 import { plugin } from "@appsignal/plugin-window-events";
 appsignal.use(plugin());
 
-import { eventBus } from "./event_bus.js";
 import { ColumnToggleHelper } from "./column_toggle.js";
-import { settingsProvider } from "./settings_provider.js";
-import { initializeTimezone } from "./timezone.js";
-window.eventBus = eventBus;
-window.settingsProvider = settingsProvider;
-
-initializeTimezone();
 
 // Establish Phoenix Socket and LiveView configuration.
 import { Socket } from "phoenix";

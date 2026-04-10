@@ -36,7 +36,12 @@ export function formatTimestamp(timestamp, timezone) {
   return `${year}-${month}-${day} ${hours}:${minutes}${timezoneSuffix}`;
 }
 
+let initialized = false;
+
 export function initializeTimezone() {
+  if (initialized) return;
+  initialized = true;
+
   const timezone = settingsProvider.get()[TIME_ZONE] || "utc";
   document.body.dataset.timezone = timezone;
 

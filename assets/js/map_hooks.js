@@ -8,6 +8,8 @@ import {
 import "./marker_window.js";
 import { eventBus } from "./event_bus.js";
 import { toolStateManager } from "./tool_state_manager.js";
+import { settingsProvider } from "./settings_provider.js";
+import { initializeTimezone } from "./timezone.js";
 import { getThemeIsDark } from "./theme.js";
 import { FPLManager } from "./fpl_manager.js";
 import { MapDataManager } from "./map_data_manager.js";
@@ -15,6 +17,10 @@ import { MapInteractionManager } from "./map_interaction_manager.js";
 
 export const Mapbox = {
   mounted() {
+    window.eventBus = eventBus;
+    window.settingsProvider = settingsProvider;
+    initializeTimezone();
+
     const self = this;
     const el = this.el;
     this.fplManager = null;
@@ -118,5 +124,8 @@ export const Mapbox = {
     if (this.onThemeChange)
       window.removeEventListener("phx:set-theme", this.onThemeChange);
     if (this.map) this.map.remove();
+
+    window.eventBus = null;
+    window.settingsProvider = null;
   },
 };
