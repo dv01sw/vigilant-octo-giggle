@@ -26,8 +26,8 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
             id="event_form_small_textarea"
             field={@form[:body]}
             type="textarea"
-            class="mb-0 !rounded-b-none rounded-t-md"
-            wrapper_class="flex-col-reverse !items-start"
+            class="textarea w-full mb-0 !rounded-b-none rounded-t-md"
+            wrapper_class="flex-col-reverse !items-start !mb-0 p-0"
             placeholder={gettext("Add a new comment")}
           />
 
