@@ -9,9 +9,9 @@ import { settingsProvider, TIME_ZONE } from "./settings_provider.js";
 import { formatTimestamp } from "./timezone.js";
 
 export class PlaybackManager {
-  constructor(map, positionData) {
+  constructor(map, dataManager) {
     this.map = map;
-    this.positionData = positionData;
+    this.dataManager = dataManager;
     this.playbackTracksData = {}; // a deep copy for playback
     this.active = false;
     this.playing = false;
@@ -101,7 +101,7 @@ export class PlaybackManager {
 
     if (this.active) {
       // Ensure we have data as an object
-      let tracksToClone = this.positionData.tracks || {};
+      let tracksToClone = this.dataManager.tracksData || {};
       if (Array.isArray(tracksToClone)) {
         tracksToClone = tracksToClone.reduce((acc, t) => {
           acc[t.id] = t;
@@ -253,7 +253,7 @@ export class PlaybackManager {
     });
 
     if (this.map.getSource("cases")) {
-      const visibleCases = this.positionData.cases
+      const visibleCases = (this.dataManager.casePositions || [])
         .map((caseData) => {
           const visiblePositions = caseData.positions.filter(
             (p) => p[0] <= this.currentTime,

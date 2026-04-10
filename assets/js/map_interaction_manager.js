@@ -180,16 +180,11 @@ export class MapInteractionManager {
           this.currentMarkerManager = new MarkerManager(this.map);
           this.currentMarkerManager.loadMarkers();
 
-          const positionData = {
-            tracks: this.dataManager.tracksData,
-            cases: this.dataManager.casePositions,
-          };
-          this.trackInspection = new TrackInspection(this.map, positionData);
-          this.playbackManager = new PlaybackManager(this.map, positionData);
+          this.trackInspection = new TrackInspection(this.map, this.dataManager);
+          this.playbackManager = new PlaybackManager(this.map, this.dataManager);
 
           eventBus.on("settings:timezone_changed", this.onTimezoneChanged);
-        }
-      }
+        }      }
     }
 
     if (this.map) {
