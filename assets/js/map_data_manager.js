@@ -38,17 +38,21 @@ export class MapDataManager {
         return acc;
       }, {});
 
-      if (this.map.isStyleLoaded()) {
-        this.updateTrackSources();
-      } else {
-        this.pendingTracks = this.tracksData;
+      if (!this.isPlaybackActive) {
+        if (this.map.isStyleLoaded()) {
+          this.updateTrackSources();
+        } else {
+          this.pendingTracks = this.tracksData;
+        }
       }
       eventBus.dispatch("data:tracks_loaded", { tracks });
     };
 
     this.hook.handleCasesUpdated = ({ case_positions }) => {
       this.casePositions = case_positions;
-      this.updateCases();
+      if (!this.isPlaybackActive) {
+        this.updateCases();
+      }
       eventBus.dispatch("data:cases_updated", { case_positions });
     };
 

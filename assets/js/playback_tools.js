@@ -5,6 +5,7 @@ import {
 } from "./map_layer_manager.js";
 import { calculateHeading, calculateSpeed } from "./geospatial_calculations.js";
 import { eventBus } from "./event_bus.js";
+import { toolStateManager } from "./tool_state_manager.js";
 import { settingsProvider, TIME_ZONE } from "./settings_provider.js";
 import { formatTimestamp } from "./timezone.js";
 
@@ -27,6 +28,12 @@ export class PlaybackManager {
 
     this.initUI();
     this.setupEventListeners();
+
+    // Sync with existing state if we were instantiated after the tool was set
+    const currentTool = toolStateManager.getActiveTool();
+    if (currentTool === "playback" && !this.active) {
+      this.toggle();
+    }
   }
 
   initUI() {
@@ -53,6 +60,15 @@ export class PlaybackManager {
     };
     eventBus.on("tool:state_changed", this.onToolStateChanged);
 
+    // If data arrives while we are active, we must refresh our buffers
+    this.onDataLoaded = () => {
+      if (this.active) {
+        this.syncBuffers();
+      }
+    };
+    eventBus.on("data:tracks_loaded", this.onDataLoaded);
+    eventBus.on("data:cases_updated", this.onDataLoaded);
+
     this.onPlayPauseClick = () => {
       if (this.playing) {
         this.pause();
@@ -76,6 +92,8 @@ export class PlaybackManager {
     if (this.active) this.toggle(); // Ensure it cleans up its active state
     
     eventBus.off("tool:state_changed", this.onToolStateChanged);
+    eventBus.off("data:tracks_loaded", this.onDataLoaded);
+    eventBus.off("data:cases_updated", this.onDataLoaded);
     
     if (this.playPauseBtn) {
       this.playPauseBtn.removeEventListener("click", this.onPlayPauseClick);
@@ -100,43 +118,7 @@ export class PlaybackManager {
     const inactiveClasses = btn.dataset.inactiveClass ? btn.dataset.inactiveClass.split(" ").filter((c) => c) : ["bg-gray-600"];
 
     if (this.active) {
-      // Ensure we have data as an object
-      let tracksToClone = this.dataManager.tracksData || {};
-      if (Array.isArray(tracksToClone)) {
-        tracksToClone = tracksToClone.reduce((acc, t) => {
-          acc[t.id] = t;
-          return acc;
-        }, {});
-      }
-
-      // Clone it
-      this.playbackTracksData = JSON.parse(JSON.stringify(tracksToClone));
-
-      const allTracks = Object.values(this.playbackTracksData);
-      let minTs = Infinity;
-      let maxTs = -Infinity;
-      let hasPositions = false;
-
-      for (const track of allTracks) {
-        if (track.positions && track.positions.length > 0) {
-          hasPositions = true;
-          for (const pos of track.positions) {
-            const ts = pos[0];
-            if (ts < minTs) minTs = ts;
-            if (ts > maxTs) maxTs = ts;
-          }
-        }
-      }
-
-      if (hasPositions) {
-        this.startTime = minTs;
-        this.endTime = maxTs;
-      } else {
-        this.endTime = Math.floor(Date.now() / 1000);
-        this.startTime = this.endTime - 24 * 3600;
-      }
-
-      this.currentTime = this.startTime;
+      this.syncBuffers();
 
       coordinatesDisplay.classList.add("hidden");
       eventBus.dispatch("notification:show", {
@@ -163,6 +145,57 @@ export class PlaybackManager {
       window.removeEventListener("keydown", this.keyHandler);
       eventBus.dispatch("map:playback_stopped");
       this.stop();
+    }
+  }
+
+  syncBuffers() {
+    // Ensure we have data as an object
+    let tracksToClone = this.dataManager.tracksData || {};
+    if (Array.isArray(tracksToClone)) {
+      tracksToClone = tracksToClone.reduce((acc, t) => {
+        acc[t.id] = t;
+        return acc;
+      }, {});
+    }
+
+    // Clone it
+    this.playbackTracksData = JSON.parse(JSON.stringify(tracksToClone));
+
+    const allTracks = Object.values(this.playbackTracksData);
+    let minTs = Infinity;
+    let maxTs = -Infinity;
+    let hasPositions = false;
+
+    for (const track of allTracks) {
+      if (track.positions && track.positions.length > 0) {
+        hasPositions = true;
+        for (const pos of track.positions) {
+          const ts = pos[0];
+          if (ts < minTs) minTs = ts;
+          if (ts > maxTs) maxTs = ts;
+        }
+      }
+    }
+
+    if (hasPositions) {
+      const wasEmpty = this.startTime === Infinity || this.endTime === -Infinity || this.startTime === this.endTime - 24 * 3600;
+      
+      this.startTime = minTs;
+      this.endTime = maxTs;
+      
+      // If we just got our first data, reset current time to start
+      if (wasEmpty) {
+        this.currentTime = this.startTime;
+      }
+    } else {
+      this.endTime = Math.floor(Date.now() / 1000);
+      this.startTime = this.endTime - 24 * 3600;
+      this.currentTime = this.startTime;
+    }
+    
+    if (this.active) {
+      this.updateMapData();
+      this.updateTimeDisplay();
     }
   }
 
