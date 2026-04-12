@@ -6,7 +6,6 @@ defmodule CaseManagerWeb.CaseLive.Index do
   alias CaseManager.Cases
   alias CaseManager.Cases.Case
   import CaseManagerWeb.FlopFilterTools
-  import CaseManager.Auth.Authorization
 
   @impl true
   def resource_module, do: Case
@@ -136,21 +135,16 @@ defmodule CaseManagerWeb.CaseLive.Index do
 
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
-    if socket.assigns.current_user.role != :readonly do
-      case = Cases.get_case!(id)
+    case = Cases.get_case!(id)
+
+    if can(socket.assigns.current_user) |> delete?(case) do
       {:ok, _} = Cases.delete_case(case)
 
       # TODO: Must be rethought to accomodate date grouping
       # {:noreply, stream_delete(socket, :cases, case)}
       {:noreply, socket}
     else
-      Logger.warning(
-        "User #{socket.assigns.current_user.email} tried to delete case, but is a read-only user."
-      )
-
-      {:noreply,
-       socket
-       |> put_flash(:error, "Method not allowed")}
+      action_not_allowed(socket, "tried unauthorized delete action on Case")
     end
   end
 

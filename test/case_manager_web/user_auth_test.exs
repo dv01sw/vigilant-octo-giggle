@@ -270,29 +270,36 @@ defmodule CaseManagerWeb.UserLive.AuthTest do
     end
   end
 
-  describe "run_if_user_meets_condition/4" do
-    test "executes function if condition is met", %{conn: _conn} do
-      socket = %Phoenix.LiveView.Socket{assigns: %{current_user: %{role: :admin}}}
-      condition = fn user -> user.role == :admin end
-      func = fn -> {:ok, "executed"} end
-
-      assert {:ok, "executed"} == Auth.run_if_user_meets_condition(socket, :test, condition, func)
-    end
-
-    test "does not execute function if condition is not met", %{conn: _conn} do
+  describe "action_not_allowed/2" do
+    test "logs warning and returns :noreply with flash" do
       socket = %Phoenix.LiveView.Socket{
         assigns: %{
-          current_user: %{role: :user, email: "test@example.com"},
+          current_user: %{email: "test@example.com"},
           flash: %{},
           __changed__: %{}
         }
       }
 
-      condition = fn user -> user.role == :admin end
-      func = fn -> {:ok, "executed"} end
+      assert {:noreply, updated_socket} = Auth.action_not_allowed(socket, "test action")
+      assert Phoenix.Flash.get(updated_socket.assigns.flash, :error) == "Method not allowed"
+    end
+  end
 
-      assert {:noreply, _socket} =
-               Auth.run_if_user_meets_condition(socket, :test, condition, func)
+  describe "can_save?/4" do
+    test "returns true for :new action if user can create" do
+      user = %CaseManager.Accounts.User{role: :ops_admin}
+      assert Auth.can_save?(user, :new, CaseManager.Cases.Case, nil)
+    end
+
+    test "returns true for :edit action if user can update" do
+      user = %CaseManager.Accounts.User{role: :user}
+      case_ = %CaseManager.Cases.Case{id: "123"}
+      assert Auth.can_save?(user, :edit, CaseManager.Cases.Case, case_)
+    end
+
+    test "returns false for unauthorized user" do
+      user = %CaseManager.Accounts.User{role: :readonly}
+      assert Auth.can_save?(user, :new, CaseManager.Cases.Case, nil) == false
     end
   end
 

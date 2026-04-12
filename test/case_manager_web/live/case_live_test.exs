@@ -401,4 +401,114 @@ defmodule CaseManagerWeb.CaseLiveTest do
       refute updated_form =~ "Updated different case notes"
     end
   end
+
+  describe "Authorization" do
+    setup [:create_case]
+
+    test "ops user cannot delete case via event", %{conn: conn, caseStruct: caseStruct} do
+      %{conn: conn} = login_ops(%{conn: conn})
+      {:ok, index_live, _html} = live(conn, ~p"/cases")
+
+      # Button should be hidden (using Permit in CaseCardComponent)
+      refute has_element?(index_live, "#cases-cases-#{caseStruct.id} a", "Delete Case")
+
+      # Direct event should result in a redirect by the AuthorizeHook
+      assert {:error, {:live_redirect, %{to: "/", flash: _flash}}} =
+               render_click(index_live, "delete", %{"id" => caseStruct.id})
+
+      assert Cases.get_case!(caseStruct.id)
+    end
+
+    test "documentation user CAN delete case", %{conn: conn, caseStruct: caseStruct} do
+      %{conn: conn} = login_docs(%{conn: conn})
+      {:ok, index_live, _html} = live(conn, ~p"/cases")
+
+      assert has_element?(index_live, "#cases-#{caseStruct.id}")
+
+      # Click it. We need to find the link inside the card.
+      index_live |> element("#cases-#{caseStruct.id} a", "Delete Case") |> render_click()
+
+      # Case should be deleted
+      assert_raise Ecto.NoResultsError, fn -> Cases.get_case!(caseStruct.id) end
+    end
+
+    test "readonly user cannot edit even with shortcut", %{conn: conn, caseStruct: caseStruct} do
+      %{conn: conn} = login_readonly(%{conn: conn})
+      {:ok, show_live, _html} = live(conn, ~p"/cases/#{caseStruct}")
+
+      # keyup "e" should NOT navigate if unauthorized
+      render_keyup(show_live, "key", %{"key" => "e"})
+
+      # Verify we are still on the same page
+      assert render(show_live) =~ caseStruct.name
+    end
+
+    test "user role can create but not delete", %{conn: conn, caseStruct: caseStruct} do
+      # default role :user
+      %{conn: conn} = login(%{conn: conn})
+      {:ok, index_live, _html} = live(conn, ~p"/cases")
+
+      assert has_element?(index_live, "a", "Open New Case")
+      refute has_element?(index_live, "#cases-#{caseStruct.id} a", "Delete Case")
+
+      assert {:error, {:live_redirect, %{to: "/", flash: _flash}}} =
+               render_click(index_live, "delete", %{"id" => caseStruct.id})
+
+      assert Cases.get_case!(caseStruct.id)
+    end
+
+    test "commenter role can read but not edit", %{conn: conn, caseStruct: caseStruct} do
+      %{conn: conn} = login_commenter(%{conn: conn})
+      {:ok, show_live, html} = live(conn, ~p"/cases/#{caseStruct}")
+
+      assert html =~ caseStruct.name
+      refute has_element?(show_live, "a", "Edit case")
+
+      # Try to access edit page directly
+      assert {:error, {:live_redirect, %{to: "/", flash: _flash}}} =
+               live(conn, ~p"/cases/#{caseStruct}/show/edit")
+    end
+
+    test "ops role can edit", %{conn: conn, caseStruct: caseStruct} do
+      %{conn: conn} = login_ops(%{conn: conn})
+      {:ok, show_live, _html} = live(conn, ~p"/cases/#{caseStruct}")
+
+      assert has_element?(show_live, "a", "Edit case")
+
+      {:ok, edit_live, _html} = live(conn, ~p"/cases/#{caseStruct}/show/edit")
+
+      assert edit_live
+             |> form("#case-form", case: %{notes: "Ops updated notes"})
+             |> render_submit()
+             |> follow_redirect(conn, ~p"/cases/#{caseStruct}")
+
+      assert Cases.get_case!(caseStruct.id).notes == "Ops updated notes"
+    end
+
+    test "map_only role is blocked from cases", %{conn: conn, caseStruct: caseStruct} do
+      %{conn: conn} = login_map_only(%{conn: conn})
+
+      # Should be redirected by require_regular_user plug
+      conn = get(conn, ~p"/cases")
+      assert redirected_to(conn) == ~p"/users/log_in"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "permission"
+
+      conn = get(conn, ~p"/cases/#{caseStruct}")
+      assert redirected_to(conn) == ~p"/users/log_in"
+    end
+
+    test "map_only role is blocked from cases via LiveView mount", %{
+      conn: conn,
+      caseStruct: caseStruct
+    } do
+      %{conn: conn} = login_map_only(%{conn: conn})
+
+      {:error, {:redirect, %{to: "/users/log_in"}}} = live(conn, ~p"/cases")
+
+      {:error, {:redirect, %{to: "/users/log_in"}}} = live(conn, ~p"/cases/#{caseStruct}")
+
+      {:error, {:redirect, %{to: "/users/log_in"}}} =
+        live(conn, ~p"/cases/#{caseStruct}/show/edit")
+    end
+  end
 end

@@ -117,10 +117,10 @@ defmodule CaseManagerWeb.CaseLive.Show do
   # Add handler for keyboard shortcuts
   @impl true
   def handle_event("key", %{"key" => "e"}, socket) do
-    if socket.assigns.current_user.role != :readonly do
+    if can(socket.assigns.current_user) |> update?(socket.assigns.case) do
       {:noreply, push_navigate(socket, to: ~p"/cases/#{socket.assigns.case}/show/edit")}
     else
-      {:noreply, socket}
+      action_not_allowed(socket, "tried unauthorized shortcut edit action on Case")
     end
   end
 

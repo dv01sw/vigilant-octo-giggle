@@ -3,7 +3,7 @@
     Open Cases
     <:actions>
       <div class="w-full flex flex-row justify-between gap-y-2 items-center">
-        <.link :if={@current_user.role != :readonly} patch={~p"/dashboard/new"}>
+        <.link :if={can(@current_user) |> create?(Case)} patch={~p"/dashboard/new"}>
           <.button>Open New Case</.button>
         </.link>
       </div>

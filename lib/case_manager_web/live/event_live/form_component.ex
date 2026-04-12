@@ -64,9 +64,16 @@ defmodule CaseManagerWeb.EventLive.FormComponent do
   end
 
   def handle_event("save", %{"event" => event_params}, socket) do
-    CaseManagerWeb.UserLive.Auth.run_if_user_can_write(socket, Events.Event, fn ->
+    if can_save?(
+         socket.assigns.current_user,
+         socket.assigns.action,
+         CaseManager.Events.Event,
+         socket.assigns.event
+       ) do
       save_event(socket, socket.assigns.action, event_params)
-    end)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on Event")
+    end
   end
 
   defp save_event(socket, :edit, event_params) do

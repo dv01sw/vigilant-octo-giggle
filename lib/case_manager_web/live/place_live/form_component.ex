@@ -62,9 +62,16 @@ defmodule CaseManagerWeb.PlaceLive.FormComponent do
   end
 
   def handle_event("save", %{"place" => place_params}, socket) do
-    CaseManagerWeb.UserLive.Auth.run_if_user_can_write(socket, Places.Place, fn ->
+    if can_save?(
+         socket.assigns.current_user,
+         socket.assigns.action,
+         CaseManager.Places.Place,
+         socket.assigns.place
+       ) do
       save_place(socket, socket.assigns.action, place_params)
-    end)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on Place")
+    end
   end
 
   defp save_place(socket, :edit, place_params) do

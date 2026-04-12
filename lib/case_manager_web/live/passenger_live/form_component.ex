@@ -47,9 +47,16 @@ defmodule CaseManagerWeb.PassengerLive.FormComponent do
   end
 
   def handle_event("save", %{"passenger" => passenger_params}, socket) do
-    CaseManagerWeb.UserLive.Auth.run_if_user_can_write(socket, Passengers.Passenger, fn ->
+    if can_save?(
+         socket.assigns.current_user,
+         socket.assigns.action,
+         CaseManager.Passengers.Passenger,
+         socket.assigns.passenger
+       ) do
       save_passenger(socket, socket.assigns.action, passenger_params)
-    end)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on Passenger")
+    end
   end
 
   defp save_passenger(socket, :edit, passenger_params) do

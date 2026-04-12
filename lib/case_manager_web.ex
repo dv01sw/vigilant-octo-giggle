@@ -56,6 +56,7 @@ defmodule CaseManagerWeb do
         authorization_module: CaseManager.Auth.Authorization
 
       import CaseManager.Auth.Authorization
+      import CaseManagerWeb.UserLive.Auth
       alias CaseManagerWeb.Layouts
       @impl true
       def fetch_subject(socket, session) do
@@ -79,6 +80,9 @@ defmodule CaseManagerWeb do
   def live_component do
     quote do
       use Phoenix.LiveComponent
+
+      import CaseManager.Auth.Authorization
+      import CaseManagerWeb.UserLive.Auth
 
       unquote(html_helpers())
     end

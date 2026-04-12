@@ -4,6 +4,7 @@ defmodule CaseManagerWeb.CaseForm do
   use CaseManagerWeb, :live_component
 
   alias CaseManager.Cases
+  alias CaseManager.Cases.Case
   alias CaseManager.Tags
   import CaseManager.Cases.CaseNameTools
 
@@ -596,13 +597,15 @@ defmodule CaseManagerWeb.CaseForm do
   end
 
   def handle_event("save", %{"case" => case_params}, socket) do
-    CaseManagerWeb.UserLive.Auth.run_if_user_can_write(socket, Cases.Case, fn ->
+    if can_save?(socket.assigns.current_user, socket.assigns.action, Case, socket.assigns.case) do
       save_case(socket, socket.assigns.action, case_params)
-    end)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on Case")
+    end
   end
 
   def handle_event("delete", _params, socket) do
-    CaseManagerWeb.UserLive.Auth.run_if_user_can_write(socket, Cases.Case, fn ->
+    if can(socket.assigns.current_user) |> delete?(socket.assigns.case) do
       case = socket.assigns.case
       next_url = Map.get(socket.assigns, :patch, "/cases")
 
@@ -616,7 +619,9 @@ defmodule CaseManagerWeb.CaseForm do
         _ ->
           {:noreply, socket |> put_flash(:error, "Error deleting case")}
       end
-    end)
+    else
+      action_not_allowed(socket, "tried unauthorized delete action on Case")
+    end
   end
 
   defp save_case(socket, :edit, case_params) do

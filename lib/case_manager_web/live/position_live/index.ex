@@ -55,19 +55,14 @@ defmodule CaseManagerWeb.PositionLive.Index do
 
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
-    if socket.assigns.current_user.role != :readonly do
-      position = Positions.get_position!(id)
+    position = Positions.get_position!(id)
+
+    if can(socket.assigns.current_user) |> delete?(position) do
       {:ok, _} = Positions.delete_position(position)
 
       {:noreply, stream_delete(socket, :positions, position)}
     else
-      Logger.warning(
-        "User #{socket.assigns.current_user.email} tried to delete positions, but is a read-only user."
-      )
-
-      {:noreply,
-       socket
-       |> put_flash(:error, "Method not allowed")}
+      action_not_allowed(socket, "tried unauthorized delete action on Position")
     end
   end
 end

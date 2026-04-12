@@ -99,8 +99,9 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
     {:noreply, assign_form(socket, changeset)}
   end
 
+  @impl true
   def handle_event("save", %{"event" => event_params}, socket) do
-    CaseManagerWeb.UserLive.Auth.run_if_user_can_write(socket, Events.Event, fn ->
+    if can(socket.assigns.current_user) |> create?(CaseManager.Events.Event) do
       case Events.create_event(event_params) do
         {:ok, event} ->
           notify_parent({:saved, event})
@@ -110,7 +111,9 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         {:error, %Ecto.Changeset{} = changeset} ->
           {:noreply, assign_form(socket, changeset)}
       end
-    end)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on Event (FormSmall)")
+    end
   end
 
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do

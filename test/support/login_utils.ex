@@ -33,6 +33,10 @@ defmodule(CaseManagerWeb.LoginUtils) do
     do_login(:ops, conn)
   end
 
+  def login_commenter(%{conn: conn}) do
+    do_login(:commenter, conn)
+  end
+
   def login_map_only(%{conn: conn}) do
     do_login(:map_only, conn)
   end

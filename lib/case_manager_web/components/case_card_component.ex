@@ -4,7 +4,6 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
   alias CaseManager.Cases
   alias CaseManager.Cases.Case
   alias Phoenix.LiveView.JS
-  import CaseManager.Auth.Authorization
 
   attr :size, :atom, default: :small, doc: "The size of the card, :small or :large"
 

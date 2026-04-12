@@ -69,9 +69,11 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
   end
 
   def handle_event("save", %{"user" => user_params}, socket) do
-    CaseManagerWeb.UserLive.Auth.run_if_user_admin(socket, Accounts.User, fn ->
+    if socket.assigns.current_user.role == :admin do
       save_user(socket, socket.assigns.action, user_params)
-    end)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on User")
+    end
   end
 
   defp save_user(socket, :edit, user_params) do

@@ -151,7 +151,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
   end
 
   def nav_items(%User{role: role})
-      when role in [:user, :readonly] do
+      when role in [:user, :readonly, :commenter] do
     open_cases() ++
       all_cases() ++
       places_actors() ++

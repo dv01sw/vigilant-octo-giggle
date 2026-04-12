@@ -23,7 +23,7 @@ defmodule CaseManager.Accounts.User do
         :ops_admin,
         :documentation,
         :map_only,
-        :aggregated_data
+        :commenter
       ]
 
     field :permissions, {:array, Ecto.Enum}, values: [:api_access]

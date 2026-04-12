@@ -8,6 +8,8 @@ defmodule CaseManagerWeb.UserLive.Auth do
 
   alias CaseManager.Accounts
 
+  require Logger
+
   # Make the remember me cookie valid for 60 days.
   # If you want bump or reduce this value, also change
   # the token expiry itself in UserToken.
@@ -273,21 +275,30 @@ defmodule CaseManagerWeb.UserLive.Auth do
     |> halt()
   end
 
-  def run_if_user_can_write(socket, type, func) when is_function(func) do
-    run_if_user_meets_condition(socket, type, fn user -> user.role != :readonly end, func)
+  def action_not_allowed(socket, log_msg) do
+    Logger.warning("User #{socket.assigns.current_user.email} #{log_msg}")
+
+    {:noreply,
+     socket
+     |> Phoenix.LiveView.put_flash(:error, "Method not allowed")}
   end
 
-  def run_if_user_admin(socket, type, func) when is_function(func) do
-    run_if_user_meets_condition(socket, type, fn user -> user.role == :admin end, func)
-  end
+  def can_save?(user, action, resource_module, resource_instance) do
+    case action do
+      :new ->
+        CaseManager.Auth.Authorization.can(user)
+        |> CaseManager.Auth.Authorization.create?(resource_module)
 
-  def run_if_user_meets_condition(socket, _type, condition?, func) do
-    if condition?.(socket.assigns.current_user) do
-      func.()
-    else
-      {:noreply,
-       socket
-       |> Phoenix.LiveView.put_flash(:error, "Method not allowed")}
+      :edit ->
+        CaseManager.Auth.Authorization.can(user)
+        |> CaseManager.Auth.Authorization.update?(resource_instance)
+
+      :check ->
+        CaseManager.Auth.Authorization.can(user)
+        |> CaseManager.Auth.Authorization.update?(resource_instance)
+
+      _ ->
+        false
     end
   end
 
