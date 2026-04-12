@@ -24,7 +24,7 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
   }
 
   defp create_user(_) do
-    {:ok, user} = Accounts.create_user(%{@create_attrs | email: "first@email.com"})
+    {:ok, user} = Accounts.admin_register_user(%{@create_attrs | email: "first@email.com"})
     %{user: user}
   end
 
@@ -97,12 +97,12 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
 
     test "redirects to login page when accessing users index", %{conn: conn} do
       {:error, {:redirect, %{to: redirect_path}}} = live(conn, ~p"/users")
-      assert redirect_path == ~p"/users/log_in"
+      assert redirect_path == ~p"/users/log-in"
     end
 
     test "cannot access new user form", %{conn: conn} do
       {:error, {:redirect, %{to: redirect_path}}} = live(conn, ~p"/users/new")
-      assert redirect_path == ~p"/users/log_in"
+      assert redirect_path == ~p"/users/log-in"
     end
 
     test "can access /users/settings", %{conn: conn} do
@@ -112,7 +112,7 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
 
     test "cannot access edit user form", %{conn: conn, user: user} do
       {:error, {:redirect, %{to: redirect_path}}} = live(conn, ~p"/users/#{user}/edit")
-      assert redirect_path == ~p"/users/log_in"
+      assert redirect_path == ~p"/users/log-in"
     end
   end
 
@@ -130,17 +130,17 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
 
     test "redirects to login page when accessing users index", %{conn: conn} do
       {:error, {:redirect, %{to: redirect_path}}} = live(conn, ~p"/users")
-      assert redirect_path == ~p"/users/log_in"
+      assert redirect_path == ~p"/users/log-in"
     end
 
     test "cannot access new user form", %{conn: conn} do
       {:error, {:redirect, %{to: redirect_path}}} = live(conn, ~p"/users/new")
-      assert redirect_path == ~p"/users/log_in"
+      assert redirect_path == ~p"/users/log-in"
     end
 
     test "cannot access edit user form", %{conn: conn, user: user} do
       {:error, {:redirect, %{to: redirect_path}}} = live(conn, ~p"/users/#{user}/edit")
-      assert redirect_path == ~p"/users/log_in"
+      assert redirect_path == ~p"/users/log-in"
     end
   end
 

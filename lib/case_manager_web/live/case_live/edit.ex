@@ -74,7 +74,7 @@ defmodule CaseManagerWeb.CaseLive.Edit do
         socket
         |> stream_insert(:assoc_events, event)
         |> increase_event_count()
-        |> send_event_flash(event, socket.assigns.current_user.id)
+        |> send_event_flash(event, socket.assigns.current_scope.user.id)
 
       {:noreply, socket}
     else

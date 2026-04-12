@@ -19,7 +19,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
       >
         <.input field={@form[:type]} type="hidden" value="log_entry" />
         <.input field={@form[:title]} type="hidden" value={@case.name} />
-        <.input field={@form[:from]} type="hidden" value={@current_user.id} />
+        <.input field={@form[:from]} type="hidden" value={@current_scope.user.id} />
         <.input field={@form[:cases]} type="hidden" value={@case.id} />
         <div class="shadow rounded-md">
           <.input
@@ -101,7 +101,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
 
   @impl true
   def handle_event("save", %{"event" => event_params}, socket) do
-    if can(socket.assigns.current_user) |> create?(CaseManager.Events.Event) do
+    if can(socket.assigns.current_scope.user) |> create?(CaseManager.Events.Event) do
       case Events.create_event(event_params) do
         {:ok, event} ->
           notify_parent({:saved, event})

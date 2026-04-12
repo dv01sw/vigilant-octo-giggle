@@ -3,7 +3,7 @@
     All Users
     <:actions>
       <.link patch={~p"/users/new"}>
-        <.button class="bg-calypso-700">New User</.button>
+        <.button>New User</.button>
       </.link>
     </:actions>
   </.header>
@@ -38,7 +38,7 @@
       title={@page_title}
       action={@live_action}
       user={@user}
-      current_user={@current_user}
+      current_scope={@current_scope}
       patch={~p"/users"}
     />
   </.modal>

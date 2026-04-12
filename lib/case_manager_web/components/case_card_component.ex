@@ -41,11 +41,11 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
           <.timestamp timestamp={@case.occurred_at || @case.created_at} />
         </:timestamp>
         <:actions>
-          <.link :if={can(@current_user) |> update?(Case)} patch={~p"/cases/#{@case}/edit"}>
+          <.link :if={can(@current_scope.user) |> update?(Case)} patch={~p"/cases/#{@case}/edit"}>
             {gettext("Edit Case")}
           </.link>
           <.link
-            :if={can(@current_user) |> delete?(Case)}
+            :if={can(@current_scope.user) |> delete?(Case)}
             class="block"
             phx-click={JS.push("delete", value: %{id: @case.id}) |> hide("##{@id}")}
             data-confirm="Are you sure? This will delete the case including all positions"

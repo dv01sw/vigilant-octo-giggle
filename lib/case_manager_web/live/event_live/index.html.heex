@@ -2,7 +2,7 @@
   <.header class="py-5">
     All CaseManager
     <:actions>
-      <.link :if={can(@current_user) |> create?(Event)} patch={~p"/events/new"}>
+      <.link :if={can(@current_scope.user) |> create?(Event)} patch={~p"/events/new"}>
         <.button class="bg-calypso-700">New manual Event</.button>
       </.link>
     </:actions>
@@ -18,11 +18,14 @@
       >
         <.event_card event={event} navigate_to={~p"/events/#{event}"}>
           <:actions>
-            <.link :if={can(@current_user) |> update?(Event)} patch={~p"/events/#{event}/edit"}>
+            <.link
+              :if={can(@current_scope.user) |> update?(Event)}
+              patch={~p"/events/#{event}/edit"}
+            >
               {gettext("Edit Event")}
             </.link>
             <.link
-              :if={can(@current_user) |> delete?(Event)}
+              :if={can(@current_scope.user) |> delete?(Event)}
               class="block"
               phx-click={JS.push("delete", value: %{id: event.id}) |> hide("##{id}")}
               data-confirm="Are you sure?"
@@ -49,7 +52,7 @@
       title={@page_title}
       action={@live_action}
       event={@event}
-      current_user={@current_user}
+      current_scope={@current_scope}
       patch={~p"/events"}
     />
   </.modal>

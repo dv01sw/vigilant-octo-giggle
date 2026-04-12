@@ -8,7 +8,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
     ~H"""
     <nav class="flex items-center gap-4 grow" tabindex="-1">
       <ul class="menu menu-horizontal py-1 px-1 text-base items-center hidden md:flex">
-        <%= for item <- nav_items(@current_user) do %>
+        <%= for item <- nav_items(@current_scope.user) do %>
           <%= if item.type == :link do %>
             <li>
               <.link
@@ -27,23 +27,24 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       </ul>
       <ul class="ml-auto flex items-center gap-2 ">
         <.theme_toggle />
-        <%= if @current_user.role != :map_only do %>
+        <%= if @current_scope.user.role != :map_only do %>
           <.dropdown
             chevron={false}
             items={[
+              %{label: "Profile", to: ~p"/users/profile"},
               %{label: "Settings", to: ~p"/users/settings"},
-              %{label: "Log out", to: ~p"/users/log_out", method: :delete}
+              %{label: "Log out", to: ~p"/users/log-out", method: :delete}
             ]}
             class="dropdown-end ml-2 hidden md:block"
             aria-label="User Menu"
           >
             <:label>
-              <.avatar color={@current_user.color} />
+              <.avatar color={@current_scope.user.color} />
             </:label>
           </.dropdown>
         <% else %>
           <.link
-            href={~p"/users/log_out"}
+            href={~p"/users/log-out"}
             method="delete"
             class="text-[0.8125rem] font-medium leading-6 hover:text-zinc-300"
           >
@@ -73,7 +74,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
           class="flex flex-col h-full items-center justify-center space-y-3 mx-4"
           phx-click-away={JS.hide(to: "#mobile-overlay")}
         >
-          <%= for item <- mobile_nav_items(@current_user) do %>
+          <%= for item <- mobile_nav_items(@current_scope.user) do %>
             <%= if item.type == :link do %>
               <.link
                 href={item.to}
@@ -215,8 +216,9 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
           type: :group,
           label: user.name,
           items: [
+            %{type: :link, label: "Profile", to: ~p"/users/profile"},
             %{type: :link, label: "Settings", to: ~p"/users/settings"},
-            %{type: :link, label: "Log out", to: ~p"/users/log_out", method: :delete}
+            %{type: :link, label: "Log out", to: ~p"/users/log-out", method: :delete}
           ]
         }
       ]

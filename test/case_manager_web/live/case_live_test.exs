@@ -413,8 +413,8 @@ defmodule CaseManagerWeb.CaseLiveTest do
       refute has_element?(index_live, "#cases-cases-#{caseStruct.id} a", "Delete Case")
 
       # Direct event should result in a redirect by the AuthorizeHook
-      assert {:error, {:live_redirect, %{to: "/", flash: _flash}}} =
-               render_click(index_live, "delete", %{"id" => caseStruct.id})
+      assert render_click(index_live, "delete", %{"id" => caseStruct.id}) =~
+               "You do not have permission to perform this action."
 
       assert Cases.get_case!(caseStruct.id)
     end
@@ -451,8 +451,8 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert has_element?(index_live, "a", "Open New Case")
       refute has_element?(index_live, "#cases-#{caseStruct.id} a", "Delete Case")
 
-      assert {:error, {:live_redirect, %{to: "/", flash: _flash}}} =
-               render_click(index_live, "delete", %{"id" => caseStruct.id})
+      assert render_click(index_live, "delete", %{"id" => caseStruct.id}) =~
+               "You do not have permission to perform this action."
 
       assert Cases.get_case!(caseStruct.id)
     end
@@ -490,11 +490,11 @@ defmodule CaseManagerWeb.CaseLiveTest do
 
       # Should be redirected by require_regular_user plug
       conn = get(conn, ~p"/cases")
-      assert redirected_to(conn) == ~p"/users/log_in"
+      assert redirected_to(conn) == ~p"/users/log-in"
       assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "permission"
 
       conn = get(conn, ~p"/cases/#{caseStruct}")
-      assert redirected_to(conn) == ~p"/users/log_in"
+      assert redirected_to(conn) == ~p"/users/log-in"
     end
 
     test "map_only role is blocked from cases via LiveView mount", %{
@@ -503,11 +503,11 @@ defmodule CaseManagerWeb.CaseLiveTest do
     } do
       %{conn: conn} = login_map_only(%{conn: conn})
 
-      {:error, {:redirect, %{to: "/users/log_in"}}} = live(conn, ~p"/cases")
+      {:error, {:redirect, %{to: "/users/log-in"}}} = live(conn, ~p"/cases")
 
-      {:error, {:redirect, %{to: "/users/log_in"}}} = live(conn, ~p"/cases/#{caseStruct}")
+      {:error, {:redirect, %{to: "/users/log-in"}}} = live(conn, ~p"/cases/#{caseStruct}")
 
-      {:error, {:redirect, %{to: "/users/log_in"}}} =
+      {:error, {:redirect, %{to: "/users/log-in"}}} =
         live(conn, ~p"/cases/#{caseStruct}/show/edit")
     end
   end

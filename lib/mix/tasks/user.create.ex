@@ -9,11 +9,13 @@ defmodule Mix.Tasks.User.Create do
     Process.sleep(1000)
 
     IO.puts("USER CREATION")
+    name = IO.gets("Enter name: ") |> String.trim()
     email = IO.gets("Enter email: ") |> String.trim()
     password = IO.gets("Enter password (min 14 chars): ") |> String.trim()
     role = IO.gets("Enter role (default: admin): ") |> String.trim() |> String.to_atom() || :admin
 
-    case CaseManager.Accounts.register_user(%{
+    case CaseManager.Accounts.admin_register_user(%{
+           name: name,
            email: email,
            password: password,
            role: role

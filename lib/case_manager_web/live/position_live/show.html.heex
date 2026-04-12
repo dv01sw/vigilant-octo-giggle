@@ -4,7 +4,7 @@
     <:subtitle>This is a position record from your database.</:subtitle>
     <:actions>
       <.link
-        :if={can(@current_user) |> update?(@position)}
+        :if={can(@current_scope.user) |> update?(@position)}
         patch={~p"/positions/#{@position}/show/edit"}
         phx-click={JS.push_focus()}
       >
@@ -41,7 +41,7 @@
       title={@page_title}
       action={@live_action}
       position={@position}
-      current_user={@current_user}
+      current_scope={@current_scope}
       patch={~p"/positions/#{@position}"}
     />
   </.modal>

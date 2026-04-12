@@ -2,6 +2,7 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
   use CaseManagerWeb.ConnCase, async: true
 
   alias CaseManager.Accounts
+  import CaseManager.AccountsFixtures
 
   describe "POST /api/login" do
     setup do
@@ -14,7 +15,7 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
         permissions: [:api_access]
       }
 
-      {:ok, user_with_api_access} = Accounts.create_user(user_with_api_access_attrs)
+      {:ok, user_with_api_access} = Accounts.admin_register_user(user_with_api_access_attrs)
 
       # Create a test user without api_access permission
       user_without_api_access_attrs = %{
@@ -25,7 +26,7 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
         permissions: []
       }
 
-      {:ok, user_without_api_access} = Accounts.create_user(user_without_api_access_attrs)
+      {:ok, user_without_api_access} = Accounts.admin_register_user(user_without_api_access_attrs)
 
       %{
         user_with_api_access: user_with_api_access,
@@ -87,7 +88,7 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
         permissions: [:api_access]
       }
 
-      {:ok, user} = Accounts.create_user(user_attrs)
+      {:ok, user} = Accounts.admin_register_user(user_attrs)
       token = Accounts.create_user_api_token(user)
       %{user: user, api_token: token}
     end
@@ -106,6 +107,25 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
     test "returns error with missing api token", %{conn: conn} do
       conn = post(conn, ~p"/api/log_out", %{})
       assert json_response(conn, 200)["error"] == "Failed to log out"
+    end
+  end
+
+  describe "API Token access restriction" do
+    setup %{conn: conn} do
+      {:ok, conn: put_req_header(conn, "accept", "application/json")}
+    end
+
+    test "API bypass: user without :api_access cannot use API", %{conn: conn} do
+      # User with NO permissions
+      user = user_fixture(%{role: :user, permissions: []})
+      token = Accounts.create_user_api_token(user)
+
+      conn =
+        conn
+        |> put_req_header("authorization", "Bearer #{token}")
+        |> get(~p"/api/cases")
+
+      assert conn.status == 401
     end
   end
 end

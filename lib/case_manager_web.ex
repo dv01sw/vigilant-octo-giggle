@@ -56,20 +56,8 @@ defmodule CaseManagerWeb do
         authorization_module: CaseManager.Auth.Authorization
 
       import CaseManager.Auth.Authorization
-      import CaseManagerWeb.UserLive.Auth
+      import CaseManagerWeb.UserAuth
       alias CaseManagerWeb.Layouts
-      @impl true
-      def fetch_subject(socket, session) do
-        # Normally the current_user should be set and does not need to be queried anymore
-        Map.get(socket.assigns, :current_user) ||
-          with token when not is_nil(token) <- session["user_token"],
-               %CaseManager.Accounts.User{} = current_user <-
-                 CaseManager.Accounts.get_user_by_session_token(token) do
-            current_user
-          else
-            _ -> nil
-          end
-      end
 
       use Phoenix.LiveView
 
@@ -82,7 +70,7 @@ defmodule CaseManagerWeb do
       use Phoenix.LiveComponent
 
       import CaseManager.Auth.Authorization
-      import CaseManagerWeb.UserLive.Auth
+      import CaseManagerWeb.UserAuth
 
       unquote(html_helpers())
     end

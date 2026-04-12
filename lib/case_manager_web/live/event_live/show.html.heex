@@ -4,7 +4,7 @@
     <:subtitle>This is a event record from your database.</:subtitle>
     <:actions>
       <.link
-        :if={can(@current_user) |> update?(Event)}
+        :if={can(@current_scope.user) |> update?(Event)}
         patch={~p"/events/#{@event}/show/edit"}
         phx-click={JS.push_focus()}
       >
@@ -44,7 +44,7 @@
       title={@page_title}
       action={@live_action}
       event={@event}
-      current_user={@current_user}
+      current_scope={@current_scope}
       patch={~p"/events/#{@event}"}
     />
   </.modal>

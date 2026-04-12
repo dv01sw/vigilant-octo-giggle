@@ -7,7 +7,7 @@
             {@case.name}
             <:actions>
               <.link
-                :if={can(@current_user) |> update?(Case)}
+                :if={can(@current_scope.user) |> update?(Case)}
                 patch={~p"/cases/#{@case}/show/edit"}
                 phx-click={JS.push_focus()}
               >
@@ -174,14 +174,14 @@
         <% end %>
       </div>
       <.live_component
-        :if={can(@current_user) |> create?(Event)}
+        :if={can(@current_scope.user) |> create?(Event)}
         module={CaseManagerWeb.EventLive.FormSmall}
         id={:new}
         title={@page_title}
         action={@live_action}
         case={@case}
         event={%Event{}}
-        current_user={@current_user}
+        current_scope={@current_scope}
         patch={~p"/events"}
       />
     </div>

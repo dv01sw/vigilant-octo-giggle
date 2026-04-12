@@ -21,11 +21,13 @@
       <div class="sr-only">
         <.link navigate={~p"/tags/#{tag}"}>Show</.link>
       </div>
-      <.link :if={can(@current_user) |> update?(Tag)} patch={~p"/tags/#{tag}/edit"}>Edit</.link>
+      <.link :if={can(@current_scope.user) |> update?(Tag)} patch={~p"/tags/#{tag}/edit"}>
+        Edit
+      </.link>
     </:action>
     <:action :let={{id, tag}}>
       <.link
-        :if={can(@current_user) |> delete?(Tag)}
+        :if={can(@current_scope.user) |> delete?(Tag)}
         phx-click={JS.push("delete", value: %{id: tag.id}) |> hide("##{id}")}
         data-confirm="Are you sure?"
       >

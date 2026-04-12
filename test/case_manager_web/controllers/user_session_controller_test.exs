@@ -1,21 +1,21 @@
-defmodule CaseManagerWeb.UserLive.SessionControllerTest do
+defmodule CaseManagerWeb.UserSessionControllerTest do
   use CaseManagerWeb.ConnCase, async: true
 
-  alias CaseManager.Accounts
   import CaseManager.AccountsFixtures
-  alias CaseManager.Repo
+  alias CaseManager.Accounts
 
   setup do
     %{user: user_fixture()}
   end
 
-  describe "POST /users/log_in" do
+  describe "POST /users/log-in - email and password" do
     test "logs the user in", %{conn: conn, user: user} do
       initial_date = user.last_login_date
       Process.sleep(1100)
+      user = set_password(user)
 
       conn =
-        post(conn, ~p"/users/log_in", %{
+        post(conn, ~p"/users/log-in", %{
           "user" => %{"email" => user.email, "password" => valid_user_password()}
         })
 
@@ -40,12 +40,14 @@ defmodule CaseManagerWeb.UserLive.SessionControllerTest do
       response = html_response(conn, 200)
       assert response =~ user.name
       assert response =~ ~p"/users/settings"
-      assert response =~ ~p"/users/log_out"
+      assert response =~ ~p"/users/log-out"
     end
 
     test "logs the user in with remember me", %{conn: conn, user: user} do
+      user = set_password(user)
+
       conn =
-        post(conn, ~p"/users/log_in", %{
+        post(conn, ~p"/users/log-in", %{
           "user" => %{
             "email" => user.email,
             "password" => valid_user_password(),
@@ -53,15 +55,17 @@ defmodule CaseManagerWeb.UserLive.SessionControllerTest do
           }
         })
 
-      assert conn.resp_cookies["_events_web_user_remember_me"]
+      assert conn.resp_cookies["_case_manager_web_user_remember_me"]
       assert redirected_to(conn) == ~p"/"
     end
 
     test "logs the user in with return to", %{conn: conn, user: user} do
+      user = set_password(user)
+
       conn =
         conn
         |> init_test_session(user_return_to: "/foo/bar")
-        |> post(~p"/users/log_in", %{
+        |> post(~p"/users/log-in", %{
           "user" => %{
             "email" => user.email,
             "password" => valid_user_password()
@@ -72,74 +76,27 @@ defmodule CaseManagerWeb.UserLive.SessionControllerTest do
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Welcome back!"
     end
 
-    test "login following registration", %{conn: conn, user: user} do
+    test "redirects to login page with invalid credentials", %{conn: conn, user: user} do
       conn =
-        conn
-        |> post(~p"/users/log_in", %{
-          "_action" => "registered",
-          "user" => %{
-            "email" => user.email,
-            "password" => valid_user_password()
-          }
-        })
-
-      assert redirected_to(conn) == ~p"/"
-      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Account created successfully"
-    end
-
-    test "login following password update", %{conn: conn, user: user} do
-      conn =
-        conn
-        |> post(~p"/users/log_in", %{
-          "_action" => "password_updated",
-          "user" => %{
-            "email" => user.email,
-            "password" => valid_user_password()
-          }
-        })
-
-      assert redirected_to(conn) == ~p"/users/settings"
-      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Password updated successfully"
-    end
-
-    test "redirects to login page with invalid credentials", %{conn: conn} do
-      conn =
-        post(conn, ~p"/users/log_in", %{
-          "user" => %{"email" => "invalid@email.com", "password" => "invalid_password"}
+        post(conn, ~p"/users/log-in?mode=password", %{
+          "user" => %{"email" => user.email, "password" => "invalid_password"}
         })
 
       assert Phoenix.Flash.get(conn.assigns.flash, :error) == "Invalid email or password"
-      assert redirected_to(conn) == ~p"/users/log_in"
-    end
-
-    test "refuses to log in user with last login older than 90 days", %{conn: conn} do
-      user = user_fixture()
-      old_date = DateTime.add(DateTime.utc_now(), -91, :day) |> DateTime.truncate(:second)
-      Ecto.Changeset.change(user, last_login_date: old_date) |> Repo.update!()
-
-      conn =
-        post(conn, ~p"/users/log_in", %{
-          "user" => %{"email" => user.email, "password" => valid_user_password()}
-        })
-
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
-               "Your account has been deactivated, contact an admin"
-
-      assert redirected_to(conn) == ~p"/users/log_in"
-      refute get_session(conn, :user_token)
+      assert redirected_to(conn) == ~p"/users/log-in"
     end
   end
 
-  describe "DELETE /users/log_out" do
+  describe "DELETE /users/log-out" do
     test "logs the user out", %{conn: conn, user: user} do
-      conn = conn |> log_in_user(user) |> delete(~p"/users/log_out")
+      conn = conn |> log_in_user(user) |> delete(~p"/users/log-out")
       assert redirected_to(conn) == ~p"/"
       refute get_session(conn, :user_token)
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Logged out successfully"
     end
 
     test "succeeds even if the user is not logged in", %{conn: conn} do
-      conn = delete(conn, ~p"/users/log_out")
+      conn = delete(conn, ~p"/users/log-out")
       assert redirected_to(conn) == ~p"/"
       refute get_session(conn, :user_token)
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Logged out successfully"

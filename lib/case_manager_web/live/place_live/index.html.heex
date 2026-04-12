@@ -2,7 +2,7 @@
   <.header>
     Listing Places
     <:actions>
-      <.link :if={can(@current_user) |> create?(Place)} patch={~p"/places/new"}>
+      <.link :if={can(@current_scope.user) |> create?(Place)} patch={~p"/places/new"}>
         <.button>New Place</.button>
       </.link>
     </:actions>
@@ -23,13 +23,13 @@
       <div class="sr-only">
         <.link navigate={~p"/places/#{place}"}>Show</.link>
       </div>
-      <.link :if={can(@current_user) |> create?(Place)} patch={~p"/places/#{place}/edit"}>
+      <.link :if={can(@current_scope.user) |> create?(Place)} patch={~p"/places/#{place}/edit"}>
         Edit
       </.link>
     </:action>
     <:action :let={{id, place}}>
       <.link
-        :if={can(@current_user) |> delete?(Place)}
+        :if={can(@current_scope.user) |> delete?(Place)}
         phx-click={JS.push("delete", value: %{id: place.id}) |> hide("##{id}")}
         data-confirm="Are you sure?"
       >
@@ -50,7 +50,7 @@
       title={@page_title}
       action={@live_action}
       place={@place}
-      current_user={@current_user}
+      current_scope={@current_scope}
       patch={~p"/places"}
     />
   </.modal>

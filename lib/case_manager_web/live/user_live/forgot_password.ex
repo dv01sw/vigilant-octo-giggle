@@ -11,7 +11,7 @@ defmodule CaseManagerWeb.UserLive.ForgotPassword do
       </.header>
 
       <p class="text-center text-sm mt-4">
-        <.link href={~p"/users/log_in"}>Return to Log in</.link>
+        <.link href={~p"/users/log-in"}>Return to Log in</.link>
       </p>
     </div>
     """

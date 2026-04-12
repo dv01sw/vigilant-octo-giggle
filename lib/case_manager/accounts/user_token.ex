@@ -6,12 +6,8 @@ defmodule CaseManager.Accounts.UserToken do
   @hash_algorithm :sha256
   @rand_size 32
 
-  # It is very important to keep the reset password token expiry short,
-  # since someone with access to the email may take over the account.
-  @reset_password_validity_in_days 1
-  @confirm_validity_in_days 7
   @change_email_validity_in_days 7
-  @session_validity_in_days 21
+  @session_validity_in_days 14
   @api_token_validity_in_days 30
 
   @schema_prefix "private"
@@ -19,9 +15,10 @@ defmodule CaseManager.Accounts.UserToken do
     field :token, :binary
     field :context, :string
     field :sent_to, :string
+    field :authenticated_at, :utc_datetime
     belongs_to :user, CaseManager.Accounts.User
 
-    timestamps(updated_at: false)
+    timestamps(type: :utc_datetime, updated_at: false)
   end
 
   @doc """
@@ -31,7 +28,7 @@ defmodule CaseManager.Accounts.UserToken do
 
   The reason why we store session tokens in the database, even
   though Phoenix already provides a session cookie, is because
-  Phoenix' default session cookies are not persisted, they are
+  Phoenix's default session cookies are not persisted, they are
   simply signed and potentially encrypted. This means they are
   valid indefinitely, unless you change the signing/encryption
   salt.
@@ -45,13 +42,14 @@ defmodule CaseManager.Accounts.UserToken do
   """
   def build_session_token(user) do
     token = :crypto.strong_rand_bytes(@rand_size)
-    {token, %UserToken{token: token, context: "session", user_id: user.id}}
+    dt = user.authenticated_at || DateTime.utc_now(:second)
+    {token, %UserToken{token: token, context: "session", user_id: user.id, authenticated_at: dt}}
   end
 
   @doc """
   Checks if the token is valid and returns its underlying lookup query.
 
-  The query returns the user found by the token, if any.
+  The query returns the user found by the token, if any, along with the token's creation time.
 
   The token is valid if it matches the value in the database and it has
   not expired (after @session_validity_in_days).
@@ -61,7 +59,7 @@ defmodule CaseManager.Accounts.UserToken do
       from token in by_token_and_context_query(token, "session"),
         join: user in assoc(token, :user),
         where: token.inserted_at > ago(@session_validity_in_days, "day"),
-        select: user
+        select: {%{user | authenticated_at: token.authenticated_at}, token.inserted_at}
 
     {:ok, query}
   end
@@ -99,49 +97,10 @@ defmodule CaseManager.Accounts.UserToken do
   @doc """
   Checks if the token is valid and returns its underlying lookup query.
 
-  The query returns the user found by the token, if any.
-
-  The given token is valid if it matches its hashed counterpart in the
-  database and the user email has not changed. This function also checks
-  if the token is being used within a certain period, depending on the
-  context. The default contexts supported by this function are either
-  "confirm", for account confirmation emails, and "reset_password",
-  for resetting the password. For verifying requests to change the email,
-  see `verify_change_email_token_query/2`.
-  """
-  def verify_email_token_query(token, context) do
-    case Base.url_decode64(token, padding: false) do
-      {:ok, decoded_token} ->
-        hashed_token = :crypto.hash(@hash_algorithm, decoded_token)
-        days = days_for_context(context)
-
-        query =
-          from token in by_token_and_context_query(hashed_token, context),
-            join: user in assoc(token, :user),
-            where: token.inserted_at > ago(^days, "day") and token.sent_to == user.email,
-            select: user
-
-        {:ok, query}
-
-      :error ->
-        :error
-    end
-  end
-
-  defp days_for_context("confirm"), do: @confirm_validity_in_days
-  defp days_for_context("reset_password"), do: @reset_password_validity_in_days
-  defp days_for_context("api-token"), do: @api_token_validity_in_days
-
-  @doc """
-  Checks if the token is valid and returns its underlying lookup query.
-
-  The query returns the user found by the token, if any.
+  The query returns the user_token found by the token, if any.
 
   This is used to validate requests to change the user
-  email. It is different from `verify_email_token_query/2` precisely because
-  `verify_email_token_query/2` validates the email has not changed, which is
-  the starting point by this function.
-
+  email.
   The given token is valid if it matches its hashed counterpart in the
   database and if it has not expired (after @change_email_validity_in_days).
   The context must always start with "change:".
@@ -163,37 +122,47 @@ defmodule CaseManager.Accounts.UserToken do
   end
 
   @doc """
-  Returns the token struct for the given token value and context.
-  """
-  def by_token_and_context_query(token, context) do
-    from UserToken, where: [token: ^token, context: ^context]
-  end
+  Checks if the token is valid and returns its underlying lookup query.
 
-  @doc """
-  Gets all tokens for the given user for the given contexts.
-  """
-  def by_user_and_contexts_query(user, :all) do
-    from t in UserToken, where: t.user_id == ^user.id
-  end
+  The query returns the user found by the token, if any.
 
-  def by_user_and_contexts_query(user, [_ | _] = contexts) do
-    from t in UserToken, where: t.user_id == ^user.id and t.context in ^contexts
-  end
-
-  @doc """
-  Decodes an encoded token and fetches the token record from the database.
-  Returns `{:ok, token}` if found, `:error` otherwise.
+  The token is valid if it matches the value in the database and it has
+  not expired (after @api_token_validity_in_days).
   """
-  def decode_and_fetch_token(encoded_token, context) do
-    case Base.url_decode64(encoded_token, padding: false) do
+  def verify_email_token_query(token, context) do
+    case Base.url_decode64(token, padding: false) do
       {:ok, decoded_token} ->
         hashed_token = :crypto.hash(@hash_algorithm, decoded_token)
-        query = by_token_and_context_query(hashed_token, context)
+        days = if context == "api-token", do: @api_token_validity_in_days, else: 1
+
+        query =
+          from token in by_token_and_context_query(hashed_token, context),
+            join: user in assoc(token, :user),
+            where: token.inserted_at > ago(^days, "day"),
+            select: user
 
         {:ok, query}
 
       :error ->
         :error
     end
+  end
+
+  @doc """
+  Returns the query to fetch the token.
+  """
+  def decode_and_fetch_token(token, context) do
+    case Base.url_decode64(token, padding: false) do
+      {:ok, decoded_token} ->
+        hashed_token = :crypto.hash(@hash_algorithm, decoded_token)
+        {:ok, by_token_and_context_query(hashed_token, context)}
+
+      :error ->
+        :error
+    end
+  end
+
+  defp by_token_and_context_query(token, context) do
+    from UserToken, where: [token: ^token, context: ^context]
   end
 end

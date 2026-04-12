@@ -1,7 +1,7 @@
 defmodule CaseManagerWeb.Router do
   use CaseManagerWeb, :router
 
-  import CaseManagerWeb.UserLive.Auth
+  import CaseManagerWeb.UserAuth
 
   require Logger
 
@@ -12,7 +12,7 @@ defmodule CaseManagerWeb.Router do
     plug :put_root_layout, html: {CaseManagerWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
-    plug :fetch_current_user
+    plug :fetch_current_scope_for_user
   end
 
   pipeline :reduced_browser do
@@ -21,7 +21,7 @@ defmodule CaseManagerWeb.Router do
     plug :fetch_live_flash
     plug :protect_from_forgery
     plug :put_secure_browser_headers
-    plug :fetch_current_user
+    plug :fetch_current_scope_for_user
   end
 
   def verify_api_is_enabled(conn, _opts) do
@@ -50,7 +50,7 @@ defmodule CaseManagerWeb.Router do
     pipe_through [:browser, :require_admin_user]
 
     live_session :require_admin_user,
-      on_mount: [{CaseManagerWeb.UserLive.Auth, :ensure_admin}] do
+      on_mount: [{CaseManagerWeb.UserAuth, :ensure_admin}] do
       live "/users", UserLive.Index, :index
       live "/users/new", UserLive.Index, :new
       live "/users/:id/edit", UserLive.Index, :edit
@@ -63,7 +63,7 @@ defmodule CaseManagerWeb.Router do
 
     live_session :require_regular_user,
       on_mount: [
-        {CaseManagerWeb.UserLive.Auth, :ensure_authenticated},
+        {CaseManagerWeb.UserAuth, :require_authenticated},
         Permit.Phoenix.LiveView.AuthorizeHook
       ] do
       live "/cases", CaseLive.Index, :index
@@ -120,8 +120,9 @@ defmodule CaseManagerWeb.Router do
       live "/zones/:id", ZoneLive.Show, :show
       live "/zones/:id/show/edit", ZoneLive.Show, :edit
 
-      live "/users/settings", UserLive.Settings, :show
-      live "/users/settings/confirm_email/:token", UserLive.Settings, :confirm_email
+      live "/users/profile", UserLive.Profile, :edit
+      live "/users/settings", UserLive.Settings, :edit
+      live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
 
       live "/tags", TagLive.Index, :index
       live "/tags/new", TagLive.Index, :new
@@ -135,16 +136,18 @@ defmodule CaseManagerWeb.Router do
       live "/dashboard/new", CaseLive.Dashboard, :new
       live "/dashboard/:id/edit", CaseLive.Dashboard, :edit
     end
+
+    post "/users/update-password", UserSessionController, :update_password
   end
 
   ## Routes that require any authenticated user
   scope "/", CaseManagerWeb do
-    pipe_through [:browser, :require_any_user]
+    pipe_through [:browser, :require_authenticated_user]
 
     get "/", HomeController, :index
 
-    live_session :require_any_user,
-      on_mount: [{CaseManagerWeb.UserLive.Auth, :ensure_authenticated}] do
+    live_session :require_authenticated_user,
+      on_mount: [{CaseManagerWeb.UserAuth, :require_authenticated}] do
       live "/live-map", LiveMap.Show, :show
       live "/live-map/settings", LiveMap.Show, :settings
       live "/live-map/marker", LiveMap.Show, :marker
@@ -154,22 +157,16 @@ defmodule CaseManagerWeb.Router do
 
   ## Routes that require logged-out
   scope "/", CaseManagerWeb do
-    pipe_through [:browser, :redirect_if_user_is_authenticated]
-
-    live_session :redirect_if_user_is_authenticated,
-      on_mount: [{CaseManagerWeb.UserLive.Auth, :redirect_if_user_is_authenticated}] do
-      live "/users/log_in", UserLive.Login, :new
-      live "/users/reset_password", UserLive.ForgotPassword, :new
-    end
-
-    post "/users/log_in", UserLive.SessionController, :create
-  end
-
-  ## Doesn't require logged-in
-  scope "/", CaseManagerWeb do
     pipe_through [:browser]
 
-    delete "/users/log_out", UserLive.SessionController, :delete
+    live_session :current_user,
+      on_mount: [{CaseManagerWeb.UserAuth, :mount_current_scope}] do
+      live "/users/log-in", UserLive.Login, :new
+      live "/users/reset-password", UserLive.ForgotPassword, :new
+    end
+
+    post "/users/log-in", UserSessionController, :create
+    delete "/users/log-out", UserSessionController, :delete
   end
 
   # API login endpoint is unauthenticated

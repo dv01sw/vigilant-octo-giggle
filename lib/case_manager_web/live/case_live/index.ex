@@ -137,7 +137,7 @@ defmodule CaseManagerWeb.CaseLive.Index do
   def handle_event("delete", %{"id" => id}, socket) do
     case = Cases.get_case!(id)
 
-    if can(socket.assigns.current_user) |> delete?(case) do
+    if can(socket.assigns.current_scope.user) |> delete?(case) do
       {:ok, _} = Cases.delete_case(case)
 
       # TODO: Must be rethought to accomodate date grouping

@@ -4,7 +4,7 @@
     <:subtitle>This is a place record from your database.</:subtitle>
     <:actions>
       <.link
-        :if={can(@current_user) |> update?(Place)}
+        :if={can(@current_scope.user) |> update?(Place)}
         patch={~p"/places/#{@place}/show/edit"}
         phx-click={JS.push_focus()}
       >
@@ -36,7 +36,7 @@
       title={@page_title}
       action={@live_action}
       place={@place}
-      current_user={@current_user}
+      current_scope={@current_scope}
       patch={~p"/places/#{@place}"}
     />
   </.modal>

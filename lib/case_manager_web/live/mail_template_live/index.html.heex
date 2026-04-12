@@ -21,7 +21,7 @@
         <.link navigate={~p"/mail_templates/#{mail_template}"}>Show</.link>
       </div>
       <.link
-        :if={can(@current_user) |> update?(MailTemplate)}
+        :if={can(@current_scope.user) |> update?(MailTemplate)}
         patch={~p"/mail_templates/#{mail_template}/edit"}
       >
         Edit
@@ -29,7 +29,7 @@
     </:action>
     <:action :let={{id, mail_template}}>
       <.link
-        :if={can(@current_user) |> delete?(MailTemplate)}
+        :if={can(@current_scope.user) |> delete?(MailTemplate)}
         phx-click={JS.push("delete", value: %{id: mail_template.id}) |> hide("##{id}")}
         data-confirm="Are you sure?"
       >

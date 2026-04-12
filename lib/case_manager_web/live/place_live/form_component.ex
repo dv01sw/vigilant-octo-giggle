@@ -63,7 +63,7 @@ defmodule CaseManagerWeb.PlaceLive.FormComponent do
 
   def handle_event("save", %{"place" => place_params}, socket) do
     if can_save?(
-         socket.assigns.current_user,
+         socket.assigns.current_scope.user,
          socket.assigns.action,
          CaseManager.Places.Place,
          socket.assigns.place

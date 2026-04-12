@@ -65,7 +65,7 @@ defmodule CaseManagerWeb.EventLive.FormComponent do
 
   def handle_event("save", %{"event" => event_params}, socket) do
     if can_save?(
-         socket.assigns.current_user,
+         socket.assigns.current_scope.user,
          socket.assigns.action,
          CaseManager.Events.Event,
          socket.assigns.event

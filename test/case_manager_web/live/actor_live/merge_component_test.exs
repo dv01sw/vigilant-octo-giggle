@@ -57,7 +57,7 @@ defmodule CaseManagerWeb.ActorLive.MergeComponentTest do
 
     test "requires authentication", %{conn: conn, actor1: actor1} do
       assert {:error, {:redirect, %{to: path}}} = live(conn, ~p"/actors/#{actor1.id}/show/merge")
-      assert path =~ ~p"/users/log_in"
+      assert path =~ ~p"/users/log-in"
     end
   end
 

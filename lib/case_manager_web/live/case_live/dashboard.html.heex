@@ -3,7 +3,7 @@
     Open Cases
     <:actions>
       <div class="w-full flex flex-row justify-between gap-y-2 items-center">
-        <.link :if={can(@current_user) |> create?(Case)} patch={~p"/dashboard/new"}>
+        <.link :if={can(@current_scope.user) |> create?(Case)} patch={~p"/dashboard/new"}>
           <.button>Open New Case</.button>
         </.link>
       </div>
@@ -26,7 +26,7 @@
         module={CaseManagerWeb.Components.CaseCardComponent}
         id={dom_id}
         case={case}
-        current_user={@current_user}
+        current_scope={@current_scope}
         size={:large}
         patch_prefix={~p"/dashboard"}
       />
@@ -45,7 +45,7 @@
       title={@page_title}
       action={@live_action}
       case={@case}
-      current_user={@current_user}
+      current_scope={@current_scope}
       patch={~p"/dashboard"}
       validate_now={false}
       flash_copy={@flash}

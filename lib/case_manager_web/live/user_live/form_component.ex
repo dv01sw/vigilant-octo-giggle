@@ -50,7 +50,7 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
 
   @impl true
   def update(%{user: user} = assigns, socket) do
-    changeset = Accounts.change_generic_attrs(user)
+    changeset = Accounts.change_admin_attrs(user)
 
     {:ok,
      socket
@@ -62,14 +62,14 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
   def handle_event("validate", %{"user" => user_params}, socket) do
     changeset =
       socket.assigns.user
-      |> Accounts.change_generic_attrs(user_params)
+      |> Accounts.change_admin_attrs(user_params)
       |> Map.put(:action, :validate)
 
     {:noreply, assign_form(socket, changeset)}
   end
 
   def handle_event("save", %{"user" => user_params}, socket) do
-    if socket.assigns.current_user.role == :admin do
+    if socket.assigns.current_scope.user.role == :admin do
       save_user(socket, socket.assigns.action, user_params)
     else
       action_not_allowed(socket, "tried unauthorized save action on User")
@@ -92,7 +92,7 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
   end
 
   defp save_user(socket, :new, user_params) do
-    case Accounts.register_user(user_params) do
+    case Accounts.admin_register_user(user_params) do
       {:ok, user} ->
         notify_parent({:saved, user})
 

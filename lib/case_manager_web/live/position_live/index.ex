@@ -57,7 +57,7 @@ defmodule CaseManagerWeb.PositionLive.Index do
   def handle_event("delete", %{"id" => id}, socket) do
     position = Positions.get_position!(id)
 
-    if can(socket.assigns.current_user) |> delete?(position) do
+    if can(socket.assigns.current_scope.user) |> delete?(position) do
       {:ok, _} = Positions.delete_position(position)
 
       {:noreply, stream_delete(socket, :positions, position)}

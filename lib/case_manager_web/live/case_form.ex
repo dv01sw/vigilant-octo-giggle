@@ -73,7 +73,7 @@ defmodule CaseManagerWeb.CaseForm do
           field={@form[:status]}
           type="select"
           label="Status"
-          options={CaseManager.Cases.Case.allowed_case_status_by_role(@current_user, @case)}
+          options={CaseManager.Cases.Case.allowed_case_status_by_role(@current_scope.user, @case)}
         />
         <.input
           field={@form[:occurred_at]}
@@ -597,7 +597,12 @@ defmodule CaseManagerWeb.CaseForm do
   end
 
   def handle_event("save", %{"case" => case_params}, socket) do
-    if can_save?(socket.assigns.current_user, socket.assigns.action, Case, socket.assigns.case) do
+    if can_save?(
+         socket.assigns.current_scope.user,
+         socket.assigns.action,
+         Case,
+         socket.assigns.case
+       ) do
       save_case(socket, socket.assigns.action, case_params)
     else
       action_not_allowed(socket, "tried unauthorized save action on Case")
@@ -605,7 +610,7 @@ defmodule CaseManagerWeb.CaseForm do
   end
 
   def handle_event("delete", _params, socket) do
-    if can(socket.assigns.current_user) |> delete?(socket.assigns.case) do
+    if can(socket.assigns.current_scope.user) |> delete?(socket.assigns.case) do
       case = socket.assigns.case
       next_url = Map.get(socket.assigns, :patch, "/cases")
 

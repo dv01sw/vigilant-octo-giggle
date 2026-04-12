@@ -3,11 +3,11 @@ defmodule(CaseManagerWeb.LoginUtils) do
   import Plug.Conn
   use CaseManagerWeb, :verified_routes
 
-  alias CaseManagerWeb.UserLive.Auth
+  alias CaseManagerWeb.UserAuth
   import CaseManager.AccountsFixtures
   alias CaseManager.Accounts
 
-  @remember_me_cookie "_events_web_user_remember_me"
+  @remember_me_cookie "_case_manager_web_user_remember_me"
 
   def login(%{conn: conn}) do
     do_login(:user, conn)
@@ -50,7 +50,7 @@ defmodule(CaseManagerWeb.LoginUtils) do
       |> init_test_session(%{})
 
     logged_in_conn =
-      conn |> fetch_cookies() |> Auth.log_in_user(user, %{"remember_me" => "true"})
+      conn |> fetch_cookies() |> UserAuth.log_in_user(user, %{"remember_me" => "true"})
 
     %{value: signed_token} = logged_in_conn.resp_cookies[@remember_me_cookie]
     conn = conn |> put_req_cookie(@remember_me_cookie, signed_token)
@@ -59,7 +59,7 @@ defmodule(CaseManagerWeb.LoginUtils) do
   end
 
   def api_login(%{conn: conn}) do
-    user = user_fixture(%{role: :user})
+    user = user_fixture(%{role: :user, permissions: [:api_access]})
     token = Accounts.create_user_api_token(user)
     conn = conn |> put_req_header("authorization", "Bearer #{token}")
     %{user: user, conn: conn}

@@ -73,41 +73,21 @@ defmodule CaseManager.Accounts do
     DateTime.compare(last_login_date, ninety_days_ago) in [:gt, :eq]
   end
 
-  ## User registration
-
   @doc """
-  Registers a user.
+  Registers a user by an admin.
 
   ## Examples
 
-      iex> register_user(%{field: value})
+      iex> admin_register_user(%{field: value})
       {:ok, %User{}}
 
-      iex> register_user(%{field: bad_value})
+      iex> admin_register_user(%{field: bad_value})
       {:error, %Ecto.Changeset{}}
 
   """
-  def register_user(attrs) do
+  def admin_register_user(attrs) do
     %User{}
-    |> User.registration_changeset(attrs)
-    |> Repo.insert()
-  end
-
-  @doc """
-  Creates a user.
-
-  ## Examples
-
-      iex> register_user(%{field: value})
-      {:ok, %User{}}
-
-      iex> register_user(%{field: bad_value})
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def create_user(attrs) do
-    %User{}
-    |> User.creation_changeset(attrs)
+    |> User.admin_changeset(attrs)
     |> Repo.insert()
   end
 
@@ -124,41 +104,33 @@ defmodule CaseManager.Accounts do
     Repo.all(User)
   end
 
-  @doc """
-  Returns an `%Ecto.Changeset{}` for tracking user changes.
-
-  ## Examples
-
-      iex> user_registration_changeset(user)
-      %Ecto.Changeset{data: %User{}}
-
-  """
-  def user_registration_changeset(%User{} = user, attrs \\ %{}) do
-    User.registration_changeset(user, attrs, hash_password: false, validate_email: false)
-  end
-
   ## Settings
 
   @doc """
-  Returns an `%Ecto.Changeset{}` for changing the user email.
+  Checks whether the user is in sudo mode.
 
-  ## Examples
-
-      iex> change_user_email(user)
-      %Ecto.Changeset{data: %User{}}
-
+  The user is in sudo mode when the last authentication was done no further
+  than 20 minutes ago. The limit can be given as second argument in minutes.
   """
-  def change_user_email(user, attrs \\ %{}) do
-    User.email_changeset(user, attrs, validate_email: false)
+  def sudo_mode?(user, minutes \\ -20)
+
+  def sudo_mode?(%User{authenticated_at: ts}, minutes) when is_struct(ts, DateTime) do
+    DateTime.after?(ts, DateTime.utc_now() |> DateTime.add(minutes, :minute))
   end
 
+  def sudo_mode?(_user, _minutes), do: false
+
   @doc """
-  Returns an `%Ecto.Changeset{}` for changing the user email.
+  Updates the generic settings of the user like name or
+  in the future settings
 
   ## Examples
 
-      iex> change_user_email(user)
-      %Ecto.Changeset{data: %User{}}
+      iex> update_user_generic_attrs(user, %{name: "John Doe"})
+      {:ok, %User{}}
+
+      iex> update_user_generic_attrs(user, %{name: ""})
+      {:error, %Ecto.Changeset{}}
 
   """
   def change_generic_attrs(user, attrs \\ %{}) do
@@ -187,14 +159,16 @@ defmodule CaseManager.Accounts do
   @doc """
   Returns an `%Ecto.Changeset{}` for changing the user email.
 
+  See `CaseManager.Accounts.User.email_changeset/3` for a list of supported options.
+
   ## Examples
 
       iex> change_user_email(user)
       %Ecto.Changeset{data: %User{}}
 
   """
-  def change_admin_attrs(user, attrs \\ %{}) do
-    User.admin_changeset(user, attrs)
+  def change_admin_attrs(user, attrs \\ %{}, opts \\ []) do
+    User.admin_changeset(user, attrs, opts)
   end
 
   @doc """
@@ -216,52 +190,38 @@ defmodule CaseManager.Accounts do
   end
 
   @doc """
-  Emulates that the email will change without actually changing
-  it in the database.
+  Returns an `%Ecto.Changeset{}` for changing the user email.
 
   ## Examples
 
-      iex> apply_user_email(user, "valid password", %{email: ...})
-      {:ok, %User{}}
-
-      iex> apply_user_email(user, "invalid password", %{email: ...})
-      {:error, %Ecto.Changeset{}}
+      iex> change_user_email(user)
+      %Ecto.Changeset{data: %User{}}
 
   """
-  def apply_user_email(user, password, attrs) do
-    user
-    |> User.email_changeset(attrs)
-    |> User.validate_current_password(password)
-    |> Ecto.Changeset.apply_action(:update)
+
+  def change_user_email(user, attrs \\ %{}, opts \\ []) do
+    User.email_changeset(user, attrs, opts)
   end
 
   @doc """
   Updates the user email using the given token.
 
   If the token matches, the user email is updated and the token is deleted.
-  The confirmed_at date is also updated to the current time.
   """
   def update_user_email(user, token) do
     context = "change:#{user.email}"
 
-    with {:ok, query} <- UserToken.verify_change_email_token_query(token, context),
-         %UserToken{sent_to: email} <- Repo.one(query),
-         {:ok, _} <- Repo.transaction(user_email_multi(user, email, context)) do
-      :ok
-    else
-      _ -> :error
-    end
-  end
-
-  defp user_email_multi(user, email, context) do
-    changeset =
-      user
-      |> User.email_changeset(%{email: email})
-      |> User.confirm_changeset()
-
-    Ecto.Multi.new()
-    |> Ecto.Multi.update(:user, changeset)
-    |> Ecto.Multi.delete_all(:tokens, UserToken.by_user_and_contexts_query(user, [context]))
+    Repo.transact(fn ->
+      with {:ok, query} <- UserToken.verify_change_email_token_query(token, context),
+           %UserToken{sent_to: email} <- Repo.one(query),
+           {:ok, user} <- Repo.update(User.email_changeset(user, %{email: email})),
+           {_count, _result} <-
+             Repo.delete_all(from(UserToken, where: [user_id: ^user.id, context: ^context])) do
+        {:ok, user}
+      else
+        _ -> {:error, :transaction_aborted}
+      end
+    end)
   end
 
   @doc ~S"""
@@ -269,7 +229,7 @@ defmodule CaseManager.Accounts do
 
   ## Examples
 
-      iex> deliver_user_update_email_instructions(user, current_email, &url(~p"/users/settings/confirm_email/#{&1})")
+      iex> deliver_user_update_email_instructions(user, current_email, &url(~p"/users/settings/confirm-email/#{&1})")
       {:ok, %{to: ..., body: ...}}
 
   """
@@ -284,42 +244,36 @@ defmodule CaseManager.Accounts do
   @doc """
   Returns an `%Ecto.Changeset{}` for changing the user password.
 
+  See `CaseManager.Accounts.User.password_changeset/3` for a list of supported options.
+
   ## Examples
 
       iex> change_user_password(user)
       %Ecto.Changeset{data: %User{}}
 
   """
-  def change_user_password(user, attrs \\ %{}) do
-    User.password_changeset(user, attrs, hash_password: false)
+  def change_user_password(user, attrs \\ %{}, opts \\ []) do
+    User.password_changeset(user, attrs, opts)
   end
 
   @doc """
   Updates the user password.
 
+  Returns a tuple with the updated user, as well as a list of expired tokens.
+
   ## Examples
 
-      iex> update_user_password(user, "valid password", %{password: ...})
-      {:ok, %User{}}
+      iex> update_user_password(user, %{password: ...})
+      {:ok, {%User{}, [...]}}
 
-      iex> update_user_password(user, "invalid password", %{password: ...})
+      iex> update_user_password(user, %{password: "too short"})
       {:error, %Ecto.Changeset{}}
 
   """
-  def update_user_password(user, password, attrs) do
-    changeset =
-      user
-      |> User.password_changeset(attrs)
-      |> User.validate_current_password(password)
-
-    Ecto.Multi.new()
-    |> Ecto.Multi.update(:user, changeset)
-    |> Ecto.Multi.delete_all(:tokens, UserToken.by_user_and_contexts_query(user, :all))
-    |> Repo.transaction()
-    |> case do
-      {:ok, %{user: user}} -> {:ok, user}
-      {:error, :user, changeset, _} -> {:error, changeset}
-    end
+  def update_user_password(user, attrs) do
+    user
+    |> User.password_changeset(attrs)
+    |> update_user_and_delete_all_tokens()
   end
 
   ## Session
@@ -335,6 +289,8 @@ defmodule CaseManager.Accounts do
 
   @doc """
   Gets the user with the given signed token.
+
+  If the token is valid `{user, token_inserted_at}` is returned, otherwise `nil` is returned.
   """
   def get_user_by_session_token(token) do
     {:ok, query} = UserToken.verify_session_token_query(token)
@@ -345,62 +301,22 @@ defmodule CaseManager.Accounts do
   Deletes the signed token with the given context.
   """
   def delete_user_session_token(token) do
-    Repo.delete_all(UserToken.by_token_and_context_query(token, "session"))
+    Repo.delete_all(from(UserToken, where: [token: ^token, context: "session"]))
     :ok
   end
 
-  @doc """
-  Deletes a user.
-  """
-  def delete_user(user) do
-    Repo.delete(user)
-  end
+  ## Token helper
 
-  ## Confirmation
+  defp update_user_and_delete_all_tokens(changeset) do
+    Repo.transact(fn ->
+      with {:ok, user} <- Repo.update(changeset) do
+        tokens_to_expire = Repo.all_by(UserToken, user_id: user.id)
 
-  @doc ~S"""
-  Delivers the confirmation email instructions to the given user.
+        Repo.delete_all(from(t in UserToken, where: t.id in ^Enum.map(tokens_to_expire, & &1.id)))
 
-  ## Examples
-
-      iex> deliver_user_confirmation_instructions(user, &url(~p"/users/confirm/#{&1}"))
-      {:ok, %{to: ..., body: ...}}
-
-      iex> deliver_user_confirmation_instructions(confirmed_user, &url(~p"/users/confirm/#{&1}"))
-      {:error, :already_confirmed}
-
-  """
-  def deliver_user_confirmation_instructions(%User{} = user, confirmation_url_fun)
-      when is_function(confirmation_url_fun, 1) do
-    if user.confirmed_at do
-      {:error, :already_confirmed}
-    else
-      {encoded_token, user_token} = UserToken.build_email_token(user, "confirm")
-      Repo.insert!(user_token)
-      UserNotifier.deliver_confirmation_instructions(user, confirmation_url_fun.(encoded_token))
-    end
-  end
-
-  @doc """
-  Confirms a user by the given token.
-
-  If the token matches, the user account is marked as confirmed
-  and the token is deleted.
-  """
-  def confirm_user(token) do
-    with {:ok, query} <- UserToken.verify_email_token_query(token, "confirm"),
-         %User{} = user <- Repo.one(query),
-         {:ok, %{user: user}} <- Repo.transaction(confirm_user_multi(user)) do
-      {:ok, user}
-    else
-      _ -> :error
-    end
-  end
-
-  defp confirm_user_multi(user) do
-    Ecto.Multi.new()
-    |> Ecto.Multi.update(:user, User.confirm_changeset(user))
-    |> Ecto.Multi.delete_all(:tokens, UserToken.by_user_and_contexts_query(user, ["confirm"]))
+        {:ok, {user, tokens_to_expire}}
+      end
+    end)
   end
 
   ## API
@@ -439,5 +355,12 @@ defmodule CaseManager.Accounts do
     else
       _ -> :error
     end
+  end
+
+  @doc """
+  Deletes a user.
+  """
+  def delete_user(user) do
+    Repo.delete(user)
   end
 end

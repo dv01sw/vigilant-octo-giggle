@@ -3,7 +3,7 @@
     Mail template {@mail_template.id}
     <:actions>
       <.link
-        :if={can(@current_user) |> update?(MailTemplate)}
+        :if={can(@current_scope.user) |> update?(MailTemplate)}
         patch={~p"/mail_templates/#{@mail_template}/show/edit"}
         phx-click={JS.push_focus()}
       >

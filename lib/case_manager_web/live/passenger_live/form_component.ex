@@ -48,7 +48,7 @@ defmodule CaseManagerWeb.PassengerLive.FormComponent do
 
   def handle_event("save", %{"passenger" => passenger_params}, socket) do
     if can_save?(
-         socket.assigns.current_user,
+         socket.assigns.current_scope.user,
          socket.assigns.action,
          CaseManager.Passengers.Passenger,
          socket.assigns.passenger
