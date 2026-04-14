@@ -69,8 +69,13 @@ defmodule CaseManager.Accounts do
   end
 
   def active?(%User{last_login_date: last_login_date}) do
-    ninety_days_ago = DateTime.add(DateTime.utc_now(), -90, :day)
-    DateTime.compare(last_login_date, ninety_days_ago) in [:gt, :eq]
+    days =
+      :case_manager
+      |> Application.get_env(:security, [])
+      |> Keyword.get(:deactivate_accounts_inactivity, 90)
+
+    cutoff = DateTime.add(DateTime.utc_now(), -days, :day)
+    DateTime.compare(last_login_date, cutoff) in [:gt, :eq]
   end
 
   @doc """

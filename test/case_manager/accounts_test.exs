@@ -383,4 +383,17 @@ defmodule CaseManager.AccountsTest do
       assert Accounts.fetch_user_by_api_token(token) == :error
     end
   end
+
+  describe "active?/1" do
+    test "returns true if last_login_date is within the threshold" do
+      user = %User{last_login_date: DateTime.utc_now()}
+      assert Accounts.active?(user)
+    end
+
+    test "returns false if last_login_date is outside the threshold" do
+      ninety_one_days_ago = DateTime.add(DateTime.utc_now(), -91, :day)
+      user = %User{last_login_date: ninety_one_days_ago}
+      refute Accounts.active?(user)
+    end
+  end
 end

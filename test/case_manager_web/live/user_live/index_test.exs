@@ -84,6 +84,32 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
       assert html =~ "updated@email.com"
     end
 
+    test "reactivates an inactive user", %{conn: conn} do
+      inactive_date = DateTime.add(DateTime.utc_now(), -91, :day) |> DateTime.truncate(:second)
+
+      attrs =
+        Map.merge(@create_attrs, %{email: "inactive@email.com", last_login_date: inactive_date})
+
+      {:ok, user} = Accounts.admin_register_user(attrs)
+
+      refute Accounts.active?(user)
+
+      {:ok, index_live, _html} = live(conn, ~p"/users")
+
+      assert index_live |> element("#users-#{user.id} a", "Edit") |> render_click() =~
+               "Edit User"
+
+      assert index_live |> element("button", "Reactivate") |> render_click()
+
+      assert_patch(index_live, ~p"/users")
+
+      assert render(index_live) =~ "User reactivated successfully"
+
+      updated_user = Accounts.get_user!(user.id)
+      assert Accounts.active?(updated_user)
+      assert DateTime.compare(updated_user.last_login_date, inactive_date) == :gt
+    end
+
     test "deletes user in listing", %{conn: conn, user: user} do
       {:ok, index_live, _html} = live(conn, ~p"/users")
 

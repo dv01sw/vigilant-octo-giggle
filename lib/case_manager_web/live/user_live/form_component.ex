@@ -42,6 +42,15 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
 
         <:actions>
           <.button phx-disable-with="Saving...">Save</.button>
+          <.button
+            :if={@user.id && !Accounts.active?(@user)}
+            type="button"
+            phx-click="reactivate"
+            phx-target={@myself}
+            class="btn-secondary"
+          >
+            Reactivate
+          </.button>
         </:actions>
       </.simple_form>
     </div>
@@ -56,6 +65,22 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
      socket
      |> assign(assigns)
      |> assign_form(changeset)}
+  end
+
+  @impl true
+  def handle_event("reactivate", _params, socket) do
+    case Accounts.update_last_login(socket.assigns.user) do
+      {:ok, user} ->
+        notify_parent({:saved, user})
+
+        {:noreply,
+         socket
+         |> put_flash(:info, "User reactivated successfully")
+         |> push_patch(to: socket.assigns.patch)}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Could not reactivate user")}
+    end
   end
 
   @impl true
