@@ -1,4 +1,4 @@
-defmodule CaseManager.Repo.Migrations.CreateUsersAuthTables do
+defmodule CaseManager.Repo.Migrations.AlterUsersAuthTables do
   use Ecto.Migration
 
   def change do
