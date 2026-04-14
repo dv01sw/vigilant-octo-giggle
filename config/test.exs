@@ -59,12 +59,8 @@ config :wallaby,
     capabilities: %{
       chromeOptions: %{
         args: [
-          "--use-gl=swiftshader",
           "--enable-webgl",
-          "--ignore-gpu-blocklist",
-          "--enable-gpu-rasterization",
-          "--use-angle=metal",
-          "--disable-gpu-sandbox"
+          "--ignore-gpu-blocklist"
         ]
       }
     }
