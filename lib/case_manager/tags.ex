@@ -101,4 +101,35 @@ defmodule CaseManager.Tags do
   def change_tag(%Tag{} = tag, attrs \\ %{}) do
     Tag.changeset(tag, attrs)
   end
+
+  @doc """
+  Merges two tags by updating all CasesTags references to point to the new one
+  and deletes the old one using Ecto.Multi.
+
+  ## Examples
+
+      iex> merge_tags(from_tag, into_tag)
+      {:ok, %{update_cases_tags: [%CasesTag{}, ...], delete_tag: %Tag{}}}
+
+      iex> merge_tags(from_tag, into_tag)
+      {:error, failed_operation, failed_value, changes_so_far}
+
+  """
+  def merge_tags(%Tag{} = from, %Tag{} = into) do
+    table = "cases_tags"
+
+    Ecto.Multi.new()
+    |> Ecto.Multi.run(:"update_#{table}", fn repo, _ ->
+      {:ok,
+       repo.query!("""
+         INSERT INTO #{table} (case_id, tag_id, inserted_at, updated_at)
+         SELECT case_id, #{into.id}, inserted_at, NOW()
+         FROM #{table}
+         WHERE tag_id = #{from.id}
+         ON CONFLICT DO NOTHING
+       """)}
+    end)
+    |> Ecto.Multi.delete(:delete_tag, from, stale_error_field: :invalid_delete)
+    |> Repo.transaction()
+  end
 end

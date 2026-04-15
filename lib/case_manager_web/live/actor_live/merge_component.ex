@@ -15,7 +15,7 @@ defmodule CaseManagerWeb.ActorLive.MergeComponent do
           <.input
             field={@form[:actor_ids]}
             type="select"
-            label="Select the actor which is a bad copy of the current actor"
+            label={"Select the actor which should be replaced by #{@actor.name}"}
             options={@actors_options}
             prompt="Actor to remove"
           />

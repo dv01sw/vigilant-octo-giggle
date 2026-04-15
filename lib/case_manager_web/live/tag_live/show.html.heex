@@ -10,10 +10,24 @@
       >
         <.button>Edit tag</.button>
       </.link>
+      <.link
+        :if={@live_action != :merge}
+        patch={~p"/tags/#{@tag}/show/merge"}
+        phx-click={JS.push_focus()}
+      >
+        <.button>Enter Merge tool</.button>
+      </.link>
     </:actions>
   </.header>
 
-  <.list>
+  <.live_component
+    :if={@live_action == :merge}
+    module={CaseManagerWeb.TagLive.MergeComponent}
+    id={"merge-#{@tag.id}"}
+    tag={@tag}
+  />
+
+  <.list :if={@live_action != :merge}>
     <:item title="Name">{@tag.name}</:item>
     <:item title="Comment">{@tag.comment}</:item>
     <:item title="Color">{@tag.color}</:item>

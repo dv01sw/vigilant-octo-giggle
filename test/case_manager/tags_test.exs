@@ -65,4 +65,38 @@ defmodule CaseManager.TagsTest do
       assert %Ecto.Changeset{} = Tags.change_tag(tag)
     end
   end
+
+  describe "merge_tags/2" do
+    alias CaseManager.Tags.CasesTags
+    import CaseManager.TagsFixtures
+    import CaseManager.CasesFixtures
+
+    test "merges two tags and updates references" do
+      tag1 = tag_fixture(name: "tag1")
+      tag2 = tag_fixture(name: "tag2")
+      case1 = case_fixture(name: "DC0001-2024")
+
+      Repo.insert!(%CasesTags{case_id: case1.id, tag_id: tag1.id})
+
+      assert {:ok, _} = Tags.merge_tags(tag1, tag2)
+
+      assert Repo.get_by(CasesTags, case_id: case1.id, tag_id: tag2.id)
+      refute Repo.get_by(CasesTags, case_id: case1.id, tag_id: tag1.id)
+      assert_raise Ecto.NoResultsError, fn -> Tags.get_tag!(tag1.id) end
+    end
+
+    test "works when both tags are already on the same case" do
+      tag1 = tag_fixture(name: "tag1")
+      tag2 = tag_fixture(name: "tag2")
+      case1 = case_fixture(name: "DC0001-2024")
+
+      Repo.insert!(%CasesTags{case_id: case1.id, tag_id: tag1.id})
+      Repo.insert!(%CasesTags{case_id: case1.id, tag_id: tag2.id})
+
+      assert {:ok, _} = Tags.merge_tags(tag1, tag2)
+
+      assert Repo.get_by(CasesTags, case_id: case1.id, tag_id: tag2.id)
+      refute Repo.get_by(CasesTags, case_id: case1.id, tag_id: tag1.id)
+    end
+  end
 end

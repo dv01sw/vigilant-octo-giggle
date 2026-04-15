@@ -158,5 +158,19 @@ defmodule CaseManagerWeb.TagLiveTest do
       assert html =~ "Tag updated successfully"
       assert html =~ "some updated name"
     end
+
+    test "accesses merge tool", %{conn: conn, tag: tag} do
+      {:ok, show_live, _html} = live(conn, ~p"/tags/#{tag}")
+
+      assert show_live |> element("a", "Enter Merge tool") |> render_click() =~
+               "Merge Tag into #{tag.name}"
+
+      assert_patch(show_live, ~p"/tags/#{tag}/show/merge")
+    end
+
+    test "accesses merge tool directly", %{conn: conn, tag: tag} do
+      {:ok, _show_live, html} = live(conn, ~p"/tags/#{tag}/show/merge")
+      assert html =~ "Merge Tag into #{tag.name}"
+    end
   end
 end

@@ -30,7 +30,7 @@ defmodule CaseManagerWeb.ActorLive.MergeComponentTest do
         |> live(~p"/actors/#{actor1.id}/show/merge")
 
       assert html =~ "Merge Actor into #{actor1.name}"
-      assert html =~ "Select the actor which is a bad copy of the current actor"
+      assert html =~ "Select the actor which"
     end
 
     test "merges selected actors", %{conn: conn, user: user, actor1: actor1, actor2: actor2} do
