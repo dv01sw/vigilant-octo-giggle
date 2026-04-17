@@ -60,3 +60,4 @@ config/dynamic/runtime.exs
 .vscode/settings.json
 .lexical/*
 .expert/*
+.dexter.db*
