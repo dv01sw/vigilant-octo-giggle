@@ -347,7 +347,7 @@ defmodule CaseManager.CasesTest do
           occurred_at: ~U[2023-01-01 10:00:00Z]
         })
 
-      assert "has already been taken" in errors_on(changeset).name
+      assert "There is already a case with one of these identifiers" in errors_on(changeset).name
     end
 
     test "cannot set duplicate names with multiple names" do
@@ -380,6 +380,25 @@ defmodule CaseManager.CasesTest do
         })
 
       assert "There is already a case with one of these identifiers" in errors_on(changeset).name
+    end
+
+    test "allows distinct case names where one is a prefix of another (DC vs ADC scenario)" do
+      {:ok, adc_case} =
+        Cases.create_case(%{
+          name: "ADC0038-2026",
+          status: :closed,
+          occurred_at: ~U[2026-01-01 10:00:00Z]
+        })
+
+      {:ok, dc_case} =
+        Cases.create_case(%{
+          name: "DC0038-2026",
+          status: :closed,
+          occurred_at: ~U[2026-01-02 10:00:00Z]
+        })
+
+      assert adc_case == Cases.get_case_by_name!("ADC0038-2026")
+      assert dc_case == Cases.get_case_by_name!("DC0038-2026")
     end
 
     test "cannot set invalid names" do
