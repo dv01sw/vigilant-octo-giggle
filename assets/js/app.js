@@ -35,6 +35,7 @@ import { hooks as colocatedHooks } from "phoenix-colocated/case_manager";
 import topbar from "../vendor/topbar";
 import { Mapbox } from "./map_hooks";
 import { WindowTool } from "./window_tool";
+import { groupItems } from "./date_grouping.js";
 
 // Formatting buttons
 import "@github/markdown-toolbar-element";
@@ -57,37 +58,10 @@ Hooks.FadeIn = {
 
 Hooks.DateGrouper = {
   mounted() {
-    this.groupItems();
+    groupItems(this.el);
   },
   updated() {
-    this.groupItems();
-  },
-  groupItems() {
-    // Remove existing headers to prevent duplicates on update
-    this.el.querySelectorAll(".date-header").forEach((el) => el.remove());
-
-    let currentGroup = null;
-
-    // We need to group elements by date
-    Array.from(this.el.children).forEach((child) => {
-      // Skip already created headers
-      if (child.classList.contains("date-header")) return;
-
-      const date = child.getAttribute("data-date");
-      if (!date) return;
-
-      if (date !== currentGroup) {
-        currentGroup = date;
-
-        // Create the header
-        const header = document.createElement("div");
-        header.className = "date-header col-span-full mt-4 mb-2";
-        header.innerHTML = `<h2 class="text-lg font-semibold">${date}</h2>`;
-
-        // Insert header before the current child
-        this.el.insertBefore(header, child);
-      }
-    });
+    groupItems(this.el);
   },
 };
 

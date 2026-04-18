@@ -327,4 +327,11 @@ body.initial-mount-complete .fade-in {
     .border-input {
         border-color: color-mix(in oklab, var(--color-base-content) 20%, #0000);
     }
+
+    /* Prevent flash of ungrouped items by hiding the container until JS grouping is complete.
+       The .js class is added synchronously by init.js. If JS is disabled, .js is never added
+       and the content remains visible (progressive enhancement). */
+    html.js .js-hidden {
+        visibility: hidden;
+    }
 }

@@ -1,6 +1,9 @@
 // Initialize theme and column state before page render
 // This script runs synchronously (not deferred) to prevent flash of unstyled content
 (() => {
+  // Mark as JS-enabled
+  document.documentElement.classList.add("js");
+
   const setTheme = (theme) => {
     if (theme === "system") {
       localStorage.removeItem("phx:theme");
@@ -25,11 +28,15 @@
 })();
 
 import { ColumnToggleHelper } from "./column_toggle.js";
+import { groupItems } from "./date_grouping.js";
 
 // Initialize column state before page render
 // This is not in app.js because that script is being deferred
-if (localStorage.rightColumnCollapsed === "true") {
-  document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function () {
+  if (localStorage.rightColumnCollapsed === "true") {
     ColumnToggleHelper.updateColumnState(true);
-  });
-}
+  }
+
+  // Pre-mount date grouping to prevent flash of ungrouped items
+  document.querySelectorAll('[phx-hook="DateGrouper"]').forEach(groupItems);
+});
