@@ -50,7 +50,10 @@ defmodule CaseManagerWeb.Router do
     pipe_through [:browser, :require_admin_user]
 
     live_session :require_admin_user,
-      on_mount: [{CaseManagerWeb.UserAuth, :ensure_admin}] do
+      on_mount: [
+        {CaseManagerWeb.UserAuth, :ensure_admin},
+        Permit.Phoenix.LiveView.AuthorizeHook
+      ] do
       live "/users", UserLive.Index, :index
       live "/users/new", UserLive.Index, :new
       live "/users/:id/edit", UserLive.Index, :edit

@@ -10,11 +10,11 @@ config :case_manager, CaseManager.Repo,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10,
   types: CaseManager.PostgresTypes,
-  log: false
+  log: :debug
 
 config :case_manager, CaseManager.LivePositionsRepo,
-  username: "sarchive",
-  password: "sarchive",
+  username: "casemanager",
+  password: "casemanager",
   hostname: "localhost",
   port: 5432,
   database: "sarchive",
@@ -93,7 +93,7 @@ config :logger,
 
 # Set a higher stacktrace during development. Avoid configuring such
 # in production as building large stacktraces may be expensive.
-config :phoenix, :stacktrace_depth, 20
+config :phoenix, :stacktrace_depth, 5
 
 # Initialize plugs at runtime for faster development compilation
 config :phoenix, :plug_init_mode, :runtime

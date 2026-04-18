@@ -13,7 +13,7 @@
 
   <.table
     id="zones"
-    rows={@streams.zones}
+    rows={@streams.loaded_resources}
     row_click={fn {_id, zone} -> JS.navigate(~p"/zones/#{zone}") end}
   >
     <:col :let={{_id, zone}} label="Name">{zone.name}</:col>

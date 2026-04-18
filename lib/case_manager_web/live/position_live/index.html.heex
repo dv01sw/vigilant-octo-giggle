@@ -10,7 +10,7 @@
 
   <.table
     id="positions"
-    rows={@streams.positions}
+    rows={@streams.loaded_resources}
     row_click={fn {_id, position} -> JS.navigate(~p"/positions/#{position}") end}
   >
     <:col :let={{_id, position}} label="Id">{position.id}</:col>

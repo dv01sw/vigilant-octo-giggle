@@ -59,7 +59,7 @@
 
   <.table
     id="actors"
-    rows={@streams.actors}
+    rows={@streams.loaded_resources}
     row_click={fn {_id, actor} -> JS.navigate(~p"/actors/#{actor}") end}
   >
     <:col :let={{_id, actor}} label="Name">

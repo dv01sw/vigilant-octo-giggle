@@ -59,9 +59,20 @@ defmodule CaseManagerWeb do
       import CaseManagerWeb.UserAuth
       alias CaseManagerWeb.Layouts
 
+      import CaseManagerWeb.FlopFilterTools
+
       use Phoenix.LiveView
 
       unquote(html_helpers())
+
+      @impl true
+      def base_query(res_context) do
+        super(res_context)
+        |> apply_flop_filters(res_context.params)
+      end
+
+      # Allow specific LiveViews to override the default Flop-enabled base query
+      defoverridable base_query: 1
     end
   end
 

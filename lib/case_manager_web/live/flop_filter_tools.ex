@@ -6,6 +6,23 @@ defmodule CaseManagerWeb.FlopFilterTools do
     end
   end
 
+  def apply_flop_filters(query, params) do
+    # Allow Date only filters to filter DateTime fields
+    params = convert_date_filters(params)
+
+    case Flop.validate(params) do
+      {:ok, flop} ->
+        meta = Flop.meta(query, flop)
+        Process.put(:flop_meta, meta)
+        Flop.query(query, flop)
+
+      {:error, meta} ->
+        # Store error meta and return base query so Permit doesn't crash Repo.all()
+        Process.put(:flop_meta, meta)
+        query
+    end
+  end
+
   def process_filters(filters) do
     Enum.map(filters, &process_filter/1)
     |> Enum.into(%{})

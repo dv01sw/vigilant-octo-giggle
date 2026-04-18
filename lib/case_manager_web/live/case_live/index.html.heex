@@ -68,22 +68,19 @@
     </h2>
   <% end %>
 
-  <div phx-hook="ParentMount" id="cases" class="grid gap-4" phx-update="stream">
-    <%= for {id, group} <- @streams.cases do %>
-      <div id={id} class="col-span-full">
-        <h2 class="text-lg font-semibold mb-2">{key_to_string(group.id)}</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
-          <%= for case <- group.case_list do %>
-            <.live_component
-              module={CaseManagerWeb.Components.CaseCardComponent}
-              id={"cases-#{escape_id(case.id)}"}
-              case={case}
-              current_scope={@current_scope}
-            />
-          <% end %>
-        </div>
-      </div>
-    <% end %>
+  <div
+    phx-hook="DateGrouper"
+    id="cases"
+    class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4"
+    phx-update="stream"
+  >
+    <.live_component
+      :for={{id, case} <- @streams.loaded_resources}
+      module={CaseManagerWeb.Components.CaseCardComponent}
+      id={id}
+      case={case}
+      current_scope={@current_scope}
+    />
   </div>
 
   <.pagination :if={@live_action in [:index]} meta={@meta} path={~p"/cases"} />

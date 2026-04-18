@@ -10,9 +10,12 @@ defmodule CaseManagerWeb.EventLive.Index do
   def resource_module, do: Event
 
   @impl true
+  def use_stream?(_socket), do: [reset: true, dom_id: &"events-#{&1.id}"]
+
+  @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Events.subscribe()
-    {:ok, stream(socket, :events, [])}
+    {:ok, stream(socket, :loaded_resources, [])}
   end
 
   @impl true
@@ -32,36 +35,32 @@ defmodule CaseManagerWeb.EventLive.Index do
     |> assign(:event, %Event{})
   end
 
-  defp apply_action(socket, :index, params) do
-    case Events.list_events(params) do
-      {:ok, {events, meta}} ->
-        socket
-        |> assign(:meta, meta)
-        |> stream(:events, events, reset: true)
-        |> assign(:page_title, "Listing Events")
-        |> assign(:event, nil)
+  defp apply_action(socket, :index, _params) do
+    meta = Process.get(:flop_meta)
 
-      {:error, _meta} ->
-        # This will reset invalid parameters. Alternatively, you can assign
-        # only the meta and render the errors, or you can ignore the error
-        # case entirely.
-        push_navigate(socket, to: ~p"/events")
+    if meta && meta.errors != [] do
+      push_navigate(socket, to: ~p"/events")
+    else
+      socket
+      |> assign(:meta, meta)
+      |> assign(:page_title, "Listing Events")
+      |> assign(:event, nil)
     end
   end
 
   @impl true
   def handle_info({:event_created, event}, socket) do
-    {:noreply, stream_insert(socket, :events, event, at: 0)}
+    {:noreply, stream_insert(socket, :loaded_resources, event, at: 0)}
   end
 
   @impl true
   def handle_info({:event_updated, event}, socket) do
-    {:noreply, stream_insert(socket, :events, event, at: 0)}
+    {:noreply, stream_insert(socket, :loaded_resources, event, at: 0)}
   end
 
   @impl true
   def handle_info({CaseManagerWeb.EventLive.FormComponent, {:saved, event}}, socket) do
-    {:noreply, stream_insert(socket, :events, event)}
+    {:noreply, stream_insert(socket, :loaded_resources, event)}
   end
 
   @impl true
@@ -69,6 +68,6 @@ defmodule CaseManagerWeb.EventLive.Index do
     event = Events.get_event!(id)
     {:ok, _} = Events.delete_event(event)
 
-    {:noreply, stream_delete(socket, :events, event)}
+    {:noreply, stream_delete(socket, :loaded_resources, event)}
   end
 end

@@ -114,7 +114,7 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
       {:ok, index_live, _html} = live(conn, ~p"/users")
 
       assert index_live |> element("#users-#{user.id} a", "Delete") |> render_click()
-      refute has_element?(index_live, "#user-#{user.id}")
+      refute has_element?(index_live, "#users-#{user.id}")
     end
   end
 

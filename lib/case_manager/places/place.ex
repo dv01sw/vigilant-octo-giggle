@@ -3,6 +3,16 @@ defmodule CaseManager.Places.Place do
   import Ecto.Changeset
   import CaseManager.GeoTools
 
+  @derive {
+    Flop.Schema,
+    filterable: [:name, :country],
+    sortable: [:name, :country],
+    default_order: %{
+      order_by: [:name],
+      order_directions: [:asc]
+    }
+  }
+
   schema "places" do
     field :name, :string
     field :country, :string

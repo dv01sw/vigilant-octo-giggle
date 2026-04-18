@@ -10,8 +10,11 @@ defmodule CaseManagerWeb.PositionLive.Index do
   def resource_module, do: Position
 
   @impl true
+  def use_stream?(_socket), do: [reset: true, dom_id: &"positions-#{&1.id}"]
+
+  @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :positions, [])}
+    {:ok, stream(socket, :loaded_resources, [])}
   end
 
   @impl true
@@ -19,10 +22,10 @@ defmodule CaseManagerWeb.PositionLive.Index do
     {:noreply, apply_action(socket, socket.assigns.live_action, params)}
   end
 
-  defp apply_action(socket, :edit, %{"id" => id}) do
+  defp apply_action(socket, :edit, %{"id" => _id}) do
     socket
     |> assign(:page_title, "Edit Position")
-    |> assign(:position, Positions.get_position!(id))
+    |> assign(:position, socket.assigns.loaded_resource)
   end
 
   defp apply_action(socket, :new, _params) do
@@ -31,26 +34,22 @@ defmodule CaseManagerWeb.PositionLive.Index do
     |> assign(:position, %Position{})
   end
 
-  defp apply_action(socket, :index, params) do
-    case Positions.list_positions(params) do
-      {:ok, {positions, meta}} ->
-        socket
-        |> assign(:meta, meta)
-        |> stream(:positions, positions, reset: true)
-        |> assign(:page_title, "Listing Positions")
-        |> assign(:position, nil)
+  defp apply_action(socket, :index, _params) do
+    meta = Process.get(:flop_meta)
 
-      {:error, _meta} ->
-        # This will reset invalid parameters. Alternatively, you can assign
-        # only the meta and render the errors, or you can ignore the error
-        # case entirely.
-        push_navigate(socket, to: ~p"/positions")
+    if meta && meta.errors != [] do
+      push_navigate(socket, to: ~p"/positions")
+    else
+      socket
+      |> assign(:meta, meta)
+      |> assign(:page_title, "Listing Positions")
+      |> assign(:position, nil)
     end
   end
 
   @impl true
   def handle_info({CaseManagerWeb.PositionLive.FormComponent, {:saved, position}}, socket) do
-    {:noreply, stream_insert(socket, :positions, position)}
+    {:noreply, stream_insert(socket, :loaded_resources, position)}
   end
 
   @impl true
@@ -60,7 +59,7 @@ defmodule CaseManagerWeb.PositionLive.Index do
     if can(socket.assigns.current_scope.user) |> delete?(position) do
       {:ok, _} = Positions.delete_position(position)
 
-      {:noreply, stream_delete(socket, :positions, position)}
+      {:noreply, stream_delete(socket, :loaded_resources, position)}
     else
       action_not_allowed(socket, "tried unauthorized delete action on Position")
     end

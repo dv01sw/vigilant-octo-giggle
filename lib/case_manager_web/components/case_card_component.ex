@@ -9,7 +9,7 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
 
   def render(assigns) do
     ~H"""
-    <div id={@id}>
+    <div id={@id} data-date={get_date_string(@case)}>
       <.card id={"inner-card-" <> @id }>
         <:icon>
           <.status_icon status={@case.status} class="w-4 h-4" />
@@ -137,4 +137,7 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
     assigns = assign(assigns, :icon_name, classes)
     ~H"<span class={[@icon_name, @class]} />"
   end
+
+  defp get_date_string(%{occurred_at: nil}), do: "Unknown date"
+  defp get_date_string(%{occurred_at: date}), do: Date.to_string(DateTime.to_date(date))
 end

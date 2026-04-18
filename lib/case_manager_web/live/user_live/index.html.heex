@@ -8,7 +8,7 @@
     </:actions>
   </.header>
 
-  <.table id="users" rows={@streams.users}>
+  <.table id="users" rows={@streams.loaded_resources}>
     <:col :let={{_id, user}} label="Name">{user.name}</:col>
     <:col :let={{_id, user}} label="Email">{user.email}</:col>
     <:col :let={{_id, user}} label="Role">{user.role}</:col>

@@ -8,9 +8,35 @@
     </:actions>
   </.header>
 
+  <%= if assigns[:meta] do %>
+    <.filter_form
+      fields={[
+        name: [
+          label: "Name",
+          op: :ilike_and,
+          type: "text",
+          rest: [
+            placeholder: gettext("Name")
+          ]
+        ],
+        country: [
+          label: "Country",
+          op: :ilike_and,
+          type: "text",
+          rest: [
+            placeholder: gettext("Country")
+          ]
+        ]
+      ]}
+      meta={@meta}
+      id="place-filter-form"
+      class="w-full mb-10"
+    />
+  <% end %>
+
   <.table
     id="places"
-    rows={@streams.places}
+    rows={@streams.loaded_resources}
     row_click={fn {_id, place} -> JS.navigate(~p"/places/#{place}") end}
   >
     <:col :let={{_id, place}} label="Name">{place.name}</:col>
@@ -37,6 +63,8 @@
       </.link>
     </:action>
   </.table>
+
+  <.pagination :if={@live_action in [:index]} meta={@meta} path={~p"/places"} />
 
   <.modal
     :if={@live_action in [:new, :edit]}

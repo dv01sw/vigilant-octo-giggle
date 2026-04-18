@@ -8,8 +8,11 @@ defmodule CaseManagerWeb.PassengerLive.Index do
   def resource_module, do: Passenger
 
   @impl true
+  def use_stream?(_socket), do: [dom_id: &"passengers-#{&1.id}"]
+
+  @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :passengers, socket.assigns.loaded_resources)}
+    {:ok, socket}
   end
 
   @impl true
@@ -37,7 +40,7 @@ defmodule CaseManagerWeb.PassengerLive.Index do
 
   @impl true
   def handle_info({CaseManagerWeb.PassengerLive.FormComponent, {:saved, passenger}}, socket) do
-    {:noreply, stream_insert(socket, :passengers, passenger)}
+    {:noreply, stream_insert(socket, :loaded_resources, passenger)}
   end
 
   @impl true
@@ -45,6 +48,6 @@ defmodule CaseManagerWeb.PassengerLive.Index do
     passenger = Passengers.get_passenger!(id)
     {:ok, _} = Passengers.delete_passenger(passenger)
 
-    {:noreply, stream_delete(socket, :passengers, passenger)}
+    {:noreply, stream_delete(socket, :loaded_resources, passenger)}
   end
 end

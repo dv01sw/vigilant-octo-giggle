@@ -8,8 +8,11 @@ defmodule CaseManagerWeb.UserLive.Index do
   def resource_module, do: User
 
   @impl true
+  def use_stream?(_socket), do: [dom_id: &"users-#{&1.id}"]
+
+  @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :users, Accounts.list_users())}
+    {:ok, stream(socket, :loaded_resources, [])}
   end
 
   @impl true
@@ -37,7 +40,7 @@ defmodule CaseManagerWeb.UserLive.Index do
 
   @impl true
   def handle_info({CaseManagerWeb.UserLive.FormComponent, {:saved, user}}, socket) do
-    {:noreply, stream_insert(socket, :users, user)}
+    {:noreply, stream_insert(socket, :loaded_resources, user)}
   end
 
   @impl true
@@ -45,6 +48,6 @@ defmodule CaseManagerWeb.UserLive.Index do
     user = Accounts.get_user!(id)
     {:ok, _} = Accounts.delete_user(user)
 
-    {:noreply, stream_delete(socket, :users, user)}
+    {:noreply, stream_delete(socket, :loaded_resources, user)}
   end
 end

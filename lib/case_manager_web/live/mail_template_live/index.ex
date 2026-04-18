@@ -8,11 +8,11 @@ defmodule CaseManagerWeb.MailTemplateLive.Index do
   def resource_module, do: MailTemplate
 
   @impl true
-  def use_stream?(_socket), do: true
+  def use_stream?(_socket), do: [dom_id: &"loaded_resources-#{&1.id}"]
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket}
+    {:ok, stream(socket, :loaded_resources, [])}
   end
 
   @impl true

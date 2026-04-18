@@ -9,7 +9,7 @@
   </.header>
 
   <div phx-hook="ParentMount" id="events" class="flex flex-wrap -mx-4" phx-update="stream">
-    <%= for {id, event} <- @streams.events do %>
+    <%= for {id, event} <- @streams.loaded_resources do %>
       <div
         id={id}
         phx-click={JS.navigate(~p"/events/#{event}")}

@@ -1,5 +1,6 @@
 defmodule CaseManagerWeb.ZoneLive.Index do
   use CaseManagerWeb, :live_view
+  import Ecto.Query, warn: false
 
   alias CaseManager.Zones
   alias CaseManager.Zones.Zone
@@ -8,8 +9,17 @@ defmodule CaseManagerWeb.ZoneLive.Index do
   def resource_module, do: Zone
 
   @impl true
+  def use_stream?(_socket), do: [dom_id: &"zones-#{&1.id}"]
+
+  @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :zones, Zones.list_zones())}
+    {:ok, stream(socket, :loaded_resources, [])}
+  end
+
+  @impl true
+  def finalize_query(query, _res_context) do
+    query
+    |> order_by([z], asc: z.name)
   end
 
   @impl true
@@ -37,7 +47,7 @@ defmodule CaseManagerWeb.ZoneLive.Index do
 
   @impl true
   def handle_info({CaseManagerWeb.ZoneLive.FormComponent, {:saved, zone}}, socket) do
-    {:noreply, stream_insert(socket, :zones, zone)}
+    {:noreply, stream_insert(socket, :loaded_resources, zone)}
   end
 
   @impl true
@@ -45,6 +55,6 @@ defmodule CaseManagerWeb.ZoneLive.Index do
     zone = Zones.get_zone!(id)
     {:ok, _} = Zones.delete_zone(zone)
 
-    {:noreply, stream_delete(socket, :zones, zone)}
+    {:noreply, stream_delete(socket, :loaded_resources, zone)}
   end
 end

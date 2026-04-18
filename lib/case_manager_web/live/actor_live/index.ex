@@ -8,8 +8,11 @@ defmodule CaseManagerWeb.ActorLive.Index do
   def resource_module, do: Actor
 
   @impl true
+  def use_stream?(_socket), do: [reset: true, dom_id: &"actors-#{&1.id}"]
+
+  @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :actors, [])}
+    {:ok, stream(socket, :loaded_resources, [])}
   end
 
   @impl true
@@ -29,26 +32,23 @@ defmodule CaseManagerWeb.ActorLive.Index do
     |> assign(:actor, %Actor{})
   end
 
-  defp apply_action(socket, :index, params) do
-    case Actors.list_actors(params) do
-      {:ok, {actors, meta}} ->
-        socket
-        |> assign(:meta, meta)
-        |> stream(:actors, actors, reset: true)
-        |> assign(:page_title, "Listing Actors")
-        |> assign(:actor, nil)
+  defp apply_action(socket, :index, _params) do
+    meta = Process.get(:flop_meta)
 
-      {:error, _meta} ->
-        # This will reset invalid parameters. Alternatively, you can assign
-        # only the meta and render the errors, or you can ignore the error
-        # case entirely.
-        push_navigate(socket, to: ~p"/events")
+    if meta && meta.errors != [] do
+      # Invalid parameters, reset
+      push_navigate(socket, to: ~p"/actors")
+    else
+      socket
+      |> assign(:meta, meta)
+      |> assign(:page_title, "Listing Actors")
+      |> assign(:actor, nil)
     end
   end
 
   @impl true
   def handle_info({CaseManagerWeb.ActorLive.FormComponent, {:saved, actor}}, socket) do
-    {:noreply, stream_insert(socket, :actors, actor)}
+    {:noreply, stream_insert(socket, :loaded_resources, actor)}
   end
 
   @impl true
@@ -56,7 +56,7 @@ defmodule CaseManagerWeb.ActorLive.Index do
     actor = Actors.get_actor!(id)
     {:ok, _} = Actors.delete_actor(actor)
 
-    {:noreply, stream_delete(socket, :actors, actor)}
+    {:noreply, stream_delete(socket, :loaded_resources, actor)}
   end
 
   @impl true

@@ -9,24 +9,13 @@ defmodule CaseManagerWeb.CaseLive.Index do
 
   @impl true
   def resource_module, do: Case
-
-  # TODO: We are reusing the results from Permit, but currently
-  # not as a stream yet, because we need to transform the list of cases to
-  # insert the date seperators. Coming up with a way to insert the date seperators INTO a stream would reduce memory consumption (maybe not a prio)
   @impl true
-  def base_query(res_context) do
-    if id = res_context.params["id"] do
-      CaseManager.Cases.get_query(id)
-    else
-      params = convert_date_filters(res_context.params)
-      CaseManager.Cases.get_cases_list_query(params)
-    end
-  end
+  def use_stream?(_socket), do: [reset: true, dom_id: &"cases-#{escape_id(&1.id)}"]
 
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Cases.subscribe()
-    {:ok, stream(socket, :cases, [])}
+    {:ok, stream(socket, :loaded_resources, [])}
   end
 
   @impl true
@@ -51,80 +40,35 @@ defmodule CaseManagerWeb.CaseLive.Index do
     |> assign(:case, %Case{})
   end
 
-  defp apply_action(socket, :index, params) do
-    params = convert_date_filters(params)
+  defp apply_action(socket, :index, _params) do
+    meta = Process.get(:flop_meta)
 
-    flop = Flop.validate(params)
-    query = CaseManager.Cases.get_cases_list_base_query()
-    results = socket.assigns.loaded_resources
+    if meta && meta.errors != [] do
+      Logger.warning("Invalid filter parameters: #{inspect(meta)}")
 
-    case flop do
-      {:ok, flop_struct} ->
-        grouped_cases =
-          results
-          |> Enum.group_by(&get_key_from_date(&1.occurred_at))
-          |> Enum.map(fn {date, case_list} -> %{id: date, case_list: case_list} end)
-          |> Enum.sort_by(fn %{id: date} -> date_to_compare_value(date) end, {:desc, Date})
-
-        meta = Flop.meta(query, flop_struct)
-
-        socket
-        |> assign(:meta, meta)
-        |> stream(:cases, grouped_cases, reset: true)
-        |> assign(:page_title, "Listing Cases")
-        |> assign(:case, nil)
-
-      {:error, meta} ->
-        Logger.warning("Invalid filter parameters: #{inspect(meta)}")
-
-        # Reset the parameters to the default values
-        push_navigate(socket, to: ~p"/cases")
+      # Reset the parameters to the default values
+      push_navigate(socket, to: ~p"/cases")
+    else
+      socket
+      |> assign(:meta, meta)
+      |> assign(:page_title, "Listing Cases")
+      |> assign(:case, nil)
     end
   end
 
-  defp date_to_compare_value(:unknown) do
-    ~D[9999-12-31]
-  end
-
-  defp date_to_compare_value(date) do
-    date
-  end
-
-  defp get_key_from_date(nil) do
-    :unknown
-  end
-
-  defp get_key_from_date(date) do
-    DateTime.to_date(date)
-  end
-
-  defp key_to_string(:unknown) do
-    "Unknown date"
-  end
-
-  defp key_to_string(date) do
-    Date.to_string(date)
+  @impl true
+  def handle_info({:case_created, case}, socket) do
+    {:noreply, stream_insert(socket, :loaded_resources, case, at: 0)}
   end
 
   @impl true
-  def handle_info({:case_created, _case}, socket) do
-    # TODO: Must be rethought to accomodate date grouping
-    # {:noreply, stream_insert(socket, :cases, case, at: 0)}
-    {:noreply, socket}
+  def handle_info({:case_updated, case}, socket) do
+    {:noreply, stream_insert(socket, :loaded_resources, case)}
   end
 
   @impl true
-  def handle_info({:case_updated, _case}, socket) do
-    # TODO: Must be rethought to accomodate date grouping
-    # {:noreply, stream_insert(socket, :cases, case, at: 0)}
-    {:noreply, socket}
-  end
-
-  @impl true
-  def handle_info({CaseManagerWeb.CaseForm, {:saved, _case}}, socket) do
-    # TODO: Must be rethought to accomodate date grouping
-    # {:noreply, stream_insert(socket, :cases, case)}
-    {:noreply, socket}
+  def handle_info({CaseManagerWeb.CaseForm, {:saved, case}}, socket) do
+    {:noreply, stream_insert(socket, :loaded_resources, case)}
   end
 
   @impl true
@@ -140,14 +84,13 @@ defmodule CaseManagerWeb.CaseLive.Index do
     if can(socket.assigns.current_scope.user) |> delete?(case) do
       {:ok, _} = Cases.delete_case(case)
 
-      # TODO: Must be rethought to accomodate date grouping
-      # {:noreply, stream_delete(socket, :cases, case)}
-      {:noreply, socket}
+      {:noreply, stream_delete(socket, :loaded_resources, case)}
     else
       action_not_allowed(socket, "tried unauthorized delete action on Case")
     end
   end
 
+  # For historical reasons (OneFleet...) case id contains slashes, so we need to escape them because it illegal as a DOM id
   defp escape_id(id) do
     String.replace(id, "/", "")
   end
