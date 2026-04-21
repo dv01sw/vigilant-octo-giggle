@@ -1,6 +1,7 @@
 defmodule CaseManagerWeb.ApiLoginControllerTest do
   use CaseManagerWeb.ConnCase, async: true
 
+  import Ecto.Query
   alias CaseManager.Accounts
   import CaseManager.AccountsFixtures
 
@@ -64,6 +65,25 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
         })
 
       assert json_response(conn, 401)["error"] == "Invalid credentials"
+    end
+
+    test "returns unauthorized for inactive accounts", %{conn: conn, user_with_api_access: user} do
+      # Set last_login_date to more than 90 days ago
+      ninety_one_days_ago =
+        DateTime.utc_now() |> DateTime.add(-91, :day) |> DateTime.truncate(:second)
+
+      CaseManager.Repo.update_all(
+        from(u in CaseManager.Accounts.User, where: u.id == ^user.id),
+        set: [last_login_date: ninety_one_days_ago]
+      )
+
+      conn =
+        post(conn, ~p"/api/log_in", %{
+          email: user.email,
+          password: "password12345678"
+        })
+
+      assert json_response(conn, 401)["error"] == "Account is inactive"
     end
 
     test "returns unauthorized with non-existent email", %{conn: conn} do

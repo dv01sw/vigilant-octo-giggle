@@ -8,9 +8,15 @@ defmodule CaseManagerWeb.ApiLoginController do
     user = Accounts.get_user_by_email_and_password(email, password)
 
     if user && Enum.member?(user.permissions || [], :api_access) do
-      # Generate API token
-      token = Accounts.create_user_api_token(user)
-      render(conn, :login, %{api_token: token})
+      if Accounts.active?(user) do
+        # Generate API token
+        token = Accounts.create_user_api_token(user)
+        render(conn, :login, %{api_token: token})
+      else
+        conn
+        |> put_status(:unauthorized)
+        |> render(:login, %{error: "Account is inactive"})
+      end
     else
       conn
       |> put_status(:unauthorized)

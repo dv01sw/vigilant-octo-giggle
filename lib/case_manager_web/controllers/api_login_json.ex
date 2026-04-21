@@ -3,6 +3,10 @@ defmodule CaseManagerWeb.ApiLoginJSON do
     %{data: %{api_token: api_token}}
   end
 
+  def login(%{error: error}) do
+    %{error: error}
+  end
+
   def login(_) do
     %{error: "Invalid credentials"}
   end
