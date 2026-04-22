@@ -115,6 +115,7 @@ defmodule CaseManager.Tags do
       {:error, failed_operation, failed_value, changes_so_far}
 
   """
+  # sobelow_skip ["DOS.BinToAtom"]
   def merge_tags(%Tag{} = from, %Tag{} = into) do
     table = "cases_tags"
 

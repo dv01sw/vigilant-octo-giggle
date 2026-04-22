@@ -14,7 +14,12 @@ defmodule CaseManager.CountryCodes do
   def get_full_name(nil), do: "Unknown"
 
   def get_full_name(country_code) do
-    needle = String.to_atom(country_code)
+    needle =
+      try do
+        String.to_existing_atom(country_code)
+      rescue
+        ArgumentError -> :unknown
+      end
 
     find_key_for_value(needle, CaseManager.CountryCodes.get_country_codes()) || :unknown
   end

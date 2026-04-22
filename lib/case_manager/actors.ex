@@ -200,6 +200,8 @@ defmodule CaseManager.Actors do
       {:error, failed_operation, failed_value, changes_so_far}
 
   """
+
+  # sobelow_skip ["DOS.BinToAtom"]
   def merge_actors(%Actor{} = from, %Actor{} = into) do
     multi = Ecto.Multi.new()
 

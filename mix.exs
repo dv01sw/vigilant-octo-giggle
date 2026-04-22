@@ -114,7 +114,7 @@ defmodule CaseManager.MixProject do
       {:earmark, "== 1.4.45"},
       {:geo_postgis, "~> 3.6"},
       {:credo, "~> 1.7.17", only: [:dev, :test], runtime: false},
-      {:sobelow, "~> 0.14.0", only: [:dev, :test], runtime: false},
+      {:sobelow, "~> 0.14", only: [:dev, :test], runtime: false, warn_if_outdated: true},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:csv, "~> 3.2.1"},
       {:phoenix_live_dashboard, "~> 0.8.7"},

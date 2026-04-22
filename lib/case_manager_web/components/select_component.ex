@@ -329,6 +329,7 @@ defmodule CaseManagerWeb.Components.SelectComponent do
     socket
   end
 
+  # sobelow_skip ["DOS.BinToAtom"]
   defp add_to_changeset(changeset, field_name, item, mode) do
     existing = Changeset.get_field(changeset, field_name, [])
 

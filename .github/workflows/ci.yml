@@ -129,6 +129,7 @@ jobs:
       - run: mix local.hex --force
       - run: mix local.rebar --force
       - run: mix deps.get
+      - run: mix hex.audit
       - run: mix credo --all
 
   dialyzer:

@@ -11,7 +11,12 @@ defmodule CaseManagerWeb.Router do
     plug :fetch_live_flash
     plug :put_root_layout, html: {CaseManagerWeb.Layouts, :root}
     plug :protect_from_forgery
-    plug :put_secure_browser_headers
+
+    plug :put_secure_browser_headers, %{
+      "content-security-policy" =>
+        "default-src 'self'; connect-src 'self' data: wss: *.mapbox.com *.appsignal.com https://appsignal-endpoint.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: *.mapbox.com *.appsignal.com https://appsignal-endpoint.net; font-src 'self' data:; worker-src 'self' blob:;"
+    }
+
     plug :fetch_current_scope_for_user
   end
 
@@ -20,7 +25,12 @@ defmodule CaseManagerWeb.Router do
     plug :fetch_session
     plug :fetch_live_flash
     plug :protect_from_forgery
-    plug :put_secure_browser_headers
+
+    plug :put_secure_browser_headers, %{
+      "content-security-policy" =>
+        "default-src 'self'; connect-src 'self' wss: *.appsignal.com https://appsignal-endpoint.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: *.appsignal.com https://appsignal-endpoint.net; font-src 'self' data:;"
+    }
+
     plug :fetch_current_scope_for_user
   end
 
