@@ -21,9 +21,9 @@ defmodule CaseManager.LivePositionsService do
   end
 
   def safe_lookup(key) do
-    case :ets.lookup(:live_positions, key) do
+    case :ets.whereis(:live_positions) != :undefined && :ets.lookup(:live_positions, key) do
       [{^key, data}] -> data
-      [] -> %{}
+      _ -> %{}
     end
   end
 
