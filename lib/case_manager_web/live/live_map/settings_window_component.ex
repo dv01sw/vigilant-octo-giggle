@@ -174,6 +174,7 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
       %{type: :header, label: "Aircrafts", category: "aircrafts"},
       %{type: :setting, label: "NGO", category: "aircrafts", sub: "ngo"},
       %{type: :setting, label: "State", category: "aircrafts", sub: "state"},
+      %{type: :setting, label: "Other", category: "aircrafts", sub: "other"},
       %{type: :spacer},
       %{type: :header, label: "Ships", category: "ships"},
       %{type: :setting, label: "NGO", category: "ships", sub: "ngo"},

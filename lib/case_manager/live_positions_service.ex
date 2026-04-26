@@ -1,4 +1,19 @@
 defmodule CaseManager.LivePositionsService do
+  @moduledoc """
+  In-memory cache for ADS-B and AIS tracks.
+
+  ## Architecture
+  Uses two ETS tables for track access and spatial querying:
+
+  1. `:live_tracks` (set): Maps Asset IDs to track maps.
+     - Used for similarity matching and broadcasting.
+     - Positions stored as `[ts, lat, lon]` lists for JSON compatibility.
+
+  2. `:grid_index` (bag): Maps 4°x4° grid keys to Asset IDs.
+     - Bag type makes inserts easy as duplicates are automatically handled.
+     - Provides spatial lookups.
+     - Rebuilt from `:live_tracks` during refreshes to remove culled data.
+  """
   use GenServer
   require Logger
 
@@ -15,45 +30,129 @@ defmodule CaseManager.LivePositionsService do
   @refresh_interval 15 * 60 * 1000
 
   # Client API
-
   def start_link(_) do
     GenServer.start_link(__MODULE__, %{}, name: __MODULE__)
   end
 
-  def safe_lookup(key) do
-    case :ets.whereis(:live_positions) != :undefined && :ets.lookup(:live_positions, key) do
-      [{^key, data}] -> data
-      _ -> %{}
-    end
+  def get_track_by_id(id) do
+    get_track(id)
   end
 
-  # First data, then key for chainability
-  def insert(data, key) do
-    :ets.insert(:live_positions, {key, data})
-  end
-
-  def get_adsb_tracks do
-    safe_lookup(:adsb_tracks) |> Map.values()
-  end
-
-  def get_ais_tracks do
-    safe_lookup(:ais_tracks) |> Map.values()
-  end
-
-  def get_all_tracks do
-    get_ais_tracks() ++ get_adsb_tracks()
-  end
-
-  # This has to be run inside the GenServer, as we init the ets as "protected"
   def clear_tracks do
     GenServer.call(__MODULE__, :clear_tracks)
   end
 
-  # Server callbacks
+  def get_adsb_tracks do
+    get_all_tracks() |> Enum.filter(&(&1.type == :aircraft))
+  end
 
+  def get_ais_tracks do
+    get_all_tracks() |> Enum.filter(&(&1.type == :ship))
+  end
+
+  defp live_tracks_table,
+    do: :persistent_term.get({__MODULE__, :live_tracks_table}, :live_tracks)
+
+  defp grid_index_table,
+    do: :persistent_term.get({__MODULE__, :grid_index_table}, :grid_index)
+
+  defp get_track(keys) when is_list(keys) do
+    keys
+    |> Enum.map(&get_track/1)
+    |> Enum.reject(&is_nil/1)
+  end
+
+  defp get_track(key) do
+    case :ets.lookup(live_tracks_table(), key) do
+      [{^key, data}] -> data
+      _ -> nil
+    end
+  end
+
+  # First data, then key for chainability
+  defp insert(data, key) do
+    :ets.insert(live_tracks_table(), {key, data})
+    data
+  end
+
+  defp delete(key) do
+    :ets.delete(live_tracks_table(), key)
+  end
+
+  def get_grid_key(lat, lon) do
+    lat_key = floor((lat + 90) / 4)
+    lon_key = floor((lon + 180) / 4)
+    "#{lat_key},#{lon_key}"
+  end
+
+  defp add_grid_keys_to_index(grid_keys, id) do
+    Enum.each(grid_keys, fn grid_key ->
+      :ets.insert(grid_index_table(), {grid_key, id})
+    end)
+  end
+
+  defp add_to_grid_index(id, lat, lon) do
+    grid_key = get_grid_key(lat, lon)
+    :ets.insert(grid_index_table(), {grid_key, id})
+  end
+
+  def get_tracks_in_grid(grid_key) when is_binary(grid_key) do
+    if :ets.whereis(live_tracks_table()) != :undefined do
+      get_grid_members(grid_key)
+      |> Enum.map(&get_track/1)
+      |> Enum.reject(&is_nil/1)
+    else
+      []
+    end
+  end
+
+  def get_tracks_in_grids(grids) when is_list(grids) do
+    if :ets.whereis(live_tracks_table()) != :undefined do
+      grids
+      |> Enum.flat_map(&get_grid_members/1)
+      |> Enum.uniq()
+      |> Enum.map(&get_track/1)
+      |> Enum.reject(&is_nil/1)
+    else
+      []
+    end
+  end
+
+  defp get_grid_members(key) do
+    :ets.lookup(grid_index_table(), key)
+    |> Enum.map(fn {_k, value} -> value end)
+    |> Enum.uniq()
+  end
+
+  defp get_grids_covered(positions) do
+    positions
+    |> Enum.map(fn [_, lat, lon | _] ->
+      get_grid_key(lat, lon)
+    end)
+    |> Enum.uniq()
+  end
+
+  defp rebuild_grid_index do
+    :ets.delete_all_objects(grid_index_table())
+
+    :ets.foldl(
+      fn {id, track}, acc ->
+        get_grids_covered(track.positions) |> add_grid_keys_to_index(id)
+        acc
+      end,
+      :ok,
+      live_tracks_table()
+    )
+  end
+
+  # Server callbacks
   def init(_) do
-    :ets.new(:live_positions, [:named_table, :set, :protected])
-    Logger.info("LivePositionsService started")
+    :ets.new(live_tracks_table(), [:named_table, :set, :protected])
+    :ets.new(grid_index_table(), [:named_table, :bag, :protected])
+
+    Logger.info(
+      "LivePositionsService started using tables #{live_tracks_table()} and #{grid_index_table()}"
+    )
 
     # Subscribe to position updates if EctoWatch is running
     case Process.whereis(EctoWatch) do
@@ -85,9 +184,9 @@ defmodule CaseManager.LivePositionsService do
   end
 
   def handle_call(:clear_tracks, _from, _state) do
-    :ets.delete(:live_positions, :ais_tracks)
-    :ets.delete(:live_positions, :adsb_tracks)
-    {:reply, :ok, %{ships_cache: %{}, last_refresh: nil}}
+    :ets.delete_all_objects(live_tracks_table())
+    :ets.delete_all_objects(grid_index_table())
+    {:reply, :ok, %{last_refresh: nil}}
   end
 
   def handle_info(:load_initial_data, state) do
@@ -146,8 +245,6 @@ defmodule CaseManager.LivePositionsService do
   end
 
   # Receive events from PositionFetcher and update ADSB tracks
-  # When a plane just took off we need to broadcast the whole track
-  # so that the clients have all metadata
   end
 
   # Catch-all for any other messages
@@ -158,67 +255,51 @@ defmodule CaseManager.LivePositionsService do
 
   end
 
+  def handle_incoming_adsb_position(state, new_position, opts) do
+    process_incoming_adsb_position(new_position, opts)
+    |> broadcast()
+
+    {:noreply, state}
   end
 
-  # New Position has a known SB ICAO Hex
-  end
+  defp broadcast_batch(results) do
+    position_updates =
+      Enum.reduce(results, [], fn
+        {:update, track}, acc ->
+          [timestamp, lat, lon] = hd(track.positions)
+          grid_key = get_grid_key(lat, lon)
 
-  # Any other position
-  end
+          [
+            %{
+              id: track.id,
+              timestamp: timestamp,
+              lat: lat,
+              lon: lon,
+              type: track.type,
+              grid: grid_key
+            }
+            | acc
+          ]
 
-  def positions_of_track(in_memory_tracks, id) do
-    Map.get(in_memory_tracks, id).positions
-  end
+        {:new, track}, acc ->
+          broadcast_track_update(track)
+          acc
 
-  def average_distance_over_time(positions1, positions2) do
-    # Find overlapping period
-    start_time =
-      min(positions1 |> List.last() |> hd(), positions2 |> List.last() |> hd())
+        {:skipped, _}, acc ->
+          acc
+      end)
 
-    stop_time = max(positions1 |> hd() |> hd(), positions2 |> hd() |> hd())
-
-    # Cut tracks to overlapping time
-    positions1 = take_period(positions1, start_time, stop_time)
-    positions2 = take_period(positions2, start_time, stop_time)
-
-    if Enum.empty?(positions1) || Enum.empty?(positions2) do
-      # After cutting, one might be empty if there's no overlap
-      1.0e10
-    else
-      {shorter, longer} =
-        if length(positions1) < length(positions2) do
-          {positions1, positions2}
-        else
-          {positions2, positions1}
-        end
-
-      distances =
-        Enum.map(shorter, fn pos ->
-          closest_pos = find_closest_position(pos, longer)
-          get_distance_of_pair({pos, closest_pos})
-        end)
-
-      Enum.sum(distances) / length(distances)
-    end
-  end
-
-  defp find_closest_position([ts1 | _], positions2) do
-    Enum.min_by(positions2, fn [ts2 | _] -> abs(ts1 - ts2) end)
-  end
-
-  defp take_period(positions, start_time, stop_time) do
-    Enum.filter(positions, fn [ts | _] -> ts >= start_time && ts <= stop_time end)
-  end
-
-  defp get_distance_of_pair({[_, lat1, lon1], [_, lat2, lon2]}) do
-    GeoTools.distance_in_km(lat1, lon1, lat2, lon2)
+    if position_updates != [], do: broadcast_positions_update(position_updates)
   end
 
   end
-  end
+
+  # There was no matching track. Just return the track or create one
   end
 
   # There was a match
+  def retrieve_track(match, _id, _opts) do
+    {:update, match}
   end
 
   # Add Position to track: Same lat/lon as last position — ignore
@@ -270,34 +351,17 @@ defmodule CaseManager.LivePositionsService do
     {:new, Map.put(track, :positions, [[timestamp, lat, lon]])}
   end
 
-  def add_position(
-        {:new_and_merge, track},
-        %{lat: lat, lon: lon, timestamp: timestamp}
-      ) do
-    {:new_and_merge, Map.put(track, :positions, [[timestamp, lat, lon]])}
-  end
-
-  defp store_adsb_track({:skipped, track}, _all_tracks) do
+  defp store_track({:skipped, track}) do
     {:skipped, track}
   end
 
-  end
+  defp store_track({new_or_update, track}) do
+    [_, lat, lon] = hd(track.positions)
+    add_to_grid_index(track.id, lat, lon)
 
-  defp store_adsb_track({new_or_update, track}, all_tracks) do
-    all_tracks
-    |> Map.put(track.id, track)
-    |> insert(:adsb_tracks)
+    insert(track, track.id)
 
     {new_or_update, track}
-  end
-
-  defp merge_two_tracks(track1, track2) do
-    all_pos =
-      (track1.positions ++ track2.positions)
-      |> Enum.uniq_by(&hd(&1))
-      |> Enum.sort_by(&hd(&1), :desc)
-
-    %{track1 | positions: all_pos}
   end
 
   defp broadcast({:skipped, _track}) do
@@ -327,25 +391,16 @@ defmodule CaseManager.LivePositionsService do
     %{"coordinates" => [lon, lat]} = pos_geo
 
     # Get ship name from cache if available
-    ship_name = get_ship_name_from_cache(state.ships_cache, source_id)
+    ship_name = get_ship_name_from_cache(source_id)
+    display_name = ship_name || source_id
 
-    state_tracks = safe_lookup(:ais_tracks)
+    # Use the unified ingestion pipeline
+    {_new_or_update, track} =
+      retrieve_track(nil, source_id, type: :ship, name: display_name)
+      |> add_position(%{lat: lat, lon: lon, timestamp: timestamp})
+      |> store_track()
 
-    # Update the cached tracks with the new position
-    updated_tracks =
-      update_ais_track(
-        state_tracks,
-        source_id,
-        ship_name,
-        timestamp,
-        lat,
-        lon
-      )
-
-    insert(updated_tracks, :ais_tracks)
-
-    # Broadcast the updated track
-    broadcast_track_update(Map.get(updated_tracks, source_id))
+    broadcast_track_update(track)
 
     {:noreply, state}
   end
@@ -373,31 +428,107 @@ defmodule CaseManager.LivePositionsService do
   defp load_tracks(state) do
     Logger.debug("Regular refresh starting")
 
-    state
-    |> load_adsb_and_update_state()
-    |> load_ais_and_update_state()
-    |> Map.put(:last_refresh, DateTime.utc_now())
+    new_state =
+      state
+      |> load_and_insert_adsb()
+      |> load_and_insert_ais()
+      |> Map.put(:last_refresh, DateTime.utc_now())
+
+    rebuild_grid_index()
+
+    log_track_stats()
+    new_state
+  end
+
+  def get_all_tracks do
+    if :ets.whereis(live_tracks_table()) != :undefined do
+      :ets.tab2list(live_tracks_table()) |> Enum.map(fn {_k, v} -> v end)
+    else
+      []
+    end
+  end
+
+  defp log_track_stats do
+    tracks = get_all_tracks()
+    count = length(tracks)
+    avg_points = calculate_avg_points(tracks)
+
+    # Calculate cross-grid distribution breakdown
+    distribution_counts =
+      :ets.tab2list(grid_index_table())
+      |> Enum.group_by(fn {_grid, id} -> id end)
+      |> Enum.map(fn {_id, entries} -> length(entries) end)
+      |> Enum.frequencies()
+
+    breakdown_str =
+      distribution_counts
+      |> Enum.sort()
+      |> Enum.map_join(", ", fn {grids, num} -> "#{grids} g: #{num}" end)
+
+    multi_grid_count =
+      distribution_counts
+      |> Enum.reject(fn {grids, _num} -> grids <= 1 end)
+      |> Enum.map(fn {_grids, num} -> num end)
+      |> Enum.sum()
+
+    Logger.info("""
+    LivePositions Stats:
+    - Tracks: #{count} (Avg points: #{Float.round(avg_points, 2)})
+    - Grid distribution: #{multi_grid_count} tracks in >1 grid
+    - Breakdown: #{breakdown_str}
+    """)
+  end
+
+  defp calculate_avg_points([]), do: 0.0
+
+  defp calculate_avg_points(tracks) do
+    total_points = Enum.reduce(tracks, 0, fn track, acc -> acc + length(track.positions) end)
+    total_points / length(tracks)
   end
 
   # TODO: Should we broadcast here?
+  defp load_and_insert_adsb(state) do
+    cutoffs = %{
+      adsb: LivePositions.active_cutoff_adsb() |> DateTime.to_unix(),
+      other: LivePositions.active_cutoff_adsb_other() |> DateTime.to_unix(),
+      ais: LivePositions.active_cutoff_ais() |> DateTime.to_unix()
+    }
+
+    history_cutoff = LivePositions.history_cutoff_adsb() |> DateTime.to_unix()
+
+    case load_adsb_from_db() do
+      {:ok, db_tracklist} ->
+        db_tracks = Map.new(db_tracklist, &{&1.id, &1})
+
+        # Merge regular tracks and remove old tracks
+        merge_and_insert_tracks(db_tracks, history_cutoff, :aircraft)
+        exclude_inactive_tracks(cutoffs)
+
+        Logger.info("Loaded #{length(Map.keys(db_tracks))} ADSB tracks")
+
+      {:error, _} ->
+        Logger.info("Failed to load ADSB tracks, keeping existing state")
+    end
+
+    state
   end
 
-  defp load_ais_and_update_state(state) do
-    case load_ais_tracks() do
-      {:ok, {ais_tracks_list, ships_cache}} ->
-        ais_tracks =
-          Enum.reduce(ais_tracks_list, %{}, fn track, acc ->
-            Map.put(acc, track.ship_id, track)
-          end)
+  defp load_and_insert_ais(state) do
+    history_cutoff = LivePositions.active_cutoff_ais() |> DateTime.to_unix()
 
-        insert(ais_tracks, :ais_tracks)
-        Logger.info("Loaded #{length(Map.values(ais_tracks))} AIS tracks")
-        %{state | ships_cache: ships_cache}
+    case load_ais_from_db() do
+      {:ok, {ais_tracks_list, _ships_cache}} ->
+        db_tracks = Map.new(ais_tracks_list, &{&1.id, &1})
+
+        merge_and_insert_tracks(db_tracks, history_cutoff, :ship)
+
+        Logger.info("Loaded #{length(ais_tracks_list)} AIS tracks")
 
       {:error, _} ->
         Logger.info("Failed to load AIS tracks, keeping existing state")
-        state
     end
+
+    state
   end
 
   defp schedule_refresh do
@@ -408,11 +539,11 @@ defmodule CaseManager.LivePositionsService do
 
   defp get_key_for_track(%{icao: icao}), do: icao
 
-  defp load_ais_tracks() do
+  defp load_ais_from_db() do
     try do
       start_time = System.monotonic_time()
 
-      positions = LivePositions.list_recent_ais_positions([1])
+      positions = LivePositions.list_recent_ais_positions([1, 2, 3])
       db_time = System.monotonic_time() - start_time
 
       preload_time = System.monotonic_time() - start_time - db_time
@@ -464,8 +595,8 @@ defmodule CaseManager.LivePositionsService do
 
           track = %{
             type: :ship,
-            id: Map.get(ship || %{}, :name, "unknown"),
-            ship_id: source_id,
+            name: Map.get(ship || %{}, :name, "unknown"),
+            id: source_id,
             favourite: Map.get(ship || %{}, :favourite, false),
             positions: Enum.map(sorted_positions, &prepare_position/1)
           }
@@ -500,40 +631,33 @@ defmodule CaseManager.LivePositionsService do
     ]
   end
 
-  defp exclude_inactive_tracks(tracks, active_cutoff) do
-    Map.filter(tracks, fn {_id, track} ->
-      case track.positions do
-        [[ts | _] | _] -> ts > active_cutoff
-        _ -> false
-      end
-    end)
+  defp exclude_inactive_tracks(cutoffs) do
+    :ets.foldl(
+      fn {id, track}, acc ->
+        cutoff = get_cutoff_time_for_track(track, cutoffs)
+
+        active =
+          case track.positions do
+            [[ts | _] | _] -> ts > cutoff
+            _ -> false
+          end
+
+        if !active, do: delete(id)
+        acc
+      end,
+      [],
+      live_tracks_table()
+    )
   end
 
-  defp update_ais_track(tracks, ship_id, ship_name, timestamp, lat, lon) do
-    display_name = ship_name || ship_id
+  defp get_cutoff_time_for_track(%{type: :ship}, %{ais: ais}), do: ais
+  defp get_cutoff_time_for_track(%{actor: "other"}, %{other: other}), do: other
+  defp get_cutoff_time_for_track(_track, %{adsb: adsb}), do: adsb
 
-    new_track =
-      case Map.get(tracks, ship_id) do
-        nil ->
-          %{
-            type: :ship,
-            id: display_name,
-            ship_id: ship_id,
-            positions: [[timestamp, lat, lon]]
-          }
+  defp get_ship_name_from_cache(source_id) do
+    ship = get_track(source_id)
 
-        track ->
-          # TODO: Add same ignore dupe handling as in ADSB
-          updated_positions = [[timestamp, lat, lon] | track.positions]
-          %{track | positions: updated_positions, id: display_name}
-      end
-
-    Map.put(tracks, ship_id, new_track)
-  end
-
-  defp get_ship_name_from_cache(ships_cache, source_id) do
-    # Try to get from cache first
-    case Map.get(ships_cache, source_id) do
+    case ship do
       nil ->
         try do
           case LivePositionsRepo.get_by(CaseManager.LivePositions.AISShip, source_id: source_id) do
@@ -563,10 +687,29 @@ defmodule CaseManager.LivePositionsService do
 
   # Broadcast single position updates so clients can insert into existing tracks (via live_map_live)
   defp broadcast_position_update(id, timestamp, lat, lon, type) do
+    grid_key = get_grid_key(lat, lon)
+
     Phoenix.PubSub.broadcast(
       CaseManager.PubSub,
       "live_positions",
-      {:position_update, %{id: id, timestamp: timestamp, lat: lat, lon: lon, type: type}}
+      {:position_update,
+       %{
+         id: id,
+         timestamp: timestamp,
+         lat: lat,
+         lon: lon,
+         type: type,
+         grid: grid_key
+       }}
+    )
+  end
+
+  # Broadcast multiple position updates in one batch
+  defp broadcast_positions_update(updates) do
+    Phoenix.PubSub.broadcast(
+      CaseManager.PubSub,
+      "live_positions",
+      {:positions_update, updates}
     )
   end
 
@@ -574,12 +717,17 @@ defmodule CaseManager.LivePositionsService do
   # filtering out positions older than cutoff, removing duplicate timestamps,
   # and sorting by timestamp (latest on top).
   # Careful: Expensive operation. Don't call too frequently
-  defp merge_tracks(db_tracks, state_tracks, history_cutoff) do
-    all_ids = MapSet.union(MapSet.new(Map.keys(db_tracks)), MapSet.new(Map.keys(state_tracks)))
+  defp merge_and_insert_tracks(db_tracks, history_cutoff, type) do
+    # Fetch track IDs currently in memory that match the specified type
+    match_spec = [{{:"$1", %{type: type}}, [], [:"$1"]}]
+    mem_ids = :ets.select(live_tracks_table(), match_spec)
 
-    Enum.reduce(all_ids, %{}, fn id, acc ->
+    # Combine DB IDs and Memory IDs
+    all_ids = Enum.uniq(Map.keys(db_tracks) ++ mem_ids)
+
+    for id <- all_ids do
       db_track = Map.get(db_tracks, id)
-      mem_track = Map.get(state_tracks, id)
+      mem_track = get_track(id)
 
       {positions, new_map} =
         cond do
@@ -593,48 +741,105 @@ defmodule CaseManager.LivePositionsService do
             {mem_track.positions, mem_track}
         end
 
-      filter_positions(
+      filter_and_store_positions(
         positions,
         history_cutoff,
-        acc,
         new_map
       )
-    end)
+    end
   end
 
-  @doc """
-  Filters and sorts positions for a track.
-
-  ## Parameters
-    - positions: List of position data
-    - cutoff: UNIX epoch seconds cutoff - positions older than this are filtered out
-    - acc: Accumulator map for storing filtered tracks
-    - track_map: Track metadata to associate with filtered positions
-
-  ## Returns
-    Map with track ID as key and track data with filtered positions as value
-  """
-  def filter_positions(positions, cutoff, acc, track_map) do
+  # Filters and sorts positions for a track.
+  #
+  # ## Parameters
+  #   - positions: List of position data
+  #   - cutoff: UNIX epoch seconds cutoff - positions older than this are filtered out
+  #   - acc: Accumulator map for storing filtered tracks
+  #   - track_map: Track metadata to associate with filtered positions
+  #
+  # ## Returns
+  #   Map with track ID as key and track data with filtered positions as value
+  def filter_and_store_positions(positions, cutoff, track_map) do
     positions =
       positions
       |> Enum.filter(fn [ts | _] -> ts >= cutoff end)
       |> Enum.uniq_by(fn [ts | _] -> ts end)
       |> Enum.sort_by(fn [ts | _] -> ts end, :desc)
+      |> maybe_simplify_track(track_map)
 
     if positions == [] do
-      acc
+      delete(track_map.id)
     else
-      Map.put(acc, track_map.id, %{track_map | positions: positions})
+      insert(%{track_map | positions: positions}, track_map.id)
     end
   end
 
+  defp maybe_simplify_track(positions, %{type: :aircraft}) do
+    positions
+    |> downsample_positions(10)
+    |> simplify_straight_tracks(120)
   end
 
+  defp maybe_simplify_track(positions, _), do: positions
+
+  defp downsample_positions(positions, seconds) do
+    positions
+    |> Enum.reduce([], &maybe_add_position(&1, &2, seconds))
+    |> Enum.reverse()
   end
 
+  defp maybe_add_position([ts, lat, lon], [], _seconds) do
+    [[ts, lat, lon]]
   end
 
+  defp maybe_add_position([ts, lat, lon], [[last_ts, _, _] | _] = acc, seconds) do
+    if abs(last_ts - ts) >= seconds do
+      [[ts, lat, lon] | acc]
+    else
+      acc
+    end
   end
 
+  defp simplify_straight_tracks(positions, max_interval) do
+    do_simplify(positions, max_interval, nil)
   end
+
+  defp do_simplify([anchor, candidate, next | rest], max_interval, last_original) do
+    last_original = last_original || anchor
+
+    # Times are in seconds (Unix timestamp)
+    [t_anchor, lat_anchor, lon_anchor] = anchor
+    [t_cand, lat_cand, lon_cand] = candidate
+    [t_next, lat_next, lon_next] = next
+    [t_last, _, _] = last_original
+
+    # Check gaps
+    # Note: positions are descending, so t_anchor > t_cand > t_next
+    total_gap = t_anchor - t_next
+    step_gap = t_last - t_cand
+
+    # Check straightness
+    b1 = GeoTools.calculate_bearing(lat_anchor, lon_anchor, lat_cand, lon_cand)
+    b2 = GeoTools.calculate_bearing(lat_cand, lon_cand, lat_next, lon_next)
+
+    angle_diff = abs(b1 - b2)
+    angle_diff = if angle_diff > 180, do: 360 - angle_diff, else: angle_diff
+
+    # Conditions:
+    # 1. Total gap <= max_interval
+    # 2. Step gap <= downsample_time (approx 12s, let's say 15s to be safe)
+    # 3. Angle diff small (e.g. < 2 degrees)
+
+    if total_gap <= max_interval and step_gap <= 15 and angle_diff < 2.0 do
+      # Drop candidate
+      # Recurse with same anchor, but candidate becomes last_original for the next step
+      do_simplify([anchor, next | rest], max_interval, candidate)
+    else
+      # Keep candidate
+      # Anchor moves to candidate
+      [anchor | do_simplify([candidate, next | rest], max_interval, candidate)]
+    end
+  end
+
+  defp do_simplify(rest, _max_interval, _last_original), do: rest
 end

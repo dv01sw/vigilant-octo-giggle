@@ -167,9 +167,8 @@ export function addBackgroundLayers(map, isDark) {
   backgroundLayers.forEach((layer) => {
     const { visibilityKey, pattern, ...layerConfig } = layer;
     layerConfig.layout = layerConfig.layout || {};
-    layerConfig.layout.visibility = settingsProvider.get().visibility.background[
-      visibilityKey
-    ]
+    layerConfig.layout.visibility = settingsProvider.get().visibility
+      .background[visibilityKey]
       ? "visible"
       : "none";
     map.addLayer(layerConfig);
@@ -275,8 +274,7 @@ export function toggleVesselTypeLayers(layer, buttonEl) {
 
 export function toggleBackgroundLayer(layer, buttonEl) {
   const key = `${VISIBILITY}.${BACKGROUND}.${layer}`;
-  const currentVisibility =
-    settingsProvider.get().visibility.background[layer];
+  const currentVisibility = settingsProvider.get().visibility.background[layer];
   const newVisibility = !currentVisibility;
   settingsProvider.set(key, newVisibility);
   // Layer visibility is updated by a listener.
@@ -314,17 +312,39 @@ export function initializeLayerTogglesUI() {
           state = 3; // Custom
         }
 
-        el.querySelector("span:last-child").textContent = getVesselTypeLayerLabel(
-          layer,
-          state,
-        );
+        el.querySelector("span:last-child").textContent =
+          getVesselTypeLayerLabel(layer, state);
       } else if (
         settingsProvider.get().visibility.background[layer] !== undefined
       ) {
         // Background layer toggles
-        const visibility =
-          settingsProvider.get().visibility.background[layer];
+        const visibility = settingsProvider.get().visibility.background[layer];
         el.classList.toggle("bg-blue-100", visibility);
       }
     });
+}
+
+export function calculateVisibleGrids(bounds, loadedGrids) {
+  const sw = bounds.getSouthWest();
+  const ne = bounds.getNorthEast();
+
+  const minLat = Math.floor((sw.lat + 90) / 4);
+  const maxLat = Math.floor((ne.lat + 90) / 4);
+  const minLon = Math.floor((sw.lng + 180) / 4);
+  const maxLon = Math.floor((ne.lng + 180) / 4);
+
+  const currentGrids = new Set();
+  const newGrids = [];
+
+  for (let lat = minLat; lat <= maxLat; lat++) {
+    for (let lon = minLon; lon <= maxLon; lon++) {
+      const gridKey = `${lat},${lon}`;
+      currentGrids.add(gridKey);
+      if (!loadedGrids.has(gridKey)) {
+        newGrids.push(gridKey);
+      }
+    }
+  }
+
+  return { newGrids, currentGrids };
 }

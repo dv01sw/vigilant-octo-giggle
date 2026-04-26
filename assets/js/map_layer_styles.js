@@ -26,6 +26,7 @@ const darkColors = {
   aircraftsStateTrackpoints: "#a59ef7",
   aircraftsNgoTrack: "#f55f14",
   aircraftsNgoTrackpoints: "#ff4000",
+  aircraftsOtherTrack: "#a0a0a0",
   shipsOther: "#f2f7b2",
   shipsNgo: "#ffff66",
   gridLines: "#00a16d",
@@ -56,6 +57,8 @@ export const getLayerStyles = (isDark) => {
   const ngoAircraftTrackVisibility = visibility(vis.aircrafts.ngo.track);
   const stateAircraftPosVisibility = visibility(vis.aircrafts.state.point);
   const stateAircraftTrackVisibility = visibility(vis.aircrafts.state.track);
+  const otherAircraftPosVisibility = visibility(vis.aircrafts.other.point);
+  const otherAircraftTrackVisibility = visibility(vis.aircrafts.other.track);
 
   // Fav ships are considered NGO ships, others are 'other'.
   const favShipPosVisibility = visibility(vis.ships.ngo.point);
@@ -225,6 +228,7 @@ export const getLayerStyles = (isDark) => {
           "all",
           ["==", ["get", "type"], "aircraft"],
           ["!=", ["get", "actor"], "ngo"],
+          ["!=", ["get", "actor"], "other"],
         ],
         layout: { visibility: stateAircraftTrackVisibility },
         paint: {
@@ -241,7 +245,8 @@ export const getLayerStyles = (isDark) => {
         filter: [
           "all",
           ["==", ["get", "type"], "aircraft"],
-          ["==", ["get", "actor"], "state"],
+          ["!=", ["get", "actor"], "ngo"],
+          ["!=", ["get", "actor"], "other"],
         ],
         minzoom: 8,
         layout: { visibility: stateAircraftTrackVisibility },
@@ -250,6 +255,23 @@ export const getLayerStyles = (isDark) => {
           "circle-color": colors.aircraftsStateTrackpoints,
           "circle-opacity": isDark ? 0.5 : 0.4,
           "circle-emissive-strength": defaultEmissiveStrength,
+        },
+      },
+      {
+        id: "aircrafts.other.track",
+        type: "line",
+        source: "all-tracks",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "aircraft"],
+          ["==", ["get", "actor"], "other"],
+        ],
+        layout: { visibility: otherAircraftTrackVisibility },
+        paint: {
+          "line-color": colors.aircraftsOtherTrack,
+          "line-width": 1.2,
+          "line-opacity": 0.35,
+          "line-emissive-strength": defaultEmissiveStrength,
         },
       },
       {
@@ -295,6 +317,7 @@ export const getLayerStyles = (isDark) => {
           "all",
           ["==", ["get", "type"], "aircraft"],
           ["!=", ["get", "actor"], "ngo"],
+          ["!=", ["get", "actor"], "other"],
         ],
         minzoom: 0,
         layout: {
@@ -306,6 +329,37 @@ export const getLayerStyles = (isDark) => {
           "text-optional": true,
           "text-variable-anchor": variableAnchors,
           visibility: stateAircraftPosVisibility,
+          "text-field": ["get", "name"],
+          "text-font": ["Open Sans Regular"],
+          "text-size": 10,
+          "text-radial-offset": textRadialOffset,
+          "text-justify": "auto",
+        },
+        paint: {
+          "text-color": textColor,
+          "text-halo-color": textHaloColor,
+          "text-halo-width": textHaloWidth,
+        },
+      },
+      {
+        id: "aircrafts.other.point",
+        type: "symbol",
+        source: "positions",
+        filter: [
+          "all",
+          ["==", ["get", "type"], "aircraft"],
+          ["==", ["get", "actor"], "other"],
+        ],
+        minzoom: 0,
+        layout: {
+          "icon-image": "airplane_grey",
+          "icon-size": 0.6,
+          "icon-rotate": ["get", "course"],
+          "icon-allow-overlap": true,
+          "text-allow-overlap": false,
+          "text-optional": true,
+          "text-variable-anchor": variableAnchors,
+          visibility: otherAircraftPosVisibility,
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular"],
           "text-size": 10,

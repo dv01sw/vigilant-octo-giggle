@@ -4,6 +4,7 @@ import {
   addVesselLayers,
   addCaseLayers,
   casePositionsToFeatures,
+  calculateVisibleGrids,
 } from "./map_layer_manager.js";
 import "./marker_window.js";
 import { eventBus } from "./event_bus.js";
@@ -39,10 +40,42 @@ export const Mapbox = {
       );
     });
 
+    this.loadedGrids = new Set();
+
     this.onTracksRequested = () => {
-      self.pushEvent("request_tracks", {});
+      const bounds = self.map.getBounds();
+      const { newGrids, currentGrids } = calculateVisibleGrids(
+        bounds,
+        this.loadedGrids,
+      );
+
+      // Evict grids that are no longer visible
+      this.loadedGrids.forEach((gridKey) => {
+        if (!currentGrids.has(gridKey)) {
+          this.loadedGrids.delete(gridKey);
+        }
+      });
+
+      // Cull track data for non-visible grids
+      if (this.dataManager) {
+        this.cullTracks(currentGrids);
+      }
+
+      // Notify server of currently visible grids for server-side filtering
+      self.pushEvent("set_visible_grids", { grids: Array.from(currentGrids) });
+
+      if (newGrids.length > 0) {
+        newGrids.forEach((gridStr) => this.loadedGrids.add(gridStr));
+        self.pushEvent("request_tracks", { grids: newGrids });
+      }
     };
     eventBus.on("data:tracks_requested", this.onTracksRequested);
+
+    this.onTrackRequested = (event) => {
+      const { id } = event.detail;
+      self.pushEvent("request_track", { id });
+    };
+    eventBus.on("data:track_requested", this.onTrackRequested);
 
     if (!mapboxgl.supported()) {
       console.log(
@@ -66,6 +99,14 @@ export const Mapbox = {
     });
     this.map.addControl(new mapboxgl.NavigationControl());
     this.map.getCanvas().style.cursor = "crosshair";
+
+    this.map.on("load", () => {
+      this.onTracksRequested();
+    });
+
+    this.map.on("moveend", () => {
+      this.onTracksRequested();
+    });
 
     this.dataManager = new MapDataManager(this, this.map);
     this.interactionManager = new MapInteractionManager(
@@ -121,6 +162,8 @@ export const Mapbox = {
     if (this.interactionManager) this.interactionManager.destroy();
     if (this.onTracksRequested)
       eventBus.off("data:tracks_requested", this.onTracksRequested);
+    if (this.onTrackRequested)
+      eventBus.off("data:track_requested", this.onTrackRequested);
     if (this.onThemeChange)
       window.removeEventListener("phx:set-theme", this.onThemeChange);
     if (this.map) this.map.remove();

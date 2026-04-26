@@ -40,7 +40,8 @@ defmodule CaseManagerWeb.LiveMap.Show do
       |> assign(
         case_positions: get_case_positions(),
         page_title: "Live Map",
-        show_all_tracks: true
+        show_all_tracks: true,
+        visible_grids: MapSet.new()
       )
 
     if connected?(socket) do
@@ -94,21 +95,39 @@ defmodule CaseManagerWeb.LiveMap.Show do
   @impl true
   # This event will be emitted through PubSub by LivePositionsService
   def handle_info({:track_update, track}, socket) do
-    # Logger.debug("Received track update for #{track.id}")
+    if track_visible?(track, socket.assigns.visible_grids) do
+      socket =
+        socket
+        |> push_event("track_update", %{
+          track: track
+        })
 
-    socket =
-      socket
-      |> push_event("track_update", %{
-        track: track
-      })
-
-    {:noreply, socket}
+      {:noreply, socket}
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true
   # This event will be emitted through PubSub by LivePositionsService
   def handle_info({:position_update, position}, socket) do
-    {:noreply, push_event(socket, "position_update", position)}
+    if position_visible?(position, socket.assigns.visible_grids) do
+      {:noreply, push_event(socket, "position_update", position)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_info({:positions_update, positions}, socket) do
+    visible_positions =
+      Enum.filter(positions, &position_visible?(&1, socket.assigns.visible_grids))
+
+    if visible_positions != [] do
+      {:noreply, push_event(socket, "positions_update", %{positions: visible_positions})}
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true
@@ -138,6 +157,31 @@ defmodule CaseManagerWeb.LiveMap.Show do
   end
 
   @impl true
+  def handle_event("set_visible_grids", %{"grids" => grids}, socket) do
+    {:noreply, assign(socket, visible_grids: MapSet.new(grids))}
+  end
+
+  @impl true
+  def handle_event("request_track", %{"id" => id}, socket) when not is_nil(id) do
+    case CaseManager.LivePositionsService.get_track_by_id(id) do
+      nil ->
+        {:noreply, socket}
+
+      track ->
+        {:noreply, push_event(socket, "track_update", %{track: track})}
+    end
+  end
+
+  def handle_event("request_track", _, socket) do
+    {:noreply, socket}
+  end
+
+  @impl true
+  def handle_event("request_tracks", %{"grids" => grids}, socket) do
+    tracks = CaseManager.LivePositionsService.get_tracks_in_grids(grids)
+    {:noreply, socket |> push_event("load_tracks", %{tracks: tracks})}
+  end
+
   def handle_event("request_tracks", _, socket) do
     data = %{
       tracks: CaseManager.LivePositionsService.get_all_tracks()
@@ -163,4 +207,21 @@ defmodule CaseManagerWeb.LiveMap.Show do
         []
     end
   end
+
+  defp track_visible?(track, visible_grids) do
+    case track.positions do
+      [[_ts, lat, lon | _] | _] ->
+        grid_key = CaseManager.LivePositionsService.get_grid_key(lat, lon)
+        MapSet.member?(visible_grids, grid_key)
+
+      _ ->
+        false
+    end
+  end
+
+  defp position_visible?(%{grid: grid}, visible_grids) do
+    MapSet.member?(visible_grids, grid)
+  end
+
+  defp position_visible?(_, _), do: true
 end

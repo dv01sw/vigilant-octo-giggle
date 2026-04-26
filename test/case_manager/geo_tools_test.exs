@@ -363,4 +363,79 @@ defmodule CaseManager.GeoToolsTest do
              }
     end
   end
+
+  describe "average_distance_over_time" do
+    test "average_distance_over_time with aligned tracks" do
+      positions1 = [
+        [1_735_689_660, 10.1, 10.1],
+        [1_735_689_600, 10.0, 10.0]
+      ]
+
+      positions2 = [
+        [1_735_689_660, 10.1, 10.1],
+        [1_735_689_600, 10.0, 10.0]
+      ]
+
+      # distance should be 0
+      assert GeoTools.average_distance_over_time(positions1, positions2) == 0.0
+
+      positions3 = [
+        [1_735_689_720, 34.502, 15.502],
+        [1_735_689_660, 34.501, 15.501],
+        [1_735_689_600, 34.5, 15.5]
+      ]
+
+      positions4 = [
+        [1_735_689_720, 34.5021, 15.5021],
+        [1_735_689_660, 34.5011, 15.5011],
+        [1_735_689_600, 34.5001, 15.5001]
+      ]
+
+      distance = GeoTools.average_distance_over_time(positions3, positions4)
+      assert_in_delta distance, 0.014, 0.001
+    end
+
+    test "average_distance_over_time with gaps" do
+      # pos2 has a gap
+      positions1 = [
+        [1_735_689_720, 10.2, 10.2],
+        [1_735_689_660, 10.1, 10.1],
+        [1_735_689_600, 10.0, 10.0]
+      ]
+
+      positions2 = [
+        [1_735_689_720, 10.2, 10.2],
+        # no 00:01:00 point
+        [1_735_689_600, 10.0, 10.0]
+      ]
+
+      # shorter is pos2.
+      # for pos2[0], closest in pos1 is pos1[0] (dist 0)
+      # for pos2[1], closest in pos1 is pos1[2] (dist 0)
+      # avg is 0
+      assert GeoTools.average_distance_over_time(positions1, positions2) == 0.0
+    end
+
+    test "average_distance_over_time with irregular, overlapping tracks" do
+      # Track 1: longer, regular intervals
+      positions1 = [
+        [1_735_689_900, 10.5, 10.5],
+        [1_735_689_840, 10.4, 10.4],
+        [1_735_689_780, 10.3, 10.3],
+        [1_735_689_720, 10.2, 10.2],
+        [1_735_689_660, 10.1, 10.1],
+        [1_735_689_600, 10.0, 10.0]
+      ]
+
+      # Track 2: shorter, irregular intervals, joins later
+      positions2 = [
+        [1_735_689_900, 10.51, 10.51],
+        [1_735_689_780, 10.31, 10.31],
+        [1_735_689_720, 10.21, 10.21]
+      ]
+
+      distance = GeoTools.average_distance_over_time(positions1, positions2)
+      assert_in_delta distance, 1.55, 0.01
+    end
+  end
 end

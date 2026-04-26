@@ -118,7 +118,7 @@ defmodule CaseManager.LivePositionsServiceTest do
     # EctoWatch listens to committed transactions only, wait briefly
     Process.sleep(50)
 
-    tracks = LivePositionsService.get_adsb_tracks()
+    tracks = LivePositionsService.get_all_tracks()
     track = Enum.find(tracks, &(&1.id == "TEST123"))
     assert track != nil
     assert [[unix, 56.78, 12.34]] = track.positions
@@ -141,8 +141,8 @@ defmodule CaseManager.LivePositionsServiceTest do
 
     Process.sleep(50)
 
-    [track] = LivePositionsService.get_ais_tracks()
-    assert track.ship_id == 99
+    [track] = LivePositionsService.get_all_tracks()
+    assert track.id == 99
     unix_now = DateTime.to_unix(now)
     assert [[^unix_now, 65.43, 9.87]] = track.positions
   end
@@ -158,7 +158,7 @@ defmodule CaseManager.LivePositionsServiceTest do
 
     Process.sleep(50)
 
-    tracks = LivePositionsService.get_adsb_tracks()
+    tracks = LivePositionsService.get_all_tracks()
     refute Enum.any?(tracks, &(&1.id == "IGNORED"))
   end
 
@@ -196,7 +196,7 @@ defmodule CaseManager.LivePositionsServiceTest do
     Process.sleep(50)
 
     # Verify initial state
-    tracks = LivePositionsService.get_adsb_tracks()
+    tracks = LivePositionsService.get_all_tracks()
     assert Enum.any?(tracks, &(&1.id == "RESTART"))
 
     restart_service()
@@ -205,7 +205,7 @@ defmodule CaseManager.LivePositionsServiceTest do
     Process.sleep(50)
 
     # Verify state after restart
-    tracks = LivePositionsService.get_adsb_tracks()
+    tracks = LivePositionsService.get_all_tracks()
     assert Enum.any?(tracks, &(&1.id == "RESTART"))
   end
 
@@ -219,41 +219,15 @@ defmodule CaseManager.LivePositionsServiceTest do
     |> LivePositionsRepo.insert!()
 
     Process.sleep(50)
-    tracks = LivePositionsService.get_adsb_tracks()
+    tracks = LivePositionsService.get_all_tracks()
     refute Enum.any?(tracks, &(&1.id == "IGNORED0"))
-  end
-
-  test "retrieve_track creates a new track if not existing" do
-    tracks = %{}
-
-    {op, track} =
-      apply(CaseManager.LivePositionsService, :retrieve_track, [nil, tracks, "NEWBIE", false])
-
-    assert op == :new
-    assert track.id == "NEWBIE"
-  end
-
-  test "retrieve_track returns existing track" do
-    existing_track = %{id: "EXISTING", positions: []}
-    tracks = %{"EXISTING" => existing_track}
-
-    {op, track} =
-      apply(CaseManager.LivePositionsService, :retrieve_track, [
-        nil,
-        tracks,
-        "EXISTING",
-        false
-      ])
-
-    assert op == :update
-    assert track.id == "EXISTING"
   end
 
   test "when position from fetcher is for new track, a full track is broadcast" do
     Phoenix.PubSub.subscribe(CaseManager.PubSub, "live_positions")
 
     # Ensure no track exists
-    tracks_before = LivePositionsService.get_adsb_tracks()
+    tracks_before = LivePositionsService.get_all_tracks()
     refute Enum.any?(tracks_before, &(&1.id == "NEWTRACK"))
 
     actor_fixture(%{icao: "00AA00", name: "Test Actor", type: :ngo})
@@ -271,11 +245,11 @@ defmodule CaseManager.LivePositionsServiceTest do
     Phoenix.PubSub.broadcast(
       CaseManager.PubSub,
       "position_fetcher",
-      {:position_fetched, position_data1}
+      {:positions_fetched, [position_data1]}
     )
 
     # Assert receipt of :track_update for the new track
-    assert_receive {:track_update, track}
+    assert_receive {:track_update, track}, 500
     assert track.id == "00AA00"
     assert track.name == "Test Actor"
     assert length(track.positions) == 1
@@ -285,18 +259,18 @@ defmodule CaseManager.LivePositionsServiceTest do
       icao: "00AA00",
       lat: 1.24,
       lon: 4.57,
-      timestamp: now + 1
+      timestamp: now + 60
     }
 
     Phoenix.PubSub.broadcast(
       CaseManager.PubSub,
       "position_fetcher",
-      {:position_fetched, position_data2}
+      {:positions_fetched, [position_data2]}
     )
 
     # Assert receipt of :position_update for the existing track, to confirm
     # that full tracks are not sent for every update.
-    assert_receive {:position_update, position}
+    assert_receive {:positions_update, [position]}
     assert position.id == "00AA00"
     assert position.lat == 1.24
   end

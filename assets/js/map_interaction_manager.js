@@ -92,6 +92,7 @@ export class MapInteractionManager {
       "cases",
       "aircrafts.state.point",
       "aircrafts.ngo.point",
+      "aircrafts.other.point",
       "ships.ngo.point",
       "ships.other.point",
       "temp-markers-layer",

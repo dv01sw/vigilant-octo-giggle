@@ -20,9 +20,17 @@ export class MapDataManager {
 
   setupEventListeners() {
     this.hook.handlePositionUpdate = (payload) => {
-      this.processPositionUpdate(payload);
+      this.processPositionUpdate(payload, this.hook.loadedGrids);
       if (!this.isPlaybackActive) this.updateTrackSources();
       eventBus.dispatch("data:position_updated", payload);
+    };
+
+    this.hook.handlePositionsUpdate = ({ positions }) => {
+      positions.forEach((pos) =>
+        this.processPositionUpdate(pos, this.hook.loadedGrids),
+      );
+      if (!this.isPlaybackActive) this.updateTrackSources();
+      eventBus.dispatch("data:positions_updated", { positions });
     };
 
     this.hook.handleTrackUpdate = (payload) => {
@@ -33,10 +41,10 @@ export class MapDataManager {
     };
 
     this.hook.handleTracksLoaded = ({ tracks }) => {
-      this.tracksData = tracks.reduce((acc, track) => {
-        acc[track.id] = track;
-        return acc;
-      }, {});
+      // Merge new tracks into existing data
+      tracks.forEach((track) => {
+        this.tracksData[track.id] = track;
+      });
 
       if (!this.isPlaybackActive) {
         if (this.map.isStyleLoaded()) {
@@ -48,6 +56,28 @@ export class MapDataManager {
       eventBus.dispatch("data:tracks_loaded", { tracks });
     };
 
+    this.hook.cullTracks = (currentGrids) => {
+      let changed = false;
+      Object.keys(this.tracksData).forEach((id) => {
+        const track = this.tracksData[id];
+        if (track.positions && track.positions.length > 0) {
+          const [_ts, lat, lon] = track.positions[0];
+          const latIdx = Math.floor((lat + 90) / 4);
+          const lonIdx = Math.floor((lon + 180) / 4);
+          const gridKey = `${latIdx},${lonIdx}`;
+
+          if (!currentGrids.has(gridKey)) {
+            delete this.tracksData[id];
+            changed = true;
+          }
+        }
+      });
+
+      if (changed && !this.isPlaybackActive) {
+        this.updateTrackSources();
+      }
+    };
+
     this.hook.handleCasesUpdated = ({ case_positions }) => {
       this.casePositions = case_positions;
       if (!this.isPlaybackActive) {
@@ -57,6 +87,7 @@ export class MapDataManager {
     };
 
     this.hook.handleEvent("position_update", this.hook.handlePositionUpdate);
+    this.hook.handleEvent("positions_update", this.hook.handlePositionsUpdate);
     this.hook.handleEvent("track_update", this.hook.handleTrackUpdate);
     this.hook.handleEvent("load_tracks", this.hook.handleTracksLoaded);
     this.hook.handleEvent("case_update", this.hook.handleCasesUpdated);
@@ -80,17 +111,23 @@ export class MapDataManager {
     eventBus.off("map:playback_stopped", this.onPlaybackStopped);
   }
 
-  processPositionUpdate(payload) {
-    const { id, timestamp, lat, lon, course } = payload;
+  processPositionUpdate(payload, loadedGrids) {
+    const { id, timestamp, lat, lon, grid } = payload;
+
+    // If grid info is provided, ignore updates for grids that are not currently loaded/visible
+    if (grid && loadedGrids && !loadedGrids.has(grid)) {
+      return;
+    }
+
     const track = this.tracksData[id];
     if (track) {
       const last = track.positions[0];
       if (!(last && last[1] === lat && last[2] === lon)) {
-        track.positions.unshift([timestamp, lat, lon, course || 0]);
+        track.positions.unshift([timestamp, lat, lon]);
       }
     } else {
-      console.warn(`No track for position update ${id}. Requesting full set.`);
-      eventBus.dispatch("data:tracks_requested", {});
+      console.warn(`No track for position update ${id}. Requesting single track.`);
+      eventBus.dispatch("data:track_requested", { id });
     }
   }
 

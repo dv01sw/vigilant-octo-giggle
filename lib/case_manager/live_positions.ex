@@ -30,6 +30,13 @@ defmodule CaseManager.LivePositions do
   end
 
   @doc """
+  Returns the cutoff timestamp for active commercial ADSB positions (30min).
+  """
+  def active_cutoff_adsb_other() do
+    DateTime.utc_now() |> DateTime.add(-30 * 60)
+  end
+
+  @doc """
   Returns the cutoff timestamp for ADSB position history (12 hours ago).
   """
   def history_cutoff_adsb() do
@@ -291,7 +298,6 @@ defmodule CaseManager.LivePositions do
       # Source currently hardcoded to Marinetraffic
       where:
         p.timestamp >= ^history_cutoff and
-          p.inside_target_area in ^inside_target_areas and
           p.source_id in subquery(active_ships) and
           p.source == ^1
     )

@@ -416,4 +416,68 @@ defmodule CaseManager.GeoTools do
     c = 2 * :math.atan2(:math.sqrt(a), :math.sqrt(1 - a))
     r * c
   end
+
+  def calculate_bearing(lat1, lon1, lat2, lon2) do
+    rad_per_deg = :math.pi() / 180
+
+    lat1_rad = lat1 * rad_per_deg
+    lat2_rad = lat2 * rad_per_deg
+    dlon_rad = (lon2 - lon1) * rad_per_deg
+
+    y = :math.sin(dlon_rad) * :math.cos(lat2_rad)
+
+    x =
+      :math.cos(lat1_rad) * :math.sin(lat2_rad) -
+        :math.sin(lat1_rad) * :math.cos(lat2_rad) * :math.cos(dlon_rad)
+
+    bearing_rad = :math.atan2(y, x)
+    bearing_deg = bearing_rad * 180 / :math.pi()
+
+    # Normalize to 0-360
+    if bearing_deg < 0, do: bearing_deg + 360, else: bearing_deg
+  end
+
+  def average_distance_over_time(positions1, positions2) do
+    # Find overlapping period
+    start_time =
+      min(positions1 |> List.last() |> hd(), positions2 |> List.last() |> hd())
+
+    stop_time = max(positions1 |> hd() |> hd(), positions2 |> hd() |> hd())
+
+    # Cut tracks to overlapping time
+    positions1 = take_period(positions1, start_time, stop_time)
+    positions2 = take_period(positions2, start_time, stop_time)
+
+    if Enum.empty?(positions1) || Enum.empty?(positions2) do
+      # After cutting, one might be empty if there's no overlap
+      1.0e10
+    else
+      {shorter, longer} =
+        if length(positions1) < length(positions2) do
+          {positions1, positions2}
+        else
+          {positions2, positions1}
+        end
+
+      distances =
+        Enum.map(shorter, fn pos ->
+          closest_pos = find_closest_position(pos, longer)
+          get_distance_of_pair({pos, closest_pos})
+        end)
+
+      Enum.sum(distances) / length(distances)
+    end
+  end
+
+  def find_closest_position([ts1 | _], positions2) do
+    Enum.min_by(positions2, fn [ts2 | _] -> abs(ts1 - ts2) end)
+  end
+
+  def take_period(positions, start_time, stop_time) do
+    Enum.filter(positions, fn [ts | _] -> ts >= start_time && ts <= stop_time end)
+  end
+
+  def get_distance_of_pair({[_, lat1, lon1 | _], [_, lat2, lon2 | _]}) do
+    distance_in_km(lat1, lon1, lat2, lon2)
+  end
 end
