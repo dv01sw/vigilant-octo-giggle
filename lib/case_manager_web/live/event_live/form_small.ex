@@ -69,7 +69,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         <:actions>
           <.button
             phx-disable-with="Saving..."
-            class="!-mt-2 text-white !bg-indigo-600 rounded-md !hover:bg-indigo-500 ml-auto"
+            class="btn btn-primary !-mt-2 text-white !bg-indigo-600 rounded-md !hover:bg-indigo-500 ml-auto"
           >
             Submit
           </.button>
