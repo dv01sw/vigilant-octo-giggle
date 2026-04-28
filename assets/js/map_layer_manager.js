@@ -24,9 +24,9 @@ export function tracksToFeatures(tracks, options = {}) {
   return Object.values(tracks)
     .map((track) => {
       let effectiveStartTime = startTime;
+      let trackWindowHours;
 
       if (effectiveStartTime === undefined) {
-        let trackWindowHours;
         const vis = settings[VISIBILITY];
 
         if (track.type === "aircraft") {
@@ -47,20 +47,50 @@ export function tracksToFeatures(tracks, options = {}) {
         }
       }
 
-      const filteredPositions = track.positions.filter((pos) => {
-        const timestamp = pos[0];
-        const afterStart =
-          effectiveStartTime === undefined || timestamp >= effectiveStartTime;
-        const beforeEnd = endTime === undefined || timestamp <= endTime;
-        return afterStart && beforeEnd;
-      });
+      // Check cache validity:
+      // 1. Track is not dirty
+      // 2. Start time hasn't changed (or trackWindow is the same)
+      // 3. End time hasn't changed
+      const cacheValid =
+        !track.dirty &&
+        track.featureCache &&
+        track.cacheStartTime === effectiveStartTime &&
+        track.cacheEndTime === endTime;
+
+      if (cacheValid) {
+        return track.featureCache;
+      }
+
+      // Optimize filtering: positions are sorted descending by timestamp
+      let filteredPositions;
+      if (endTime === undefined && effectiveStartTime !== undefined) {
+        // Find the index of the first position older than effectiveStartTime
+        const breakIndex = track.positions.findIndex(
+          (pos) => pos[0] < effectiveStartTime,
+        );
+        filteredPositions =
+          breakIndex === -1
+            ? track.positions
+            : track.positions.slice(0, breakIndex);
+      } else {
+        filteredPositions = track.positions.filter((pos) => {
+          const timestamp = pos[0];
+          const afterStart =
+            effectiveStartTime === undefined || timestamp >= effectiveStartTime;
+          const beforeEnd = endTime === undefined || timestamp <= endTime;
+          return afterStart && beforeEnd;
+        });
+      }
 
       // A LineString requires at least two points.
       if (filteredPositions.length < 2) {
+        track.featureCache = null;
+        track.cacheStartTime = effectiveStartTime;
+        track.cacheEndTime = endTime;
         return null;
       }
 
-      return {
+      const feature = {
         type: "Feature",
         properties: {
           id: track.id,
@@ -73,6 +103,13 @@ export function tracksToFeatures(tracks, options = {}) {
           coordinates: filteredPositions.map((pos) => [pos[2], pos[1]]),
         },
       };
+
+      // Cache the result
+      track.featureCache = feature;
+      track.cacheStartTime = effectiveStartTime;
+      track.cacheEndTime = endTime;
+
+      return feature;
     })
     .filter((feature) => feature !== null);
 }

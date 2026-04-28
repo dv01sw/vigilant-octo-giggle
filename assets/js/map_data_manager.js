@@ -46,6 +46,7 @@ export class MapDataManager {
 
     this.hook.handleTrackUpdate = (payload) => {
       const { track } = payload;
+      track.dirty = true;
       this.tracksData[track.id] = track;
       this.scheduleTrackUpdate();
       eventBus.dispatch("data:track_updated", payload);
@@ -54,6 +55,7 @@ export class MapDataManager {
     this.hook.handleTracksLoaded = ({ tracks }) => {
       // Merge new tracks into existing data
       tracks.forEach((track) => {
+        track.dirty = true;
         this.tracksData[track.id] = track;
       });
 
@@ -143,6 +145,7 @@ export class MapDataManager {
       const last = track.positions[0];
       if (!(last && last[1] === lat && last[2] === lon)) {
         track.positions.unshift([timestamp, lat, lon]);
+        track.dirty = true;
       }
     } else {
       console.warn(`No track for position update ${id}. Requesting single track.`);
@@ -151,32 +154,45 @@ export class MapDataManager {
   }
 
   getLatestPositionsFromTracks() {
-    return Object.values(this.tracksData).map((track) => {
-      const firstPos = track.positions[0];
-      const secondPos = track.positions[1];
-      const course = calculateHeading(secondPos, firstPos) || 0;
-      const speed = calculateSpeed(secondPos, firstPos);
-      return {
-        lat: firstPos[1],
-        lon: firstPos[2],
-        id: track.id,
-        type: track.type,
-        actor: track.actor,
-        name: track.name,
-        timestamp: firstPos[0],
-        course,
-        speed,
-        favourite: track.favourite,
-      };
+    if (!this.latestPositionsCache) this.latestPositionsCache = {};
+
+    Object.values(this.tracksData).forEach((track) => {
+      if (track.dirty || !this.latestPositionsCache[track.id]) {
+        const firstPos = track.positions[0];
+        const secondPos = track.positions[1];
+        const course = calculateHeading(secondPos, firstPos) || 0;
+        const speed = calculateSpeed(secondPos, firstPos);
+        this.latestPositionsCache[track.id] = {
+          lat: firstPos[1],
+          lon: firstPos[2],
+          id: track.id,
+          type: track.type,
+          actor: track.actor,
+          name: track.name,
+          timestamp: firstPos[0],
+          course,
+          speed,
+          favourite: track.favourite,
+        };
+      }
     });
+
+    // Remove culled tracks from cache
+    const currentIds = new Set(Object.keys(this.tracksData));
+    Object.keys(this.latestPositionsCache).forEach((id) => {
+      if (!currentIds.has(id)) delete this.latestPositionsCache[id];
+    });
+
+    return Object.values(this.latestPositionsCache);
   }
 
   updateTrackSources() {
     if (!this.map.getSource("all-tracks")) return;
 
+    const tracksFeatures = tracksToFeatures(this.tracksData);
     this.map.getSource("all-tracks").setData({
       type: "FeatureCollection",
-      features: tracksToFeatures(this.tracksData),
+      features: tracksFeatures,
     });
 
     if (this.map.getSource("positions")) {
@@ -186,6 +202,11 @@ export class MapDataManager {
         features: latestPositionsToFeatures(latestPositions),
       });
     }
+
+    // Reset dirty flags after update
+    Object.values(this.tracksData).forEach((track) => {
+      track.dirty = false;
+    });
   }
 
   updateCases() {
