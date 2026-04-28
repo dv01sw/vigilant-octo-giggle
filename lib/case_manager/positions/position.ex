@@ -35,6 +35,7 @@ defmodule CaseManager.Positions.Position do
     field :type, :string
     field :pos_geo, Geo.PostGIS.Geometry
     belongs_to :case, CaseManager.Cases.Case, foreign_key: :case_id, type: CaseManager.StringId
+    belongs_to :involved_actor, CaseManager.Actors.Actor
 
     timestamps(type: :utc_datetime)
   end
@@ -58,6 +59,7 @@ defmodule CaseManager.Positions.Position do
       :timestamp,
       :imported_from,
       :type,
+      :involved_actor_id,
       :short_code,
       :case_id,
       :lat,
@@ -70,6 +72,7 @@ defmodule CaseManager.Positions.Position do
     |> validate_number(:speed, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
     |> validate_required([:pos_geo, :timestamp])
     |> assoc_constraint(:case)
+    |> assoc_constraint(:involved_actor)
     |> unique_constraint([:timestamp, :case_id])
   end
 

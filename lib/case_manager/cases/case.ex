@@ -12,7 +12,10 @@ defmodule CaseManager.Cases.Case do
   import CaseManager.Cases.CaseNameTools
 
   def get_preload_keys do
-    pos_query = from p in CaseManager.Positions.Position, order_by: [asc: p.timestamp]
+    pos_query =
+      from p in CaseManager.Positions.Position,
+        order_by: [asc: p.timestamp],
+        preload: [:involved_actor]
 
     [
       :events,

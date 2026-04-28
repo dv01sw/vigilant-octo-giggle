@@ -3,8 +3,8 @@ defmodule CaseManagerWeb.Components.SelectComponent do
   A reusable live component for managing associations and lists with autocomplete functionality.
 
   This component allows users to select and manage multiple items through a form interface
-  with typeahead suggestions. It supports two modes: `:assoc` for managing associations
-  (where each item has both an ID and a name) and `:list` for managing simple lists of values.
+  with typeahead suggestions. It supports `:assoc` for managing association lists,
+  `:single` for one foreign-key-backed association, and `:list` for simple lists of values.
 
   ## Assigns
 
@@ -13,13 +13,14 @@ defmodule CaseManagerWeb.Components.SelectComponent do
   - `field_name`: (required) The name of the field in the form
   - `label`: (required) The text label for the input
   - `color_function`: (required) A function that receives a selected value and returns a color for its badge
-  - `mode`: (optional) Either `:assoc` (default) for associations or `:list` for simple lists
+  - `mode`: (optional) Either `:assoc` (default), `:single`, or `:list`
   - `allow_custom`: (optional) Whether to allow custom values (default: true)
   - `all_values`: (optional) A list of all possible values for list mode when no search function is provided
   - `search_function`: (optional) A 1-arity function that receives a search term and returns suggestions
   - `label_fn`: (optional) A function to format items for display (defaults based on mode)
+  - `selected`: (optional) The selected item for `:single` mode
+  - `value_to_item_function`: (optional) A function to resolve the current form value in `:single` mode
   - `placeholder`: (optional) The placeholder text for the text input
-  - `owner`: (optional) The parent LiveView process to send updates to
 
 
 
@@ -74,7 +75,6 @@ defmodule CaseManagerWeb.Components.SelectComponent do
   """
 
   use CaseManagerWeb, :live_component
-  alias Ecto.Changeset
 
   def render(assigns) do
     ~H"""
@@ -89,37 +89,51 @@ defmodule CaseManagerWeb.Components.SelectComponent do
       </label>
       <div class="w-full relative">
         <div class="flex flex-wrap items-center gap-1">
-          <%= if (@mode || :assoc) == :assoc do %>
-            <.inputs_for_assoc
-              form={@form}
-              color_function={@color_function}
-              field_name={@field_name}
-              target={@myself}
-              label_fn={@label_fn}
-            />
-          <% else %>
-            <.inputs_for_list
-              form={@form}
-              color_function={@color_function}
-              field_name={@field_name}
-              target={@myself}
-              label_fn={@label_fn}
-            />
+          <%= case @mode || :assoc do %>
+            <% :assoc -> %>
+              <.inputs_for_assoc
+                form={@form}
+                color_function={@color_function}
+                field_name={@field_name}
+                target={@myself}
+                label_fn={@label_fn}
+                newly_selected={@newly_selected}
+                removed_indices={@removed_indices}
+              />
+            <% :single -> %>
+              <.inputs_for_single
+                form={@form}
+                color_function={@color_function}
+                field_name={@field_name}
+                target={@myself}
+                label_fn={@label_fn}
+                selected_item={@selected_item}
+              />
+            <% _ -> %>
+              <.inputs_for_list
+                form={@form}
+                color_function={@color_function}
+                field_name={@field_name}
+                target={@myself}
+                label_fn={@label_fn}
+                newly_selected={@newly_selected}
+                removed_indices={@removed_indices}
+              />
           <% end %>
         </div>
         <input
+          :if={search_input_visible?(@mode, @selected_item)}
           id={Phoenix.HTML.Form.input_id(@form, :"new_#{@field_name}")}
           name={Phoenix.HTML.Form.input_name(@form, :"new_#{@field_name}")}
-          value={Phoenix.HTML.Form.input_value(@form, :"new_#{@field_name}")}
+          value={@search_term}
           type="text"
-          class="input input-bordered w-full mt-1"
+          class="input input-bordered w-full"
           placeholder={@placeholder}
           phx-keyup="autocomplete_key"
           onkeydown="return (event.keyCode!=13);"
           phx-target={@myself}
           autocomplete="off"
         />
-        <input type="hidden" name={"case[#{@field_name}_drop][]"} />
 
         <div
           :if={@suggestions != []}
@@ -147,35 +161,84 @@ defmodule CaseManagerWeb.Components.SelectComponent do
   defp inputs_for_assoc(assigns) do
     ~H"""
     <%!-- We add an empty input first, otherwise when removing all items the form would be missing the field in the parameters completely and therefore the deletion would not be processed. --%>
-    <input type="hidden" name={"case[#{@field_name}][]"} />
+    <input type="hidden" name={Phoenix.HTML.Form.input_name(@form, @field_name) <> "[]"} />
     <.inputs_for :let={f} field={@form[@field_name]} skip_hidden={true}>
-      <% name_val = @label_fn.(f.data) || Phoenix.HTML.Form.input_value(f, :name) %>
-      <.tag_badge color={@color_function.(f.data)} class="mb-1">
-        {name_val}
+      <%= if to_string(f.index) not in @removed_indices do %>
+        <% name_val = @label_fn.(f.data) || Phoenix.HTML.Form.input_value(f, :name) %>
+        <.tag_badge color={@color_function.(f.data)} class="mb-1">
+          {name_val}
+          <:actions>
+            <button
+              type="button"
+              phx-click="remove_value"
+              phx-target={@target}
+              phx-value-index={f.index}
+              class="hover:text-red-500 pl-1 cursor-pointer"
+            >
+              ×
+            </button>
+          </:actions>
+        </.tag_badge>
+
+        <.input field={f[:id]} type="hidden" />
+        <.input field={f[:name]} type="hidden" />
+        <input
+          type="hidden"
+          name={Phoenix.HTML.Form.input_name(@form, :"#{@field_name}_sort") <> "[]"}
+          value={f.index}
+        />
+      <% else %>
+        <input
+          type="hidden"
+          name={Phoenix.HTML.Form.input_name(@form, :"#{@field_name}_drop") <> "[]"}
+          value={f.index}
+        />
+      <% end %>
+    </.inputs_for>
+
+    <%= for {item, idx} <- Enum.with_index(@newly_selected) do %>
+      <.tag_badge color={@color_function.(item)} class="mb-1">
+        {@label_fn.(item)}
         <:actions>
           <button
             type="button"
             phx-click="remove_value"
             phx-target={@target}
-            phx-value-index={f.index}
+            phx-value-index={"new_#{idx}"}
             class="hover:text-red-500 pl-1 cursor-pointer"
           >
             ×
           </button>
         </:actions>
       </.tag_badge>
-
-      <.input field={f[:id]} type="hidden" />
-      <.input field={f[:name]} type="hidden" />
-      <input type="hidden" name={"case[#{@field_name}_sort][]"} value={f.index} />
-    </.inputs_for>
+      <.input
+        name={Phoenix.HTML.Form.input_name(@form, @field_name) <> "[new_#{idx}][id]"}
+        value={Map.get(item, :id)}
+        type="hidden"
+      />
+      <.input
+        name={Phoenix.HTML.Form.input_name(@form, @field_name) <> "[new_#{idx}][name]"}
+        value={Map.get(item, :name)}
+        type="hidden"
+      />
+      <input
+        type="hidden"
+        name={Phoenix.HTML.Form.input_name(@form, :"#{@field_name}_sort") <> "[]"}
+        value={"new_#{idx}"}
+      />
+    <% end %>
     """
   end
 
   defp inputs_for_list(assigns) do
     ~H"""
     <% values = Phoenix.HTML.Form.input_value(@form, @field_name) || [] %>
-    <%= for {value, idx} <- Enum.with_index(values) do %>
+    <% values_to_render =
+      values
+      |> Enum.with_index()
+      |> Enum.reject(fn {_, idx} -> to_string(idx) in @removed_indices end) %>
+
+    <%= for {value, idx} <- values_to_render do %>
       <.tag_badge color={@color_function.(value)} class="mb-1">
         {@label_fn.(value)}
         <:actions>
@@ -190,10 +253,64 @@ defmodule CaseManagerWeb.Components.SelectComponent do
           </button>
         </:actions>
       </.tag_badge>
-      <input type="hidden" name={"case[#{@field_name}][]"} value={@label_fn.(value)} />
+      <input
+        type="hidden"
+        name={Phoenix.HTML.Form.input_name(@form, @field_name) <> "[]"}
+        value={@label_fn.(value)}
+      />
     <% end %>
-    <%= if Enum.empty?(values) do %>
-      <input type="hidden" name={"case[#{@field_name}][]"} value="" />
+
+    <%= for {item, idx} <- Enum.with_index(@newly_selected) do %>
+      <.tag_badge color={@color_function.(item)} class="mb-1">
+        {@label_fn.(item)}
+        <:actions>
+          <button
+            type="button"
+            phx-click="remove_value"
+            phx-target={@target}
+            phx-value-index={"new_#{idx}"}
+            class="hover:text-red-500 pl-1"
+          >
+            ×
+          </button>
+        </:actions>
+      </.tag_badge>
+      <input
+        type="hidden"
+        name={Phoenix.HTML.Form.input_name(@form, @field_name) <> "[]"}
+        value={@label_fn.(item)}
+      />
+    <% end %>
+
+    <%= if Enum.empty?(values_to_render) && Enum.empty?(@newly_selected) do %>
+      <input type="hidden" name={Phoenix.HTML.Form.input_name(@form, @field_name) <> "[]"} value="" />
+    <% end %>
+    """
+  end
+
+  defp inputs_for_single(assigns) do
+    ~H"""
+    <input
+      type="hidden"
+      id={Phoenix.HTML.Form.input_id(@form, @field_name)}
+      name={Phoenix.HTML.Form.input_name(@form, @field_name)}
+      value={selected_id(@selected_item)}
+    />
+    <%= if @selected_item do %>
+      <.tag_badge color={@color_function.(@selected_item)} class="mb-1">
+        {@label_fn.(@selected_item)}
+        <:actions>
+          <button
+            type="button"
+            phx-click="remove_value"
+            phx-target={@target}
+            phx-value-index="single"
+            class="hover:text-red-500 pl-1 cursor-pointer"
+          >
+            ×
+          </button>
+        </:actions>
+      </.tag_badge>
     <% end %>
     """
   end
@@ -207,11 +324,36 @@ defmodule CaseManagerWeb.Components.SelectComponent do
     assigns =
       assigns
       |> Map.put_new(:mode, :assoc)
-      |> Map.put_new(:allow_custom, true)
+      |> then(fn assigns ->
+        Map.put_new(assigns, :allow_custom, default_allow_custom(assigns.mode))
+      end)
       |> Map.put_new(:all_values, [])
       |> Map.put_new(:label_fn, default_label_fn(assigns[:mode] || :assoc))
 
-    {:ok, assign(socket, assigns)}
+    # Reset ephemeral state whenever the parent form has an action,
+    # indicating it has processed our previous changes.
+    socket =
+      if assigns.form.action do
+        socket
+        |> assign(newly_selected: [], removed_indices: [], search_term: "")
+        |> assign(single_selected: nil, single_cleared: false)
+      else
+        socket
+        |> assign_new(:newly_selected, fn -> [] end)
+        |> assign_new(:removed_indices, fn -> [] end)
+        |> assign_new(:search_term, fn -> "" end)
+        |> assign_new(:single_selected, fn -> nil end)
+        |> assign_new(:single_cleared, fn -> false end)
+      end
+
+    socket = assign(socket, assigns)
+
+    selected_item =
+      if socket.assigns.mode == :single do
+        selected_item(socket)
+      end
+
+    {:ok, assign(socket, :selected_item, selected_item)}
   end
 
   def handle_event("autocomplete_key", %{"key" => key, "value" => value}, socket) do
@@ -235,7 +377,8 @@ defmodule CaseManagerWeb.Components.SelectComponent do
          assign(
            socket,
            suggestions: get_suggestions(socket, value),
-           selected_index: 0
+           selected_index: 0,
+           search_term: value
          )}
     end
   end
@@ -243,7 +386,11 @@ defmodule CaseManagerWeb.Components.SelectComponent do
   ## In real life there seems to be always a value, but to make tests easier
   ## this def allows events without value
   def handle_event("autocomplete_key", %{"key" => key}, socket) do
-    handle_event("autocomplete_key", %{"key" => key, "value" => ""}, socket)
+    handle_event(
+      "autocomplete_key",
+      %{"key" => key, "value" => socket.assigns.search_term},
+      socket
+    )
   end
 
   def handle_event("remove_value", %{"index" => index}, socket) do
@@ -301,63 +448,99 @@ defmodule CaseManagerWeb.Components.SelectComponent do
     if is_nil(selected) do
       assign(socket, suggestions: [], selected_index: 0)
     else
-      change =
-        socket.assigns.form.source
-        |> add_to_changeset(socket.assigns.field_name, selected, socket.assigns[:mode])
-
-      owner = socket.assigns[:owner]
-
-      if owner do
-        send_update(owner, form: to_form(change))
-      end
-
-      assign(socket, suggestions: [], selected_index: 0)
+      do_handle_select(socket, selected, socket.assigns[:mode])
     end
+  end
+
+  defp do_handle_select(socket, selected, :single) do
+    socket
+    |> assign(
+      single_selected: selected,
+      single_cleared: false,
+      selected_item: selected,
+      suggestions: [],
+      selected_index: 0,
+      search_term: ""
+    )
+    |> push_event("dispatch_change", %{id: socket.assigns.form.id})
+  end
+
+  defp do_handle_select(socket, selected, _mode) do
+    socket
+    |> update(:newly_selected, &(&1 ++ [selected]))
+    |> assign(suggestions: [], selected_index: 0, search_term: "")
+    |> push_event("dispatch_change", %{id: socket.assigns.form.id})
   end
 
   defp handle_remove(socket, index) do
-    change =
-      socket.assigns.form.source
-      |> remove_from_changeset(socket.assigns.field_name, index, socket.assigns[:mode])
-
-    owner = socket.assigns[:owner]
-
-    if owner do
-      send_update(owner, form: to_form(change))
-    end
-
-    socket
-  end
-
-  # sobelow_skip ["DOS.BinToAtom"]
-  defp add_to_changeset(changeset, field_name, item, mode) do
-    existing = Changeset.get_field(changeset, field_name, [])
-
-    case mode do
-      :assoc ->
-        changeset
-        |> Changeset.put_assoc(field_name, existing ++ [item])
-        |> Changeset.change(%{:"new_#{field_name}" => ""})
-
-      _ ->
-        updated = (existing || []) ++ [item]
-
-        changeset
-        |> Changeset.put_change(field_name, updated)
+    if socket.assigns[:mode] == :single do
+      socket
+      |> assign(single_selected: nil, single_cleared: true, selected_item: nil)
+      |> push_event("dispatch_change", %{id: socket.assigns.form.id})
+    else
+      handle_remove_multi(socket, index)
     end
   end
 
-  defp remove_from_changeset(changeset, field_name, index, mode) do
-    list = Changeset.get_field(changeset, field_name, [])
-    {int, _} = Integer.parse(index)
-    updated = List.delete_at(list, int)
+  defp handle_remove_multi(socket, index) do
+    if String.starts_with?(index, "new_") do
+      "new_" <> idx_str = index
+      idx = String.to_integer(idx_str)
 
-    case mode do
-      :assoc -> Changeset.put_assoc(changeset, field_name, updated)
-      _ -> Changeset.put_change(changeset, field_name, updated)
+      socket
+      |> update(:newly_selected, &List.delete_at(&1, idx))
+      |> push_event("dispatch_change", %{id: socket.assigns.form.id})
+    else
+      socket
+      |> update(:removed_indices, &[to_string(index) | &1])
+      |> push_event("dispatch_change", %{id: socket.assigns.form.id})
     end
   end
 
+  defp selected_item(socket) do
+    assigns = socket.assigns
+
+    cond do
+      assigns[:single_cleared] ->
+        nil
+
+      assigns[:single_selected] ->
+        assigns.single_selected
+
+      assigns[:selected] ->
+        assigns.selected
+
+      true ->
+        selected_item_from_form(assigns)
+    end
+  end
+
+  defp selected_item_from_form(assigns) do
+    value = Phoenix.HTML.Form.input_value(assigns.form, assigns.field_name)
+
+    cond do
+      is_nil(value) || value == "" ->
+        nil
+
+      is_function(assigns[:value_to_item_function], 1) ->
+        assigns.value_to_item_function.(value)
+
+      true ->
+        nil
+    end
+  end
+
+  defp selected_id(nil), do: ""
+  defp selected_id(%{id: id}), do: id
+  defp selected_id(id), do: id
+
+  defp search_input_visible?(:single, selected_item), do: is_nil(selected_item)
+  defp search_input_visible?(_mode, _selected_item), do: true
+
+  defp default_allow_custom(:single), do: false
+  defp default_allow_custom(_mode), do: true
+
+  defp default_label_fn(:single), do: fn s -> s.name end
   defp default_label_fn(:assoc), do: fn s -> s.name end
   defp default_label_fn(_), do: &to_string/1
 

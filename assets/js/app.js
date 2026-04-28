@@ -220,6 +220,13 @@ if (process.env.NODE_ENV === "development") {
   );
 }
 
+window.addEventListener("phx:dispatch_change", (e) => {
+  const el = document.getElementById(e.detail.id);
+  if (el) {
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+});
+
 // connect if there are any LiveViews on the page
 liveSocket.connect();
 

@@ -164,7 +164,13 @@ defmodule CaseManager.MixProject do
         "phx.copy default",
         "phx.digest"
       ],
-      precommit: ["compile --warning-as-errors", "deps.unlock --unused", "format", "test"],
+      precommit: [
+        "compile --warning-as-errors",
+        "deps.unlock --unused",
+        "format",
+        "credo --all",
+        "test --exclude feature"
+      ],
       docs: ["docs", &copy_images/1]
     ]
   end

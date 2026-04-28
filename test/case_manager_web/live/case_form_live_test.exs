@@ -7,6 +7,8 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
 
   import CaseManager.CasesFixtures
   import CaseManager.TagsFixtures
+  import CaseManager.ActorsFixtures
+  import CaseManager.PositionsFixtures
 
   @endpoint CaseManagerWeb.Endpoint
 
@@ -211,7 +213,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
 
       # Find the tag badge containing "red" and click its remove button
       view
-      |> element("#boat_colors button[phx-click='remove_value'][phx-value-index='0']")
+      |> element("#boat_colors button[phx-click='remove_value'][phx-value-index='new_0']")
       |> render_click()
 
       # Verify first color is removed but second remains
@@ -358,7 +360,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
 
       # Click the remove button for the first tag (existing-tag)
       view
-      |> element("#tags button[phx-click='remove_value'][phx-value-index='0']")
+      |> element("#tags button[phx-click='remove_value'][phx-value-index='new_0']")
       |> render_click()
 
       # Verify first tag is removed but second remains
@@ -418,6 +420,85 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       assert length(updated_case.tags) == 2
       tag_names = Enum.map(updated_case.tags, & &1.name) |> Enum.sort()
       assert tag_names == ["new-tag", "tag2"]
+    end
+  end
+
+  describe "position involved actors" do
+    setup [:login_docs]
+
+    test "can select an involved actor for a new position", %{conn: conn} do
+      actor = actor_fixture(%{name: "SAR Patrol", type: :state})
+
+      {:ok, view, _html} = live(conn, ~p"/cases/new")
+
+      view
+      |> element("#case-form")
+      |> render_change(%{"case" => %{"positions_sort" => ["new"]}})
+
+      view
+      |> element("#position_involved_actor_0 input[type='text']")
+      |> render_keyup(%{key: "S", value: "SAR"})
+
+      assert has_element?(view, "#position_involved_actor_0 .suggestion", "SAR Patrol")
+
+      view
+      |> element("#position_involved_actor_0 .suggestion", "SAR Patrol")
+      |> render_click()
+
+      assert has_element?(view, "#position_involved_actor_0 .tag-badge", "SAR Patrol")
+      refute has_element?(view, "#position_involved_actor_0 input[type='text']")
+
+      attrs = %{
+        name: "AP0404-2001",
+        occurred_at: ~U[2023-01-01 10:00:00Z],
+        positions: %{
+          "0" => %{
+            short_code: "35 01 / 012 05",
+            timestamp: ~U[2023-01-01 10:00:00Z]
+          }
+        }
+      }
+
+      assert {:ok, _view, html} =
+               view
+               |> form("#case-form", case: attrs)
+               |> render_submit()
+               |> follow_redirect(conn)
+
+      assert html =~ "Case created successfully"
+
+      case = Cases.get_cases_by_name(attrs.name) |> hd() |> Cases.preload_assoc()
+      position = hd(case.positions)
+      assert position.involved_actor_id == actor.id
+      assert position.involved_actor.id == actor.id
+    end
+
+    test "loads and clears an existing position involved actor", %{conn: conn} do
+      actor = actor_fixture(%{name: "Cleared Patrol", type: :state})
+      case = case_fixture()
+      position = position_fixture(%{case_id: case.id, involved_actor_id: actor.id})
+
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      assert has_element?(view, "#position_involved_actor_0 .tag-badge", "Cleared Patrol")
+
+      view
+      |> element(
+        "#position_involved_actor_0 button[phx-click='remove_value'][phx-value-index='single']"
+      )
+      |> render_click()
+
+      refute has_element?(view, "#position_involved_actor_0 .tag-badge", "Cleared Patrol")
+      assert has_element?(view, "#position_involved_actor_0 input[type='text']")
+
+      view
+      |> form("#case-form", case: %{})
+      |> render_submit()
+
+      updated_case = Cases.get_case!(case.id) |> Cases.preload_assoc()
+      updated_position = hd(updated_case.positions)
+      assert updated_position.id == position.id
+      assert updated_position.involved_actor_id == nil
     end
   end
 end

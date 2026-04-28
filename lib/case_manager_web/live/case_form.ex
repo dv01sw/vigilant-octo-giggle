@@ -132,25 +132,59 @@ defmodule CaseManagerWeb.CaseForm do
           </button>
         </div>
         <.inputs_for :let={ef} field={@form[:positions]}>
-          <div class="break-inside-avoid-column flex flex-row items-center gap-4 mb-2" id={ef.id}>
+          <div class="break-inside-avoid mb-6 p-4 bg-base-200/30 rounded-lg relative" id={ef.id}>
             <input type="hidden" name="case[positions_sort][]" value={ef.index} />
-            <.input
-              type="text"
-              field={ef[:short_code]}
-              placeholder="DEG MIN (SEC) / DEG MIN (SEC)"
-              wrapper_class="flex-grow !mb-0"
-            />
-            <.input type="datetime-local" field={ef[:timestamp]} wrapper_class="flex-grow !mb-0" />
-            <button
-              type="button"
-              name="case[positions_drop][]"
-              value={ef.index}
-              class="btn btn-square btn-error btn-sm w-9 h-9"
-              phx-click={JS.dispatch("change")}
-              data-confirm="Are you sure to delete this position?"
-            >
-              <.icon name="hero-trash" class="w-5 h-5 text-white" />
-            </button>
+            <div class="flex flex-row items-center gap-4 mb-4">
+              <.input
+                type="text"
+                field={ef[:short_code]}
+                label="Position"
+                placeholder="DEG MIN (SEC) / DEG MIN (SEC)"
+                wrapper_class="flex-grow !mb-0"
+              />
+              <.input
+                type="datetime-local"
+                field={ef[:timestamp]}
+                label="Timestamp"
+                wrapper_class="flex-grow !mb-0"
+              />
+              <div class="pt-8">
+                <button
+                  type="button"
+                  name="case[positions_drop][]"
+                  value={ef.index}
+                  class="btn btn-square btn-error btn-sm w-9 h-9"
+                  phx-click={JS.dispatch("change")}
+                  data-confirm="Are you sure to delete this position?"
+                >
+                  <.icon name="hero-trash" class="w-5 h-5 text-white" />
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-row items-start gap-4">
+              <div class="w-1/2">
+                <.input
+                  type="select"
+                  field={ef[:type]}
+                  label="Position Type"
+                  options={["DC", "EB", "MR"]}
+                  prompt="Select Type"
+                  wrapper_class="!mb-0"
+                />
+              </div>
+              <div class="w-1/2">
+                <.live_component
+                  module={CaseManagerWeb.Components.ActorSelectComponent}
+                  id={"position_involved_actor_#{ef.index}"}
+                  form={ef}
+                  field_name={:involved_actor_id}
+                  label="Involved Actor"
+                  placeholder="Search actors..."
+                  mode={:single}
+                />
+              </div>
+            </div>
           </div>
         </.inputs_for>
 
@@ -168,7 +202,6 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_authorities"
           form={@form}
-          owner={@myself}
           field_name={:actors_authorities}
           label="Authorities alerted"
           placeholder="Add authorities..."
@@ -182,7 +215,6 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_alerted"
           form={@form}
-          owner={@myself}
           field_name={:actors_alerted}
           label="Alerted by whom"
           placeholder="Add alerting actor..."
@@ -192,7 +224,6 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_other"
           form={@form}
-          owner={@myself}
           field_name={:actors_other}
           label="Other actors (non outcome)"
           placeholder="Add other actors (no need to add outcome actors again)..."
@@ -450,7 +481,6 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_disembarked"
           form={@form}
-          owner={@myself}
           field_name={:actors_disembarked}
           label="Disembarked by"
           placeholder="Add disembarked actor..."
@@ -459,7 +489,6 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_outcome"
           form={@form}
-          owner={@myself}
           field_name={:actors_outcome}
           label="Outcome actors"
           placeholder="Add outcome actor..."
@@ -468,7 +497,6 @@ defmodule CaseManagerWeb.CaseForm do
           module={CaseManagerWeb.Components.ActorSelectComponent}
           id="actors_assisted"
           form={@form}
-          owner={@myself}
           field_name={:actors_assisted}
           label="Assisted by"
           placeholder="Add assisting actor..."
