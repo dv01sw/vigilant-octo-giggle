@@ -14,14 +14,25 @@ export class MapDataManager {
     this.casePositions = [];
     this.isPlaybackActive = false;
     this.pendingTracks = null;
+    this.updateScheduled = false;
 
     this.setupEventListeners();
+  }
+
+  scheduleTrackUpdate() {
+    if (this.isPlaybackActive || this.updateScheduled) return;
+
+    this.updateScheduled = true;
+    requestAnimationFrame(() => {
+      this.updateTrackSources();
+      this.updateScheduled = false;
+    });
   }
 
   setupEventListeners() {
     this.hook.handlePositionUpdate = (payload) => {
       this.processPositionUpdate(payload, this.hook.loadedGrids);
-      if (!this.isPlaybackActive) this.updateTrackSources();
+      this.scheduleTrackUpdate();
       eventBus.dispatch("data:position_updated", payload);
     };
 
@@ -29,14 +40,14 @@ export class MapDataManager {
       positions.forEach((pos) =>
         this.processPositionUpdate(pos, this.hook.loadedGrids),
       );
-      if (!this.isPlaybackActive) this.updateTrackSources();
+      this.scheduleTrackUpdate();
       eventBus.dispatch("data:positions_updated", { positions });
     };
 
     this.hook.handleTrackUpdate = (payload) => {
       const { track } = payload;
       this.tracksData[track.id] = track;
-      if (!this.isPlaybackActive) this.updateTrackSources();
+      this.scheduleTrackUpdate();
       eventBus.dispatch("data:track_updated", payload);
     };
 
@@ -48,7 +59,7 @@ export class MapDataManager {
 
       if (!this.isPlaybackActive) {
         if (this.map.isStyleLoaded()) {
-          this.updateTrackSources();
+          this.scheduleTrackUpdate();
         } else {
           this.pendingTracks = this.tracksData;
         }
@@ -61,20 +72,28 @@ export class MapDataManager {
       Object.keys(this.tracksData).forEach((id) => {
         const track = this.tracksData[id];
         if (track.positions && track.positions.length > 0) {
-          const [_ts, lat, lon] = track.positions[0];
-          const latIdx = Math.floor((lat + 90) / 4);
-          const lonIdx = Math.floor((lon + 180) / 4);
-          const gridKey = `${latIdx},${lonIdx}`;
+          // Check if ANY part of the track is in visible grids
+          // We sample every 5 points to be efficient but still catch long tails
+          const isVisible = track.positions.some((pos, index) => {
+            if (index % 5 !== 0 && index !== track.positions.length - 1)
+              return false;
 
-          if (!currentGrids.has(gridKey)) {
+            const [_ts, lat, lon] = pos;
+            const latIdx = Math.floor((lat + 90) / 4);
+            const lonIdx = Math.floor((lon + 180) / 4);
+            const gridKey = `${latIdx},${lonIdx}`;
+            return currentGrids.has(gridKey);
+          });
+
+          if (!isVisible) {
             delete this.tracksData[id];
             changed = true;
           }
         }
       });
 
-      if (changed && !this.isPlaybackActive) {
-        this.updateTrackSources();
+      if (changed) {
+        this.scheduleTrackUpdate();
       }
     };
 
