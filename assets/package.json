@@ -7,7 +7,7 @@
     "@appsignal/plugin-window-events": "^1.0.26",
     "@github/markdown-toolbar-element": "^2.2.3",
     "coordinate-formats": "^3.3.0",
-    "mapbox-gl": "^3.11.0"
+    "mapbox-gl": "3.19.1"
   },
   "scripts": {
     "test": "jest",
