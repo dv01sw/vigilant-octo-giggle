@@ -359,6 +359,62 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert html =~ "some updated notes"
     end
 
+    test "renders compact map on edit screen", %{conn: conn, caseStruct: case} do
+      {:ok, edit_live, _html} = live(conn, ~p"/cases/#{case}/show/edit")
+
+      assert has_element?(edit_live, "#case-form #case-map[data-zoom-to-cases='true']")
+      refute has_element?(edit_live, "#right-column #case-map")
+      refute has_element?(edit_live, "h1", "Position Preview")
+    end
+
+    test "previews unsaved position changes on the edit map", %{
+      conn: conn,
+      caseStruct: case
+    } do
+      {:ok, edit_live, _html} = live(conn, ~p"/cases/#{case}/show/edit")
+
+      edit_live
+      |> element("#case-form")
+      |> render_change(%{"case" => %{"positions_sort" => ["new"]}})
+
+      case_id = case.id
+
+      assert_push_event edit_live, "case_update", %{
+        case_positions: [%{id: ^case_id, positions: []}]
+      }
+
+      edit_live
+      |> element("#case-form")
+      |> render_change(%{
+        "case" => %{
+          "positions_sort" => ["0"],
+          "positions" => %{
+            "0" => %{
+              "short_code" => "35 01 / 012 05",
+              "timestamp" => "2023-01-01T10:00"
+            }
+          }
+        }
+      })
+
+      case_name = case.name
+      timestamp = DateTime.to_unix(~U[2023-01-01 10:00:00Z])
+
+      assert_push_event edit_live, "case_update", %{
+        case_positions: [
+          %{
+            id: ^case_id,
+            name: ^case_name,
+            type: :case,
+            positions: [[^timestamp, lat, lon]]
+          }
+        ]
+      }
+
+      assert_in_delta lat, 35.016666666666666, 0.000001
+      assert_in_delta lon, 12.083333333333334, 0.000001
+    end
+
     test "imported-from is set but never overwritten", %{conn: conn} do
       {:ok, index_live, _html} = live(conn, ~p"/cases/new")
 

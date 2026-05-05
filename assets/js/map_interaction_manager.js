@@ -22,6 +22,7 @@ export class MapInteractionManager {
     this.map = map;
     this.dataManager = dataManager;
     this.el = hook.el;
+    this.isEmbeddedMap = hook.isEmbeddedMap;
     this.currentMarkerManager = null;
     this.playbackManager = null;
     this.trackInspection = null;
@@ -165,27 +166,25 @@ export class MapInteractionManager {
   }
 
   setupUIInteractivity() {
-    const isEmbedded = this.el.classList.contains("embedded");
     new NotificationTools();
 
-    if (!isEmbedded) {
+    if (!this.isEmbeddedMap) {
       window.addEventListener("keydown", this.onKeyDown);
 
       initializeLayerTogglesUI();
 
-      if (!isEmbedded) {
-        if (this.currentMarkerManager) {
-          this.currentMarkerManager.destroy();
-        }
-        if (this.map) {
-          this.currentMarkerManager = new MarkerManager(this.map);
-          this.currentMarkerManager.loadMarkers();
+      if (this.currentMarkerManager) {
+        this.currentMarkerManager.destroy();
+      }
+      if (this.map) {
+        this.currentMarkerManager = new MarkerManager(this.map);
+        this.currentMarkerManager.loadMarkers();
 
-          this.trackInspection = new TrackInspection(this.map, this.dataManager);
-          this.playbackManager = new PlaybackManager(this.map, this.dataManager);
+        this.trackInspection = new TrackInspection(this.map, this.dataManager);
+        this.playbackManager = new PlaybackManager(this.map, this.dataManager);
 
-          eventBus.on("settings:timezone_changed", this.onTimezoneChanged);
-        }      }
+        eventBus.on("settings:timezone_changed", this.onTimezoneChanged);
+      }
     }
 
     if (this.map) {

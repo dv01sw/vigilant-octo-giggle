@@ -11,7 +11,11 @@ defmodule CaseManagerWeb.CaseForm do
   @impl true
   def render(assigns) do
     # Assign all_tags once at the beginning to avoid multiple calls
-    assigns = assign_new(assigns, :all_tags, fn -> Tags.list_tags() end)
+    assigns =
+      assigns
+      |> assign_new(:all_tags, fn -> Tags.list_tags() end)
+      |> assign_new(:map_preview, fn -> false end)
+      |> assign_new(:position_preview_case_positions, fn -> [] end)
 
     ~H"""
     <div class="">
@@ -189,6 +193,14 @@ defmodule CaseManagerWeb.CaseForm do
         </.inputs_for>
 
         <input type="hidden" name="case[positions_drop][]" />
+
+        <.map
+          :if={@map_preview}
+          case_positions={@position_preview_case_positions}
+          render_empty={true}
+          height="h-[280px]"
+          padding="p-10"
+        />
 
         <h1 class="text-primary pt-8 font-semibold">Involved parties</h1>
         <.input
@@ -621,7 +633,10 @@ defmodule CaseManagerWeb.CaseForm do
     changeset =
       Cases.change_case(socket.assigns.case, case_params)
 
-    {:noreply, assign(socket, form: to_form(changeset, action: :validate))}
+    {:noreply,
+     socket
+     |> assign(:form, to_form(changeset, action: :validate))
+     |> maybe_push_case_position_preview(changeset)}
   end
 
   def handle_event("save", %{"case" => case_params}, socket) do
@@ -713,6 +728,33 @@ defmodule CaseManagerWeb.CaseForm do
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do
     assign(socket, :form, to_form(changeset))
   end
+
+  defp maybe_push_case_position_preview(socket, %Ecto.Changeset{} = changeset) do
+    if Map.get(socket.assigns, :map_preview, false) do
+      push_event(socket, "case_update", %{case_positions: case_positions_for_preview(changeset)})
+    else
+      socket
+    end
+  end
+
+  defp case_positions_for_preview(%Ecto.Changeset{} = changeset) do
+    case = Ecto.Changeset.apply_changes(changeset)
+    positions = case |> Map.get(:positions) |> loaded_positions()
+
+    [
+      %{
+        positions: CaseManager.GeoTools.positions_for_livemap(positions),
+        id: case.id || "case-preview",
+        type: :case,
+        name: case.name
+      }
+    ]
+  end
+
+  defp loaded_positions(%Ecto.Association.NotLoaded{}), do: []
+  defp loaded_positions(nil), do: []
+  defp loaded_positions(positions) when is_list(positions), do: positions
+  defp loaded_positions(_positions), do: []
 
   defp notify_parent(msg), do: send(self(), {__MODULE__, msg})
 

@@ -67,6 +67,14 @@ defmodule CaseManagerWeb.ExtendedComponentsTest do
       html = render_component(&ExtendedComponents.map/1, %{positions: []})
       refute html =~ ~s(id="case-map")
     end
+
+    test "renders map container with empty positions when requested" do
+      html =
+        render_component(&ExtendedComponents.map/1, %{case_positions: [], render_empty: true})
+
+      assert html =~ ~s(id="case-map")
+      assert html =~ ~s(data-case-positions="[]")
+    end
   end
 
   describe "theme_toggle/1" do

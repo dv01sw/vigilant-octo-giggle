@@ -75,11 +75,12 @@ defmodule CaseManagerWeb.ExtendedComponents do
   attr :width, :string, default: "w-full"
   attr :height, :string, default: "h-[300px]"
   attr :padding, :string, default: "p-20"
+  attr :render_empty, :boolean, default: false
 
   def map(assigns) do
     ~H"""
     <div
-      :if={!Enum.empty?(@case_positions)}
+      :if={@render_empty || !Enum.empty?(@case_positions)}
       id="case-map"
       class={"map embedded #{@width} #{@height} #{@padding}"}
       phx-hook="Mapbox"

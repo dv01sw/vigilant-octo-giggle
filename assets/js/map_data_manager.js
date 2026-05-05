@@ -103,6 +103,9 @@ export class MapDataManager {
       this.casePositions = case_positions;
       if (!this.isPlaybackActive) {
         this.updateCases();
+        if (this.hook.interactionManager) {
+          this.hook.interactionManager.fitBoundsToCases();
+        }
       }
       eventBus.dispatch("data:cases_updated", { case_positions });
     };

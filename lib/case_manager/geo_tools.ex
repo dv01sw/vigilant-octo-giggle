@@ -312,8 +312,9 @@ defmodule CaseManager.GeoTools do
   ## Returns
     List of a list of [[lat, lon, timestamp], [lat, lon, timestamp], ...]
   """
-  def positions_for_livemap(positions) do
+  def positions_for_livemap(positions) when is_list(positions) do
     positions
+    |> Enum.filter(&valid_position_for_livemap?/1)
     |> Enum.sort_by(& &1.timestamp, DateTime)
     |> Enum.map(fn pos ->
       {lon, lat} = pos.pos_geo.coordinates
@@ -321,6 +322,17 @@ defmodule CaseManager.GeoTools do
       [pos.timestamp |> DateTime.to_unix(), lat, lon]
     end)
   end
+
+  def positions_for_livemap(_positions), do: []
+
+  defp valid_position_for_livemap?(%{
+         pos_geo: %Geo.Point{coordinates: {_lon, _lat}},
+         timestamp: %DateTime{}
+       }) do
+    true
+  end
+
+  defp valid_position_for_livemap?(_position), do: false
 
   defp number_to_dms(%Decimal{} = decimal) do
     ## Convert to float and continue normally

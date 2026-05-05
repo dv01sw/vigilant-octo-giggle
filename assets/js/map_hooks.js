@@ -25,6 +25,7 @@ export const Mapbox = {
     const self = this;
     const el = this.el;
     this.fplManager = null;
+    this.isEmbeddedMap = el.classList.contains("embedded");
 
     // Initialize Managers (without map if not supported)
     this.dataManager = null;
@@ -42,40 +43,42 @@ export const Mapbox = {
 
     this.loadedGrids = new Set();
 
-    this.onTracksRequested = () => {
-      const bounds = self.map.getBounds();
-      const { newGrids, currentGrids } = calculateVisibleGrids(
-        bounds,
-        this.loadedGrids,
-      );
+    if (!this.isEmbeddedMap) {
+      this.onTracksRequested = () => {
+        const bounds = self.map.getBounds();
+        const { newGrids, currentGrids } = calculateVisibleGrids(
+          bounds,
+          this.loadedGrids,
+        );
 
-      // Evict grids that are no longer visible
-      this.loadedGrids.forEach((gridKey) => {
-        if (!currentGrids.has(gridKey)) {
-          this.loadedGrids.delete(gridKey);
+        // Evict grids that are no longer visible
+        this.loadedGrids.forEach((gridKey) => {
+          if (!currentGrids.has(gridKey)) {
+            this.loadedGrids.delete(gridKey);
+          }
+        });
+
+        // Cull track data for non-visible grids
+        if (this.dataManager) {
+          this.cullTracks(currentGrids);
         }
-      });
 
-      // Cull track data for non-visible grids
-      if (this.dataManager) {
-        this.cullTracks(currentGrids);
-      }
+        // Notify server of currently visible grids for server-side filtering
+        self.pushEvent("set_visible_grids", { grids: Array.from(currentGrids) });
 
-      // Notify server of currently visible grids for server-side filtering
-      self.pushEvent("set_visible_grids", { grids: Array.from(currentGrids) });
+        if (newGrids.length > 0) {
+          newGrids.forEach((gridStr) => this.loadedGrids.add(gridStr));
+          self.pushEvent("request_tracks", { grids: newGrids });
+        }
+      };
+      eventBus.on("data:tracks_requested", this.onTracksRequested);
 
-      if (newGrids.length > 0) {
-        newGrids.forEach((gridStr) => this.loadedGrids.add(gridStr));
-        self.pushEvent("request_tracks", { grids: newGrids });
-      }
-    };
-    eventBus.on("data:tracks_requested", this.onTracksRequested);
-
-    this.onTrackRequested = (event) => {
-      const { id } = event.detail;
-      self.pushEvent("request_track", { id });
-    };
-    eventBus.on("data:track_requested", this.onTrackRequested);
+      this.onTrackRequested = (event) => {
+        const { id } = event.detail;
+        self.pushEvent("request_track", { id });
+      };
+      eventBus.on("data:track_requested", this.onTrackRequested);
+    }
 
     if (!mapboxgl.supported()) {
       console.log(
@@ -100,13 +103,15 @@ export const Mapbox = {
     this.map.addControl(new mapboxgl.NavigationControl());
     this.map.getCanvas().style.cursor = "crosshair";
 
-    this.map.on("load", () => {
-      this.onTracksRequested();
-    });
+    if (!this.isEmbeddedMap) {
+      this.map.on("load", () => {
+        this.onTracksRequested();
+      });
 
-    this.map.on("moveend", () => {
-      this.onTracksRequested();
-    });
+      this.map.on("moveend", () => {
+        this.onTracksRequested();
+      });
+    }
 
     this.dataManager = new MapDataManager(this, this.map);
     this.interactionManager = new MapInteractionManager(
@@ -135,7 +140,9 @@ export const Mapbox = {
       }
 
       addBackgroundLayers(this.map, isDark);
-      addVesselLayers(this.map, isDark);
+      if (!this.isEmbeddedMap) {
+        addVesselLayers(this.map, isDark);
+      }
 
       const caseFeatures = casePositionsToFeatures(
         this.dataManager.casePositions,
@@ -143,11 +150,13 @@ export const Mapbox = {
       addCaseLayers(this.map, caseFeatures, isDark);
       this.fplManager.initialize(isDark);
 
-      if (this.dataManager.pendingTracks) {
-        this.dataManager.updateTrackSources();
-        this.dataManager.pendingTracks = null;
-      } else {
-        this.dataManager.updateTrackSources();
+      if (!this.isEmbeddedMap) {
+        if (this.dataManager.pendingTracks) {
+          this.dataManager.updateTrackSources();
+          this.dataManager.pendingTracks = null;
+        } else {
+          this.dataManager.updateTrackSources();
+        }
       }
 
       this.dataManager.updateCases();

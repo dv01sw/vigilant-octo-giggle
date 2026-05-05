@@ -4,6 +4,7 @@ defmodule CaseManagerWeb.CaseLive.Edit do
   alias CaseManager.Cases
   alias CaseManager.Events
   alias CaseManager.Cases.Case
+  alias CaseManager.GeoTools
 
   import CaseManagerWeb.EventCardComponent
   import CaseManagerWeb.EventHelper
@@ -36,6 +37,7 @@ defmodule CaseManagerWeb.CaseLive.Edit do
      socket
      |> assign(:page_title, page_title(socket.assigns.live_action))
      |> assign(:case, case)
+     |> assign(:case_positions, case_positions_for_map(case))
      |> assign(:assoc_events_counts, events_count)
      |> stream(:assoc_events, events)}
   end
@@ -57,9 +59,18 @@ defmodule CaseManagerWeb.CaseLive.Edit do
         {:case_updated, %{id: id} = updated_case},
         %{assigns: %{case: %{id: id}}} = socket
       ) do
+    case =
+      updated_case
+      |> Cases.preload_assoc()
+      |> Cases.populate_shortcodes()
+
+    case_positions = case_positions_for_map(case)
+
     {:noreply,
      socket
-     |> assign(:case, Cases.preload_assoc(updated_case))}
+     |> assign(:case, case)
+     |> assign(:case_positions, case_positions)
+     |> push_event("case_update", %{case_positions: case_positions})}
   end
 
   def handle_info({:case_updated, _}, socket) do
@@ -107,4 +118,8 @@ defmodule CaseManagerWeb.CaseLive.Edit do
   end
 
   defp page_title(:edit), do: "Edit Case"
+
+  defp case_positions_for_map(case) do
+    [GeoTools.prepare_case_for_livemap(case)]
+  end
 end
