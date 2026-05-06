@@ -15,7 +15,7 @@ defmodule CaseManager.Repo.Migrations.Constraints do
     # Boat type constraint
     create constraint("cases", :boat_type_constraint,
              check:
-               "boat_type IN ('unknown', 'rubber', 'wood', 'iron', 'fiberglass', 'fishing_vessel', 'other', 'sailing')"
+               "boat_type IN ('unknown', 'rubber', 'wood', 'iron', 'fiberglass', 'fishing', 'other', 'sailing')"
            )
 
     # Boat color constraint

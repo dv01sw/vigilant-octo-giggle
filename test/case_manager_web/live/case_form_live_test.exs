@@ -80,7 +80,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
         case_fixture(%{
           boat_type: :rubber,
           sar_zone: :sar1,
-          outcome: :ngo_rescue,
+          outcome: :rescue_ngo,
           boat_number_of_engines: 2,
           pob_total: 50
         })

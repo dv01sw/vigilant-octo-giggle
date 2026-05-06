@@ -48,7 +48,7 @@ defmodule CaseManager.CasesTest do
       pob_medical_cases: 42,
       people_dead: 42,
       people_missing: 42,
-      outcome: :interception_libya,
+      outcome: :interception_ly,
       arrived_at: ~U[2024-03-08 08:58:00Z],
       place_of_arrival: "Salerno",
       followup_needed: true,
@@ -87,7 +87,7 @@ defmodule CaseManager.CasesTest do
       assert case.pob_medical_cases == 42
       assert case.people_dead == 42
       assert case.people_missing == 42
-      assert case.outcome == :interception_libya
+      assert case.outcome == :interception_ly
       assert case.arrived_at == ~U[2024-03-08 08:58:00Z]
       assert case.place_of_arrival == "Salerno"
       assert case.followup_needed == true
@@ -127,7 +127,7 @@ defmodule CaseManager.CasesTest do
         pob_medical_cases: 42,
         people_dead: 42,
         people_missing: 42,
-        outcome: :interception_libya,
+        outcome: :interception_ly,
         arrived_at: ~U[2024-03-08 08:58:00Z],
         place_of_arrival: "Salento",
         followup_needed: true,
@@ -157,7 +157,7 @@ defmodule CaseManager.CasesTest do
       assert case.pob_medical_cases == 42
       assert case.people_dead == 42
       assert case.people_missing == 42
-      assert case.outcome == :interception_libya
+      assert case.outcome == :interception_ly
       assert case.arrived_at == ~U[2024-03-08 08:58:00Z]
       assert case.place_of_arrival == "Salento"
       assert case.followup_needed == true

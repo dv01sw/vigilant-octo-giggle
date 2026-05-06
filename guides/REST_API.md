@@ -22,7 +22,7 @@ The REST JSON API can be enabled for all resources, using Bearer Token Auth. API
 - `authorities_details`: string
 - `alerted_at`: datetime
 - `alerted_by`: list of strings
-- `boat_type`: enum (unknown, rubber, wood, iron, fiberglass, fishing_vessel, other, sailing)
+- `boat_type`: enum (unknown, rubber, wood, iron, fiberglass, fishing, other, sailing)
 - `boat_notes`: string
 - `boat_colors`: list of enums (
   unknown,
@@ -48,7 +48,7 @@ The REST JSON API can be enabled for all resources, using Bearer Token Auth. API
 - `pob_medical_cases`: integer
 - `people_dead`: integer
 - `people_missing`: integer
-- `outcome`: enum (unknown, interception_libya, interception_tn, ngo_rescue, afm_rescue, hcg_rescue, italy_rescue, merv_interception, merv_rescue, returned, arrived, autonomous, empty_boat, shipwreck)
+- `outcome`: enum (unknown, arrived, autonomous, rescue, rescue_ngo, rescue_mt, rescue_gr, rescue_it, rescue_merv, rescue_frontex, interception, interception_ly, interception_tn, interception_eg, interception_merv, returned, shipwreck, empty_boat)
 - `outcome_actors`: list of strings
 - `arrived_at`: datetime
 - `arrival_place`: string
@@ -105,7 +105,7 @@ is not the same as the servers copy, the update will be rejected.
       -d '{
         "case": {
           "status": "closed",
-          "outcome": "ngo_rescue",
+          "outcome": "rescue_ngo",
           "base_updated_at": "2024-03-07T08:58:00Z",
           "events": [
             {

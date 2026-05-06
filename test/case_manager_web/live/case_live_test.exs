@@ -54,7 +54,7 @@ defmodule CaseManagerWeb.CaseLiveTest do
     pob_medical_cases: 43,
     people_dead: 43,
     people_missing: 43,
-    outcome: :interception_libya,
+    outcome: :interception_ly,
     arrived_at: ~U[2024-03-08 08:58:00Z],
     followup_needed: false,
     urls: "some updated urls"

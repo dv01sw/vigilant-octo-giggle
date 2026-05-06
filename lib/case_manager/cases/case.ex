@@ -102,7 +102,7 @@ defmodule CaseManager.Cases.Case do
         :wood,
         :iron,
         :fiberglass,
-        :fishing_vessel,
+        :fishing,
         :other,
         :sailing
       ]
@@ -155,24 +155,23 @@ defmodule CaseManager.Cases.Case do
     field :outcome, Ecto.Enum,
       values: [
         :unknown,
-        # TODO here country otherwise code.
-        :interception_libya,
-        :interception_tn,
-        :interception_eg,
-        :interception,
-        :rescue,
-        :ngo_rescue,
-        :afm_rescue,
-        :hcg_rescue,
-        :italy_rescue,
-        :merv_interception,
-        :merv_rescue,
-        :returned,
         :arrived,
         :autonomous,
-        :empty_boat,
+        :rescue,
+        :rescue_ngo,
+        :rescue_mt,
+        :rescue_gr,
+        :rescue_it,
+        :rescue_merv,
+        :rescue_frontex,
+        :interception,
+        :interception_ly,
+        :interception_tn,
+        :interception_eg,
+        :interception_merv,
+        :returned,
         :shipwreck,
-        :frontex_rescue
+        :empty_boat
       ]
 
     field :arrived_at, :utc_datetime
