@@ -9,8 +9,20 @@ defmodule CaseManagerWeb.CaseLive.Index do
 
   @impl true
   def resource_module, do: Case
+
   @impl true
   def use_stream?(_socket), do: [reset: true, dom_id: &"cases-#{escape_id(&1.id)}"]
+
+  # Overriding here to hide queued cases. If not needed could be removed.
+  @impl true
+  def base_query(%{params: %{"id" => id}}) do
+    Cases.get_query(id)
+  end
+
+  def base_query(res_context) do
+    Cases.get_cases_list_base_query()
+    |> apply_flop_filters(res_context)
+  end
 
   @impl true
   def mount(_params, _session, socket) do

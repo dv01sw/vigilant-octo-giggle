@@ -79,6 +79,16 @@ defmodule CaseManagerWeb.ActorLiveTest do
       assert html =~ "Actor updated successfully"
       assert html =~ "some updated name"
     end
+
+    test "navigates to actor show from listing", %{conn: conn, actor: actor} do
+      {:ok, index_live, _html} = live(conn, ~p"/actors")
+
+      index_live
+      |> element("#actors-#{actor.id} a", actor.name)
+      |> render_click()
+
+      assert_redirect(index_live, ~p"/actors/#{actor}")
+    end
   end
 
   describe "PriviledgedActions" do

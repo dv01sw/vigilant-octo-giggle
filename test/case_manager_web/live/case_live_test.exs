@@ -81,6 +81,13 @@ defmodule CaseManagerWeb.CaseLiveTest do
     String.replace(name, ~r/-\d{4}$/, "")
   end
 
+  defp html_index!(html, text) do
+    case :binary.match(html, text) do
+      {index, _length} -> index
+      :nomatch -> flunk("expected to find #{inspect(text)} in HTML")
+    end
+  end
+
   describe "Anonymous user" do
     test "cannot list cases", %{conn: conn} do
       {:error, _} = live(conn, ~p"/cases")
@@ -176,6 +183,35 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert index_live |> element("#cases-#{case.id} a", "Delete") |> render_click()
       # TODO: Needs to accomodate new date grouping
       # assert has_element?(index_live, "#cases-#{case.id}", "display")
+    end
+  end
+
+  describe "Index defaults" do
+    setup [:login_admin]
+
+    test "lists cases by occurred_at descending on initial load", %{conn: conn} do
+      oldest = case_fixture(%{name: "DC9001-2024", occurred_at: ~U[2024-03-01 10:00:00Z]})
+      middle = case_fixture(%{name: "DC9002-2024", occurred_at: ~U[2024-03-02 10:00:00Z]})
+      newest = case_fixture(%{name: "DC9003-2024", occurred_at: ~U[2024-03-03 10:00:00Z]})
+
+      {:ok, _index_live, html} = live(conn, ~p"/cases")
+
+      oldest_name = remove_year_from_name(oldest.name)
+      middle_name = remove_year_from_name(middle.name)
+      newest_name = remove_year_from_name(newest.name)
+
+      assert html_index!(html, newest_name) < html_index!(html, middle_name)
+      assert html_index!(html, middle_name) < html_index!(html, oldest_name)
+    end
+
+    test "does not include queued cases on initial load", %{conn: conn} do
+      listed_case = case_fixture(%{name: "DC9010-2024", status: :open})
+      queued_case = case_fixture(%{name: "DC9011-2024", status: :queued})
+
+      {:ok, _index_live, html} = live(conn, ~p"/cases")
+
+      assert html =~ remove_year_from_name(listed_case.name)
+      refute html =~ remove_year_from_name(queued_case.name)
     end
   end
 

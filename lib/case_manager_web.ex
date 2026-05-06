@@ -68,7 +68,7 @@ defmodule CaseManagerWeb do
       @impl true
       def base_query(res_context) do
         super(res_context)
-        |> apply_flop_filters(res_context.params)
+        |> apply_flop_filters(res_context)
       end
 
       # Allow specific LiveViews to override the default Flop-enabled base query
