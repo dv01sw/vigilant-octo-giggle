@@ -5,6 +5,7 @@ const defaultEmissiveStrength = 0.95;
 const lightColors = {
   aircraftsStateTrack: "#1307b5",
   aircraftsStateTrackpoints: "#1307b5",
+  aircraftsOtherTrack: "#6b7280",
   shipsOther: "#f2f7b2",
   aircraftsNgoTrack: "#f55f14",
   aircraftsNgoTrackpoints: "#ff4000",
@@ -270,7 +271,7 @@ export const getLayerStyles = (isDark) => {
         paint: {
           "line-color": colors.aircraftsOtherTrack,
           "line-width": 1.2,
-          "line-opacity": 0.35,
+          "line-opacity": isDark ? 0.3 : 0.35,
           "line-emissive-strength": defaultEmissiveStrength,
         },
       },
@@ -367,6 +368,7 @@ export const getLayerStyles = (isDark) => {
           "text-justify": "auto",
         },
         paint: {
+          "icon-opacity": isDark ? 0.9 : 0.4,
           "text-color": textColor,
           "text-halo-color": textHaloColor,
           "text-halo-width": textHaloWidth,
