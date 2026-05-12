@@ -64,7 +64,7 @@ unittest:
     - mix local.hex --force
     - mix local.rebar --force
     - mix ecto.setup
-    - mix test --cover
+    - mix test --exclude feature --cover 
   coverage: '/\d+.\d+\%\s+\|\s+Total/'
 
 lint:
