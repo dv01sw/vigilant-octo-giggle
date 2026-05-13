@@ -82,11 +82,11 @@ defmodule CaseManager.Positions.Position do
         changeset
 
       short_code ->
-        safe_parse_short_code(changeset, short_code)
+        safe_parse_short_code(changeset, short_code, field_name)
     end
   end
 
-  defp safe_parse_short_code(changeset, short_code) do
+  defp safe_parse_short_code(changeset, short_code, field_name) do
     try do
       {lat, lon} = combined_short_string_to_float(short_code)
 
@@ -94,7 +94,7 @@ defmodule CaseManager.Positions.Position do
       |> put_change(:pos_geo, geo_point_from_lat_lon(lat, lon))
     rescue
       _ ->
-        add_error(changeset, :short_code, "Invalid short code: Use DEG MIN / DEG MIN")
+        add_error(changeset, field_name, "Invalid short code: Use DEG MIN / DEG MIN")
     end
   end
 
