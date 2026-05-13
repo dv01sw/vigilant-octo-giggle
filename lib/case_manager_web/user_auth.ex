@@ -239,17 +239,6 @@ defmodule CaseManagerWeb.UserAuth do
     end
   end
 
-  def on_mount(:ensure_authenticated, _params, session, socket) do
-    socket = mount_current_scope(socket, session)
-    user = get_in(socket.assigns, [:current_scope, Access.key(:user)])
-
-    if user do
-      {:cont, socket}
-    else
-      deny(socket)
-    end
-  end
-
   def on_mount(:require_authenticated, _params, session, socket) do
     socket = mount_current_scope(socket, session)
 
