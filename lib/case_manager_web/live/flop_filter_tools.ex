@@ -24,6 +24,10 @@ defmodule CaseManagerWeb.FlopFilterTools do
     end
   end
 
+  def apply_flop_filters(query, params) do
+    apply_flop_filters(query, %{params: params, resource_module: nil})
+  end
+
   def process_filters(filters) do
     Enum.map(filters, &process_filter/1)
     |> Enum.into(%{})
@@ -54,6 +58,8 @@ defmodule CaseManagerWeb.FlopFilterTools do
       _ -> ""
     end
   end
+
+  defp flop_opts(nil), do: []
 
   defp flop_opts(resource_module) do
     if Flop.Schema.impl_for(struct(resource_module)) != Flop.Schema.Any do
