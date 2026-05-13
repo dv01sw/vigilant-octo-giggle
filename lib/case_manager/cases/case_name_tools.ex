@@ -34,6 +34,22 @@ defmodule CaseManager.Cases.CaseNameTools do
     do: ~r/^(#{Enum.join(valid_case_prefixes(), "|")})(\d{4})(?:\.(\d{1,2}))?-(\d{4})$/
 
   @doc """
+  Returns a regex that matches strings containing a case identifier
+
+  The regex will match case identifiers in the format:
+  Prefix(2-4 digits)[.(1-2 digits)]-(4 digit year)
+
+  Where Prefix can be any of the allowed prefixes (can be customized in config)
+
+  Examples:
+  - "AP1234-2023"
+  - "EB5678.1-2024"
+  - "Some text DC9012-2025 more text"
+  """
+  def medium_strict_case_name_regex(),
+    do: ~r/(#{Enum.join(valid_case_prefixes(), "|")})(\d{2,4})(?:\.(\d{1,2}))?-(\d{4})/
+
+  @doc """
   Returns a regex that matches strings containing a case identifier,
   even if not cleanly matching
 
