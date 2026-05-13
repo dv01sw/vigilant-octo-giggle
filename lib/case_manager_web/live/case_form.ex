@@ -136,9 +136,9 @@ defmodule CaseManagerWeb.CaseForm do
           </button>
         </div>
         <.inputs_for :let={ef} field={@form[:positions]}>
-          <div class="break-inside-avoid mb-6 p-4 bg-base-200/30 rounded-lg relative" id={ef.id}>
+          <div class="break-inside-avoid mb-6 bg-base-200/30 rounded-lg relative" id={ef.id}>
             <input type="hidden" name="case[positions_sort][]" value={ef.index} />
-            <div class="flex flex-row items-center gap-4 mb-4">
+            <div class="flex flex-row items-last-baseline gap-4 mb-2">
               <.input
                 type="text"
                 field={ef[:short_code]}

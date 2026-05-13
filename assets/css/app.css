@@ -339,3 +339,10 @@ body.initial-mount-complete .fade-in {
         visibility: hidden;
     }
 }
+
+.items-first-baseline {
+    align-items: first baseline;
+}
+.items-last-baseline {
+    align-items: last baseline;
+}
