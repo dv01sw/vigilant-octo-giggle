@@ -215,6 +215,58 @@ defmodule CaseManagerWeb.CaseLiveTest do
     end
   end
 
+  describe "Index filters" do
+    setup [:login_admin]
+
+    test "changing occurred_at filter updates the listed cases", %{conn: conn} do
+      older_case = case_fixture(%{name: "DC9101-2024", occurred_at: ~U[2024-03-01 10:00:00Z]})
+      middle_case = case_fixture(%{name: "DC9102-2024", occurred_at: ~U[2024-03-10 10:00:00Z]})
+      newest_case = case_fixture(%{name: "DC9103-2024", occurred_at: ~U[2024-03-20 10:00:00Z]})
+
+      initial_params = %{
+        "filters" => %{
+          "0" => %{"field" => "occurred_at", "op" => ">=", "value" => "2024-03-10"}
+        }
+      }
+
+      {:ok, index_live, _html} = live(conn, ~p"/cases?#{initial_params}")
+
+      assert has_element?(
+               index_live,
+               "#user-filter-form input[name='filters[2][value]'][value='2024-03-10']"
+             )
+
+      html = render(index_live)
+      refute html =~ remove_year_from_name(older_case.name)
+      assert html =~ remove_year_from_name(middle_case.name)
+      assert html =~ remove_year_from_name(newest_case.name)
+
+      updated_params = %{
+        "filters" => %{
+          "2" => %{"value" => "2024-03-20"}
+        }
+      }
+
+      index_live
+      |> element("#user-filter-form")
+      |> render_change(updated_params)
+
+      patch = assert_patch(index_live)
+      assert patch =~ "filters[2][value]=2024-03-20"
+      refute patch =~ "filters[2][value]=2024-03-10"
+
+      assert has_element?(
+               index_live,
+               "#user-filter-form input[name='filters[2][value]'][value='2024-03-20']"
+             )
+
+      html = render(index_live)
+      refute html =~ remove_year_from_name(older_case.name)
+      refute html =~ remove_year_from_name(middle_case.name)
+      assert html =~ remove_year_from_name(newest_case.name)
+    end
+  end
+
   describe "Show" do
     setup [:create_case, :login_admin]
 
