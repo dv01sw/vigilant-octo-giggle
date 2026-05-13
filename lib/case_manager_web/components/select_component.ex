@@ -88,7 +88,7 @@ defmodule CaseManagerWeb.Components.SelectComponent do
         <span class="label mb-1">{@label}</span>
       </label>
       <div class="w-full relative">
-        <div class="flex flex-wrap items-center gap-1">
+        <div class="flex flex-wrap items-center gap-1 mb-1">
           <%= case @mode || :assoc do %>
             <% :assoc -> %>
               <.inputs_for_assoc
@@ -165,7 +165,7 @@ defmodule CaseManagerWeb.Components.SelectComponent do
     <.inputs_for :let={f} field={@form[@field_name]} skip_hidden={true}>
       <%= if to_string(f.index) not in @removed_indices do %>
         <% name_val = @label_fn.(f.data) || Phoenix.HTML.Form.input_value(f, :name) %>
-        <.tag_badge color={@color_function.(f.data)} class="mb-1">
+        <.tag_badge color={@color_function.(f.data)}>
           {name_val}
           <:actions>
             <button
@@ -261,7 +261,7 @@ defmodule CaseManagerWeb.Components.SelectComponent do
     <% end %>
 
     <%= for {item, idx} <- Enum.with_index(@newly_selected) do %>
-      <.tag_badge color={@color_function.(item)} class="mb-1">
+      <.tag_badge color={@color_function.(item)} class="">
         {@label_fn.(item)}
         <:actions>
           <button
@@ -297,7 +297,7 @@ defmodule CaseManagerWeb.Components.SelectComponent do
       value={selected_id(@selected_item)}
     />
     <%= if @selected_item do %>
-      <.tag_badge color={@color_function.(@selected_item)} class="mb-1">
+      <.tag_badge color={@color_function.(@selected_item)}>
         {@label_fn.(@selected_item)}
         <:actions>
           <button
