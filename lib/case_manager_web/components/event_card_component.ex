@@ -12,16 +12,27 @@ defmodule CaseManagerWeb.EventCardComponent do
     ~H"""
     <.card id={"#{@event.id}-card"}>
       <:icon>
-        <.icon name={FetchSupervisor.get_icon_for(@event.type)} class="h-4 w-4" />
+        <%= if show_user_avatar?(@event) do %>
+          <div
+            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+            style={"background-color: #{@event |> event_user() |> user_color()}"}
+          >
+            {@event |> event_user() |> avatar_letter()}
+          </div>
+        <% else %>
+          <.icon name={FetchSupervisor.get_icon_for(@event.type)} class="h-4 w-4" />
+        <% end %>
       </:icon>
       <:title>
-        <%= if @navigate_to do %>
-          <a href={@navigate_to} class="">
-            {@event.title}
-          </a>
-        <% else %>
-          {@event.title}
-        <% end %>
+        <div class="flex items-center gap-2">
+          <%= if @navigate_to do %>
+            <a href={@navigate_to} class="">
+              {display_title(@event)}
+            </a>
+          <% else %>
+            {display_title(@event)}
+          <% end %>
+        </div>
       </:title>
       <:tag>
         <.tag_badge small={true} color={FetchSupervisor.get_color_for(@event.type)}>
@@ -34,7 +45,7 @@ defmodule CaseManagerWeb.EventCardComponent do
       <:actions :if={@actions != []}>
         {render_slot(@actions)}
       </:actions>
-      <section :for={event <- @event.attachments}>
+      <section :for={event <- event_attachments(@event)}>
         <img src={"/priv/static/" <> event.path} />
       </section>
       <.render_body event={@event} />
@@ -102,4 +113,40 @@ defmodule CaseManagerWeb.EventCardComponent do
       list
     end
   end
+
+  defp display_title(%{user: %{name: name}, title: title}) when is_binary(name) do
+    case String.trim(name) do
+      "" -> title
+      trimmed_name -> trimmed_name
+    end
+  end
+
+  defp display_title(event), do: event.title
+
+  defp event_user(event), do: Map.get(event, :user)
+
+  defp event_attachments(event) do
+    case Map.get(event, :attachments, []) do
+      %Ecto.Association.NotLoaded{} -> []
+      attachments -> attachments
+    end
+  end
+
+  defp show_user_avatar?(event) do
+    case event_user(event) do
+      %{name: name} when is_binary(name) -> String.trim(name) != ""
+      _user -> false
+    end
+  end
+
+  defp avatar_letter(%{name: name}) when is_binary(name) do
+    name
+    |> String.trim()
+    |> String.first()
+  end
+
+  defp avatar_letter(_user), do: nil
+
+  defp user_color(%{color: color}) when is_binary(color) and color != "", do: color
+  defp user_color(_user), do: "#6B7280"
 end

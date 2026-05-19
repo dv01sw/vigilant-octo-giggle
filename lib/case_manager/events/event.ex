@@ -20,6 +20,9 @@ defmodule CaseManager.Events.Event do
     field :deleted_at, :utc_datetime
     field :source_id, :string
     field :timestamp, :utc_datetime
+
+    belongs_to :user, CaseManager.Accounts.User
+
     # TODO disect non json error when activating a non existing column
     # field :edited_at, :utc_datetime
 
@@ -51,6 +54,12 @@ defmodule CaseManager.Events.Event do
     |> truncate_field(:body, 65_535)
     |> put_timestamp_if_nil(:received_at)
     |> unique_constraint([:type, :source_id], name: :events_type_source_id_index)
+  end
+
+  def changeset(event, attrs, user) do
+    event
+    |> changeset(attrs)
+    |> put_assoc(:user, user)
   end
 
   defp validate_body_not_empty_if_no_attachment(changeset) do

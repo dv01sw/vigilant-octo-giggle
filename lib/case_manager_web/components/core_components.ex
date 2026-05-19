@@ -957,7 +957,7 @@ defmodule CaseManagerWeb.CoreComponents do
           </div>
         </div>
       </div>
-      <div class="text-wrap break-words text-sm mb-1">
+      <div class="text-wrap break-words text-sm mb-2 mt-2">
         {render_slot(@inner_block)}
       </div>
       {render_slot(@timestamp)}

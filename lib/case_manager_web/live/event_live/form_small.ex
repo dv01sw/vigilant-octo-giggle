@@ -6,7 +6,6 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
 
   @impl true
 
-  # TODO Remove margin-top
   def render(assigns) do
     ~H"""
     <div>
@@ -20,11 +19,9 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         <section
           phx-drop-target={@uploads.attachments.ref}
           class="min-h-24 w-full phx-drop-target-active:border-primary-300 phx-drop-target-active:border-dashed rounded-md phx-drop-target-active:border-5"
-
         >
           <.input field={@form[:type]} type="hidden" value="log_entry" />
           <.input field={@form[:title]} type="hidden" value={@case.name} />
-          <.input field={@form[:from]} type="hidden" value={@current_scope.user.name} />
           <.input field={@form[:cases]} type="hidden" value={@case.id} />
           <div class="shadow">
             <.input
@@ -166,7 +163,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
       uploaded_params = Enum.map(uploaded_files, fn path -> %{path: path} end)
       event_params = Map.put(event_params, "attachments", uploaded_params)
 
-      case Events.create_event(event_params) do
+      case Events.create_event(event_params, socket.assigns.current_scope.user) do
         {:ok, event} ->
           notify_parent({:saved, event})
 

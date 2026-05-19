@@ -21,6 +21,8 @@
       <.markdown text={@loaded_resource.body} />
     </:item>
     <:item title="From">{@loaded_resource.from}</:item>
+    <:item if={@loaded_resource.user} title="User">{@loaded_resource.user.name}</:item>
+
     <:item title="Cases">
       <%= for case <- @loaded_resource.cases do %>
         <div class={"#{if case.status == :open, do: "bg-emerald-200 border-emerald-300", else: "bg-gray-200 border-gray-300" } border rounded-md px-2 py-1"}>

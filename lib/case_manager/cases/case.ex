@@ -21,7 +21,6 @@ defmodule CaseManager.Cases.Case do
         preload: [:involved_actor]
 
     [
-      :events,
       :nationalities,
       :departure_place,
       :arrival_place,
@@ -33,7 +32,8 @@ defmodule CaseManager.Cases.Case do
       :actors_disembarked,
       :actors_assisted,
       :tags,
-      positions: pos_query
+      positions: pos_query,
+      events: [:user, :attachments]
     ]
   end
 

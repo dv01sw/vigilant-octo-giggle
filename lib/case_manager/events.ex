@@ -18,7 +18,7 @@ defmodule CaseManager.Events do
 
   """
   def list_events() do
-    Repo.all(from e in Event, order_by: [desc: e.received_at])
+    Repo.all(from e in Event, order_by: [desc: e.received_at], preload: [:user])
   end
 
   @doc """
@@ -31,7 +31,9 @@ defmodule CaseManager.Events do
 
   """
   def list_events(params) do
-    Flop.validate_and_run(Event, params, for: Event)
+    Event
+    |> preload([:user])
+    |> Flop.validate_and_run(params, for: Event)
   end
 
   @doc """
@@ -47,7 +49,7 @@ defmodule CaseManager.Events do
         join: c in assoc(e, :cases),
         where: c.id == ^case_id,
         order_by: [desc: e.received_at],
-        preload: [:cases]
+        preload: [:cases, :user, :attachments]
     )
   end
 
@@ -70,7 +72,7 @@ defmodule CaseManager.Events do
     Repo.one!(
       from c in Event,
         where: c.id == ^id,
-        preload: ^if(preload, do: [:cases], else: [])
+        preload: ^if(preload, do: [:cases, :user, :attachments], else: [])
     )
   end
 
@@ -86,9 +88,19 @@ defmodule CaseManager.Events do
       {:error, %Ecto.Changeset{}}
 
   """
-  def create_event(attrs \\ %{}) do
+
+  def create_event(attrs \\ %{}, user \\ nil)
+
+  def create_event(attrs, nil) do
     %Event{}
     |> Event.changeset(attrs)
+    |> Repo.insert()
+    |> broadcast(:event_created)
+  end
+
+  def create_event(attrs, user) do
+    %Event{}
+    |> Event.changeset(attrs, user)
     |> Repo.insert()
     |> broadcast(:event_created)
   end
@@ -191,6 +203,7 @@ defmodule CaseManager.Events do
   def broadcast({:error, changeset}, _change_type), do: {:error, changeset}
 
   def broadcast({:ok, event}, change_type) do
+    event = preload_event_for_broadcast(event)
     Phoenix.PubSub.broadcast(CaseManager.PubSub, "events", {change_type, event})
     {:ok, event}
   end
@@ -209,4 +222,8 @@ defmodule CaseManager.Events do
   end
 
   def event_of_case?(_event, _case), do: false
+
+  defp preload_event_for_broadcast(%Event{} = event) do
+    Repo.preload(event, [:cases, :user, :attachments])
+  end
 end
