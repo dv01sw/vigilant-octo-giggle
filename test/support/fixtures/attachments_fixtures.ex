@@ -11,7 +11,10 @@ defmodule CaseManager.AttachmentsFixtures do
     {:ok, attachment} =
       attrs
       |> Enum.into(%{
-        path: "some path"
+        path: "some path",
+        original_filename: "some-file.txt",
+        storage: :local,
+        content_type: "application/octet-stream"
       })
       |> CaseManager.Attachments.create_attachment()
 

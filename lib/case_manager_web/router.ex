@@ -59,13 +59,6 @@ defmodule CaseManagerWeb.Router do
     plug :verify_api_is_enabled
   end
 
-  pipeline :fallback_static do
-    plug Plug.Static,
-      at: "/priv/static/uploads",
-      from: {CaseManager.Uploads, :local_uploads_dir, []},
-      gzip: false
-  end
-
   ## Routes that require admin users
   scope "/", CaseManagerWeb do
     pipe_through [:browser, :require_admin_user]
@@ -84,6 +77,8 @@ defmodule CaseManagerWeb.Router do
   ## Routes that require logged-in
   scope "/", CaseManagerWeb do
     pipe_through [:browser, :require_regular_user]
+
+    get "/attachments/:id/file", AttachmentController, :file
 
     live_session :require_regular_user,
       on_mount: [

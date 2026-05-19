@@ -13,6 +13,7 @@ defmodule CaseManager.Application do
       CaseManager.LivePositionsRepo,
       {DNSCluster, query: Application.get_env(:case_manager, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: CaseManager.PubSub},
+      {Task.Supervisor, name: CaseManager.UploadTaskSupervisor},
       # Start the Finch HTTP client for sending emails
       {Finch, name: CaseManager.Finch},
       # Start the FetchCoordinator

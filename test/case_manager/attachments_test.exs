@@ -21,10 +21,29 @@ defmodule CaseManager.AttachmentsTest do
     end
 
     test "create_attachment/1 with valid data creates a attachment" do
-      valid_attrs = %{path: "some path"}
+      valid_attrs = %{
+        path: "some path",
+        original_filename: "report.pdf",
+        storage: :s3,
+        content_type: "application/pdf"
+      }
 
       assert {:ok, %Attachment{} = attachment} = Attachments.create_attachment(valid_attrs)
       assert attachment.path == "some path"
+      assert attachment.original_filename == "report.pdf"
+      assert attachment.storage == :s3
+      assert attachment.content_type == "application/pdf"
+    end
+
+    test "create_attachment/1 defaults storage to local" do
+      assert {:ok, %Attachment{} = attachment} =
+               Attachments.create_attachment(%{
+                 path: "some path",
+                 original_filename: "report.pdf",
+                 content_type: "application/pdf"
+               })
+
+      assert attachment.storage == :local
     end
 
     test "create_attachment/1 with invalid data returns error changeset" do
@@ -33,12 +52,21 @@ defmodule CaseManager.AttachmentsTest do
 
     test "update_attachment/2 with valid data updates the attachment" do
       attachment = attachment_fixture()
-      update_attrs = %{path: "some updated path"}
+
+      update_attrs = %{
+        path: "some updated path",
+        original_filename: "image.png",
+        storage: :s3,
+        content_type: "image/png"
+      }
 
       assert {:ok, %Attachment{} = attachment} =
                Attachments.update_attachment(attachment, update_attrs)
 
       assert attachment.path == "some updated path"
+      assert attachment.original_filename == "image.png"
+      assert attachment.storage == :s3
+      assert attachment.content_type == "image/png"
     end
 
     test "update_attachment/2 with invalid data returns error changeset" do

@@ -7,6 +7,7 @@ defmodule CaseManager.Attachments do
   alias CaseManager.Repo
 
   alias CaseManager.Attachments.Attachment
+  alias CaseManager.Uploads
 
   @doc """
   Returns the list of attachment.
@@ -51,7 +52,7 @@ defmodule CaseManager.Attachments do
   """
   def create_attachment(attrs) do
     %Attachment{}
-    |> Attachment.changeset(attrs)
+    |> Attachment.changeset(Uploads.prepare_attachment_attrs(attrs))
     |> Repo.insert()
   end
 

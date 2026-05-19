@@ -21,7 +21,7 @@
       <.markdown text={@loaded_resource.body} />
     </:item>
     <:item title="From">{@loaded_resource.from}</:item>
-    <:item if={@loaded_resource.user} title="User">{@loaded_resource.user.name}</:item>
+    <:item :if={@loaded_resource.user} title="User">{@loaded_resource.user.name}</:item>
 
     <:item title="Cases">
       <%= for case <- @loaded_resource.cases do %>

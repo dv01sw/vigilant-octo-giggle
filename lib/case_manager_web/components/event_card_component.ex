@@ -45,8 +45,30 @@ defmodule CaseManagerWeb.EventCardComponent do
       <:actions :if={@actions != []}>
         {render_slot(@actions)}
       </:actions>
-      <section :for={event <- event_attachments(@event)}>
-        <img src={"/priv/static/" <> event.path} />
+      <section :for={attachment <- event_attachments(@event)}>
+        <%= if attachment_image?(attachment) do %>
+          <div class="space-y-1">
+            <a href={~p"/attachments/#{attachment.id}/file"}>
+              <img
+                src={attachment_variant_url(attachment, "thumb")}
+                srcset={
+                  [
+                    "#{attachment_variant_url(attachment, "thumb")} 320w",
+                    "#{attachment_variant_url(attachment, "medium")} 800w",
+                    "#{attachment_variant_url(attachment, "large")} 1600w"
+                  ]
+                  |> Enum.join(", ")
+                }
+                sizes="(max-width: 768px) 100vw, 800px"
+              />
+            </a>
+            <p class="text-xs text-gray-500">{attachment_name(attachment)}</p>
+          </div>
+        <% else %>
+          <a href={~p"/attachments/#{attachment.id}/file"} class="text-sm text-blue-600 underline">
+            {attachment_name(attachment)}
+          </a>
+        <% end %>
       </section>
       <.render_body event={@event} />
     </.card>
@@ -130,6 +152,21 @@ defmodule CaseManagerWeb.EventCardComponent do
       %Ecto.Association.NotLoaded{} -> []
       attachments -> attachments
     end
+  end
+
+  defp attachment_name(%{original_filename: filename, path: path}) when is_binary(filename) do
+    case String.trim(filename) do
+      "" -> Path.basename(path)
+      trimmed_filename -> trimmed_filename
+    end
+  end
+
+  defp attachment_name(%{path: path}), do: Path.basename(path)
+
+  defp attachment_image?(attachment), do: CaseManager.Uploads.image_attachment?(attachment)
+
+  defp attachment_variant_url(attachment, variant) do
+    ~p"/attachments/#{attachment.id}/file?variant=#{variant}"
   end
 
   defp show_user_avatar?(event) do

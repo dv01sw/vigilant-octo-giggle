@@ -63,7 +63,9 @@ defmodule CaseManager.Events.Event do
   end
 
   defp validate_body_not_empty_if_no_attachment(changeset) do
-    if Enum.empty?(get_field(changeset, :attachments)) do
+    attachments = get_field(changeset, :attachments, [])
+
+    if Enum.empty?(attachments) do
       validate_required(changeset, :body)
     else
       changeset

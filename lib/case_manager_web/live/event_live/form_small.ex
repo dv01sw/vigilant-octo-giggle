@@ -2,7 +2,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
   use CaseManagerWeb, :live_component
 
   alias CaseManager.Events
-  require Logger
+  alias CaseManager.Uploads
 
   @impl true
 
@@ -131,7 +131,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
      |> assign(assigns)
      |> assign_form(changeset)
      |> assign(:uploaded_files, [])
-     |> allow_upload(:attachments, accept: ~w(.jpg .jpeg .png .pdf), max_entries: 2)}
+     |> maybe_allow_attachments_upload()}
   end
 
   @impl true
@@ -148,19 +148,11 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
   def handle_event("save", %{"event" => event_params}, socket) do
     if can(socket.assigns.current_scope.user) |> create?(CaseManager.Events.Event) do
       uploaded_files =
-        consume_uploaded_entries(socket, :attachments, fn %{path: path}, _entry ->
-          dest =
-            Path.join(
-              Application.app_dir(:case_manager, "priv/static/uploads"),
-              Path.basename(path)
-            )
-
-          # You will need to create `priv/static/uploads` for `File.cp!/2` to work.
-          File.cp!(path, dest)
-          {:ok, ~p"/uploads/#{Path.basename(dest)}"}
+        consume_uploaded_entries(socket, :attachments, fn meta, entry ->
+          consume_attachment_entry(meta, entry)
         end)
 
-      uploaded_params = Enum.map(uploaded_files, fn path -> %{path: path} end)
+      uploaded_params = Enum.map(uploaded_files, &Map.new(&1))
       event_params = Map.put(event_params, "attachments", uploaded_params)
 
       case Events.create_event(event_params, socket.assigns.current_scope.user) do
@@ -183,8 +175,67 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
     end
   end
 
+  @impl true
+  def handle_event("cancel-upload", %{"ref" => ref}, socket) do
+    {:noreply, cancel_upload(socket, :attachments, ref)}
+  end
+
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do
     assign(socket, :form, to_form(changeset))
+  end
+
+  defp maybe_allow_attachments_upload(socket) do
+    if upload_allowed?(socket, :attachments) do
+      socket
+    else
+      allow_attachments_upload(socket)
+    end
+  end
+
+  defp allow_attachments_upload(socket) do
+    opts = [accept: ~w(.jpg .jpeg .png .pdf), max_entries: 2]
+
+    if CaseManager.Uploads.s3_enabled?() do
+      allow_upload(socket, :attachments, Keyword.put(opts, :external, &presign_upload/2))
+    else
+      allow_upload(socket, :attachments, opts)
+    end
+  end
+
+  defp upload_allowed?(socket, name) do
+    match?(%{^name => _}, socket.assigns[:uploads] || %{})
+  end
+
+  defp presign_upload(entry, socket) do
+    {:ok, meta} = Uploads.presign_put(entry)
+
+    {:ok, Map.put(meta, :uploader, "S3"), socket}
+  end
+
+  defp consume_attachment_entry(%{key: key}, entry) do
+    {:ok,
+     Uploads.prepare_attachment_attrs(%{
+       path: key,
+       original_filename: entry.client_name,
+       storage: :s3,
+       content_type: MIME.from_path(key)
+     })}
+  end
+
+  defp consume_attachment_entry(%{path: path}, entry) do
+    Uploads.ensure_local_uploads_dir!()
+
+    filename = "#{entry.uuid}#{Path.extname(entry.client_name)}"
+    destination = Path.join(Uploads.local_uploads_dir(), filename)
+    File.cp!(path, destination)
+
+    {:ok,
+     Uploads.prepare_attachment_attrs(%{
+       path: Path.join("uploads", filename),
+       original_filename: entry.client_name,
+       storage: :local,
+       content_type: entry.client_type || MIME.from_path(entry.client_name)
+     })}
   end
 
   defp error_to_string(:too_large), do: "Too large"

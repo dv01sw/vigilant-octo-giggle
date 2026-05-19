@@ -3,6 +3,7 @@ defmodule CaseManager.EventsTest do
 
   alias CaseManager.Events
   alias CaseManager.Events.Event
+  alias CaseManager.Uploads
 
   import CaseManager.EventsFixtures
   import CaseManager.CasesFixtures
@@ -17,12 +18,18 @@ defmodule CaseManager.EventsTest do
 
     test "list_events/0 returns all events" do
       event = event_fixture()
-      assert Events.list_events() == [event]
+      assert [%Event{id: id}] = Events.list_events()
+      assert id == event.id
     end
 
     test "get_event!/1 returns the event with given id" do
       event = event_fixture()
-      assert Events.get_event!(event.id, false) == event
+      fetched_event = Events.get_event!(event.id, false)
+
+      assert fetched_event.id == event.id
+      assert fetched_event.body == event.body
+      assert fetched_event.title == event.title
+      assert fetched_event.type == event.type
     end
 
     test "create_event/1 with valid data creates a event" do
@@ -37,6 +44,138 @@ defmodule CaseManager.EventsTest do
       assert event.body == "some body"
       assert event.title == "some title"
       assert event.type == "some type"
+    end
+
+    test "create_event/1 broadcasts event_created and requests image variant generation" do
+      Events.subscribe()
+      Uploads.subscribe()
+
+      assert {:ok, %Event{} = event} =
+               Events.create_event(%{
+                 type: "log_entry",
+                 cases: [],
+                 attachments: [
+                   %{
+                     path: "uploads/event-attachment.png",
+                     storage: :local,
+                     content_type: "image/png"
+                   }
+                 ]
+               })
+
+      event_id = event.id
+      [attachment] = event.attachments
+
+      assert_receive {:event_created, %{id: ^event_id}}, 200
+      assert_receive {:generate_attachment_variants, [attachment_id]}, 200
+      assert attachment_id == attachment.id
+      refute_receive {:event_updated, %{id: ^event_id}}, 200
+    end
+
+    test "update_event/2 requests image variant generation for incomplete image attachments" do
+      Uploads.subscribe()
+
+      assert {:ok, %Event{} = event} =
+               Events.create_event(%{
+                 type: "log_entry",
+                 body: "initial body",
+                 cases: [],
+                 attachments: [
+                   %{
+                     path: "uploads/update-attachment.txt",
+                     storage: :local,
+                     content_type: "text/plain"
+                   }
+                 ]
+               })
+
+      refute_receive {:generate_attachment_variants, _attachment_ids}, 200
+
+      assert {:ok, %Event{} = updated_event} =
+               Events.update_event(event, %{
+                 attachments: [
+                   %{
+                     path: "uploads/update-attachment.png",
+                     storage: :local,
+                     content_type: "image/png"
+                   }
+                 ]
+               })
+
+      [attachment] = updated_event.attachments
+      assert_receive {:generate_attachment_variants, [attachment_id]}, 200
+      assert attachment_id == attachment.id
+    end
+
+    test "create_or_update_event_from_source_id/1 requests image variant generation" do
+      Uploads.subscribe()
+
+      assert {:ok, %Event{} = event} =
+               Events.create_or_update_event_from_source_id(%{
+                 source_id: "source-#{System.unique_integer([:positive])}",
+                 type: "log_entry",
+                 body: "body",
+                 attachments: [
+                   %{
+                     path: "uploads/source-event.png",
+                     storage: :local,
+                     content_type: "image/png"
+                   }
+                 ]
+               })
+
+      [attachment] = event.attachments
+      assert_receive {:generate_attachment_variants, [attachment_id]}, 200
+      assert attachment_id == attachment.id
+    end
+
+    test "create_event/1 does not request image variant generation for non-image attachments" do
+      Uploads.subscribe()
+
+      assert {:ok, %Event{}} =
+               Events.create_event(%{
+                 type: "log_entry",
+                 body: nil,
+                 cases: [],
+                 attachments: [
+                   %{
+                     path: "uploads/proof.pdf",
+                     storage: :local,
+                     content_type: "application/pdf"
+                   }
+                 ]
+               })
+
+      refute_receive {:generate_attachment_variants, _attachment_ids}, 200
+    end
+
+    test "create_event/1 does not request image variant generation when metadata is complete" do
+      Uploads.subscribe()
+
+      complete_variants = %{
+        "thumb" => %{"path" => nil, "width" => 320, "height" => 320},
+        "medium" => %{"path" => nil, "width" => 800, "height" => 800},
+        "large" => %{"path" => nil, "width" => 1600, "height" => 1600}
+      }
+
+      assert {:ok, %Event{}} =
+               Events.create_event(%{
+                 type: "log_entry",
+                 body: nil,
+                 cases: [],
+                 attachments: [
+                   %{
+                     path: "uploads/already-sized.png",
+                     storage: :local,
+                     content_type: "image/png",
+                     width: 1600,
+                     height: 1200,
+                     variants: complete_variants
+                   }
+                 ]
+               })
+
+      refute_receive {:generate_attachment_variants, _attachment_ids}, 200
     end
 
     test "create_event/1 with no data returns error changeset" do
@@ -137,7 +276,12 @@ defmodule CaseManager.EventsTest do
     test "update_event/2 with invalid data returns error changeset" do
       event = event_fixture()
       assert {:error, %Ecto.Changeset{}} = Events.update_event(event, @invalid_attrs)
-      assert event == Events.get_event!(event.id, false)
+      reloaded_event = Events.get_event!(event.id, false)
+
+      assert reloaded_event.id == event.id
+      assert reloaded_event.body == event.body
+      assert reloaded_event.title == event.title
+      assert reloaded_event.type == event.type
     end
 
     test "update_event/2 rejects removing the last attachment without a body" do

@@ -114,6 +114,33 @@ defmodule CaseManagerWeb.EventCardComponentTest do
     assert rendered =~ "<a href=\"#\">Delete</a>"
   end
 
+  test "renders attachment file routes" do
+    event =
+      event_fixture()
+      |> Map.put(:attachments, [
+        %{id: 123, path: "uploads/example.png", original_filename: "evidence-photo.png"},
+        %{id: 456, path: "uploads/example.pdf"}
+      ])
+
+    assigns = %{event: event}
+
+    rendered =
+      rendered_to_string(~H"""
+      <.event_card event={@event} />
+      """)
+
+    assert rendered =~ ~s(href="/attachments/123/file")
+    assert rendered =~ ~s(src="/attachments/123/file?variant=thumb")
+
+    assert rendered =~
+             ~s(srcset="/attachments/123/file?variant=thumb 320w, /attachments/123/file?variant=medium 800w, /attachments/123/file?variant=large 1600w")
+
+    assert rendered =~ ~s|sizes="(max-width: 768px) 100vw, 800px"|
+    assert rendered =~ "evidence-photo.png"
+    assert rendered =~ ~s(href="/attachments/456/file")
+    assert rendered =~ "example.pdf"
+  end
+
   defp email_event_fixture do
     %{
       id: "evt-456",

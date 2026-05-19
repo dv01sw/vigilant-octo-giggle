@@ -96,6 +96,7 @@ defmodule CaseManager.Events do
     |> Event.changeset(attrs)
     |> Repo.insert()
     |> broadcast(:event_created)
+    |> maybe_request_attachment_variants()
   end
 
   def create_event(attrs, user) do
@@ -103,6 +104,7 @@ defmodule CaseManager.Events do
     |> Event.changeset(attrs, user)
     |> Repo.insert()
     |> broadcast(:event_created)
+    |> maybe_request_attachment_variants()
   end
 
   @doc """
@@ -123,6 +125,7 @@ defmodule CaseManager.Events do
     |> Event.changeset(attrs)
     |> Repo.update()
     |> broadcast(:event_updated)
+    |> maybe_request_attachment_variants()
   end
 
   @doc """
@@ -191,8 +194,13 @@ defmodule CaseManager.Events do
       end)
 
     case result do
-      {:ok, event} -> broadcast({:ok, event}, :event_updated)
-      {:error, _reason} -> result
+      {:ok, event} ->
+        {:ok, event}
+        |> broadcast(:event_updated)
+        |> maybe_request_attachment_variants()
+
+      {:error, _reason} ->
+        result
     end
   end
 
@@ -226,4 +234,11 @@ defmodule CaseManager.Events do
   defp preload_event_for_broadcast(%Event{} = event) do
     Repo.preload(event, [:cases, :user, :attachments])
   end
+
+  defp maybe_request_attachment_variants({:ok, %Event{} = event}) do
+    CaseManager.Uploads.request_variant_generation(event.attachments)
+    {:ok, event}
+  end
+
+  defp maybe_request_attachment_variants({:error, _changeset} = result), do: result
 end

@@ -38,6 +38,7 @@ import { WindowTool } from "./window_tool";
 import { toolStateManager } from "./tool_state_manager.js";
 import { groupItems } from "./date_grouping.js";
 import { observeMonthPolyfills } from "./month_polyfill.js";
+import Uploaders from "./uploaders.js";
 
 // Formatting buttons
 import "@github/markdown-toolbar-element";
@@ -201,6 +202,7 @@ const csrfToken = document
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: { _csrf_token: csrfToken },
+  uploaders: Uploaders,
   hooks: Hooks,
   dom: {
     onBeforeElUpdated: (fromEl, toEl) => {
