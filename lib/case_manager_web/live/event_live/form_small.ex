@@ -193,7 +193,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
   end
 
   defp allow_attachments_upload(socket) do
-    opts = [accept: ~w(.jpg .jpeg .png .pdf), max_entries: 2]
+    opts = [accept: ~w(.jpg .jpeg .png .pdf), max_entries: 10]
 
     if CaseManager.Uploads.s3_enabled?() do
       allow_upload(socket, :attachments, Keyword.put(opts, :external, &presign_upload/2))
@@ -240,7 +240,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
 
   defp error_to_string(:too_large), do: "Too large"
   defp error_to_string(:not_accepted), do: "You have selected an unacceptable file type"
-  defp error_to_string(:too_many_files), do: "You have selected too many files"
+  defp error_to_string(:too_many_files), do: "You can upload up to 10 files"
 
   defp notify_parent(msg), do: send(self(), {__MODULE__, msg})
 end

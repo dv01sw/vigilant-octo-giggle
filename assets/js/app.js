@@ -39,6 +39,7 @@ import { toolStateManager } from "./tool_state_manager.js";
 import { groupItems } from "./date_grouping.js";
 import { observeMonthPolyfills } from "./month_polyfill.js";
 import Uploaders from "./uploaders.js";
+import { AttachmentLightbox } from "./attachment_lightbox.js";
 
 // Formatting buttons
 import "@github/markdown-toolbar-element";
@@ -47,6 +48,7 @@ let Hooks = { ...colocatedHooks };
 
 Hooks.Mapbox = Mapbox;
 Hooks.WindowTool = WindowTool;
+Hooks.AttachmentLightbox = AttachmentLightbox;
 
 Hooks.FadeIn = {
   updated() {

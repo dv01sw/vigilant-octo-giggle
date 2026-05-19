@@ -119,6 +119,7 @@ defmodule CaseManagerWeb.EventCardComponentTest do
       event_fixture()
       |> Map.put(:attachments, [
         %{id: 123, path: "uploads/example.png", original_filename: "evidence-photo.png"},
+        %{id: 124, path: "uploads/scene.jpg", original_filename: "scene.jpg"},
         %{id: 456, path: "uploads/example.pdf"}
       ])
 
@@ -131,6 +132,12 @@ defmodule CaseManagerWeb.EventCardComponentTest do
 
     assert rendered =~ ~s(href="/attachments/123/file")
     assert rendered =~ ~s(src="/attachments/123/file?variant=thumb")
+    assert rendered =~ ~s(data-lightbox-group="attachment-lightbox-evt-123")
+    assert rendered =~ ~s(data-lightbox-index="0")
+    assert rendered =~ ~s(data-lightbox-index="1")
+    assert rendered =~ ~s(phx-hook="AttachmentLightbox")
+    assert rendered =~ ~s(data-lightbox-prev)
+    assert rendered =~ ~s(data-lightbox-next)
 
     assert rendered =~
              ~s(srcset="/attachments/123/file?variant=thumb 320w, /attachments/123/file?variant=medium 800w, /attachments/123/file?variant=large 1600w")
