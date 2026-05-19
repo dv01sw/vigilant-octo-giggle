@@ -10,21 +10,35 @@ stages:
   - test
   - docker
 
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - when: never
+
 variables:
   IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_NAME_CACHE: $CI_REGISTRY/civilmrcc/civilcasemanager/cache
   CACHE_KEY: $CI_COMMIT_REF_SLUG-v1
+  AST_ENABLE_MR_PIPELINES: "true"
 
-sast:
-  stage: test
+.mr-or-default-rules: &mr-or-default-rules
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+
+sobelow-sast:
   tags:
     - saas-linux-large-amd64
-include:
-  - template: Security/SAST.gitlab-ci.yml
 
 compile:
   stage: build
   image: elixir:1.18-otp-27
+  <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
   # use cache to speed up subsequent builds
@@ -42,6 +56,7 @@ compile:
 unittest:
   stage: test
   image: elixir:1.18-otp-27
+  <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
   services:
@@ -125,6 +140,7 @@ livemap-feature:
 lint:
   stage: test
   image: elixir:1.18-otp-27
+  <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
   # use cache
@@ -142,6 +158,7 @@ lint:
 static-analysis:
   stage: test
   image: elixir:1.18-otp-27
+  <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
   # use cache
@@ -159,6 +176,7 @@ static-analysis:
 dialyzer:
   stage: test
   image: elixir:1.18-otp-27
+  <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
   # use cache
@@ -176,6 +194,7 @@ dialyzer:
 js-test:
   stage: test
   image: node:20
+  <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
   cache:
@@ -192,6 +211,7 @@ js-test:
 js-lint:
   stage: test
   image: node:20
+  <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
   cache:
