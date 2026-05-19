@@ -64,8 +64,63 @@ unittest:
     - mix local.hex --force
     - mix local.rebar --force
     - mix ecto.setup
-    - mix test --exclude feature --cover 
+    - mix test --cover
   coverage: '/\d+.\d+\%\s+\|\s+Total/'
+
+livemap-feature:
+  stage: test
+  image: elixir:1.18-otp-27
+  tags:
+    - saas-linux-large-amd64
+  services:
+    - name: postgis/postgis:17-3.4-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: phx_gitlab_ci_cd_test
+    POSTGRES_HOST: postgres
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: "postgres"
+    MIX_ENV: "test"
+    WALLABY_CHROME_BINARY: "/usr/bin/chromium"
+    WALLABY_CHROMEDRIVER_PATH: "/usr/bin/chromedriver"
+  cache:
+    key: ${CACHE_KEY}
+    paths:
+      - _build
+      - deps
+      - assets/node_modules/
+  script:
+    - apt-get update
+    - apt-get install -y chromium chromium-driver nodejs npm
+    - mix deps.get
+    - mix local.hex --force
+    - mix local.rebar --force
+    - mix assets.setup
+    - mix assets.build
+    - mix ecto.setup
+    - mix test --include feature --include livemap_feature --include requires_wallaby --only livemap_feature
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - .gitlab-ci.yml
+        - mix.exs
+        - mix.lock
+        - config/test.exs
+        - test/test_helper.exs
+        - test/features/map_feature_test.exs
+        - lib/case_manager/geo_tools.ex
+        - lib/case_manager/live_positions_service.ex
+        - lib/datasources/live_positions_supervisor.ex
+        - lib/case_manager_web/router.ex
+        - lib/case_manager_web/controllers/home_controller.ex
+        - lib/case_manager_web/components/navigation_component.ex
+        - lib/case_manager_web/components/extended_components.ex
+        - lib/case_manager_web/live/live_map/**/*
+        - assets/css/**/*
+        - assets/map_data/**/*
+        - assets/package.json
+        - assets/package-lock.json
+        - assets/js/**
 
 lint:
   stage: test

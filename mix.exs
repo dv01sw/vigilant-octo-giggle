@@ -34,7 +34,7 @@ defmodule CaseManager.MixProject do
           CaseManager.FetchManager,
           CaseManager.FetchSupervisor
         ],
-        summary: [threshold: 60]
+        summary: [threshold: 70]
       ],
       dialyzer: [plt_add_apps: [:mix]]
     ]
@@ -153,12 +153,14 @@ defmodule CaseManager.MixProject do
       "assets.build": [
         "compile",
         "cmd --cd assets npm ci",
+        &ensure_static_asset_dirs/1,
         "phx.copy default",
         "tailwind case_manager",
         "esbuild case_manager"
       ],
       "assets.deploy": [
         "cmd --cd assets npm ci",
+        &ensure_static_asset_dirs/1,
         "tailwind case_manager --minify",
         "esbuild case_manager --minify --metafile=meta.json --main-fields=module,main",
         "phx.copy default",
@@ -169,10 +171,16 @@ defmodule CaseManager.MixProject do
         "deps.unlock --unused",
         "format",
         "credo --all",
-        "test --exclude feature"
+        "test"
       ],
       docs: ["docs", &copy_images/1]
     ]
+  end
+
+  defp ensure_static_asset_dirs(_) do
+    "priv/static/assets"
+    |> Path.expand(__DIR__)
+    |> File.mkdir_p!()
   end
 
   defp copy_images(_) do

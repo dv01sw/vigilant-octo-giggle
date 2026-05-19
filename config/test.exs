@@ -56,9 +56,16 @@ config :phoenix_live_view,
 config :wallaby,
   otp_app: :case_manager,
   chromedriver: [
+    path: System.get_env("WALLABY_CHROMEDRIVER_PATH") || "chromedriver",
+    binary: System.get_env("WALLABY_CHROME_BINARY"),
+    headless: true,
     capabilities: %{
       chromeOptions: %{
         args: [
+          "--no-sandbox",
+          "--disable-dev-shm-usage",
+          "--disable-gpu",
+          "window-size=1280,800",
           "--enable-webgl",
           "--ignore-gpu-blocklist"
         ]
