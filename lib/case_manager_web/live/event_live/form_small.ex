@@ -16,99 +16,16 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         phx-change="validate"
         phx-submit="save"
       >
-        <section
-          phx-drop-target={@uploads.attachments.ref}
-          class="min-h-24 w-full phx-drop-target-active:border-primary-300 phx-drop-target-active:border-dashed rounded-md phx-drop-target-active:border-5"
-        >
-          <.input field={@form[:type]} type="hidden" value="log_entry" />
-          <.input field={@form[:title]} type="hidden" value={@case.name} />
-          <.input field={@form[:cases]} type="hidden" value={@case.id} />
-          <div class="shadow">
-            <.input
-              id="event_form_small_textarea"
-              field={@form[:body]}
-              type="textarea"
-              class="textarea w-full mb-0 !rounded-b-none rounded-t-md"
-              wrapper_class="flex-col-reverse !items-start !mb-0 p-0"
-              placeholder={gettext("Add a new comment")}
-            />
-
-            <.live_file_input hidden upload={@uploads.attachments} />
-
-            <section>
-              <%!-- render each attachments entry --%>
-              <article :for={entry <- @uploads.attachments.entries} class="upload-entry">
-                <figure>
-                  <.live_img_preview entry={entry} />
-                  <figcaption>{entry.client_name}</figcaption>
-                </figure>
-
-                <%!-- entry.progress will update automatically for in-flight entries --%>
-                <progress value={entry.progress} max="100">{entry.progress}% </progress>
-
-                <%!-- a regular click event whose handler will invoke Phoenix.LiveView.cancel_upload/3 --%>
-                <button
-                  type="button"
-                  phx-click="cancel-upload"
-                  phx-value-ref={entry.ref}
-                  aria-label="cancel"
-                >
-                  &times;
-                </button>
-
-                <%!-- Phoenix.Component.upload_errors/2 returns a list of error atoms --%>
-                <p :for={err <- upload_errors(@uploads.attachments, entry)} class="alert alert-danger">
-                  {error_to_string(err)}
-                </p>
-              </article>
-
-              <%!-- Phoenix.Component.upload_errors/1 returns a list of error atoms --%>
-              <p :for={err <- upload_errors(@uploads.attachments)} class="alert alert-danger">
-                {error_to_string(err)}
-              </p>
-            </section>
-
-            <markdown-toolbar
-              for="event_form_small_textarea"
-              class="flex !mt-0 items-center space-x-1 p-1 bg-gray-100 border-b border-x rounded-b-md"
-            >
-              <md-bold class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
-                <.icon name="hero-bold" class="h-5 w-5" />
-                <span class="sr-only">Bold</span>
-              </md-bold>
-              <md-italic class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
-                <.icon name="hero-italic" class="h-5 w-5" />
-                <span class="sr-only">Italic</span>
-              </md-italic>
-              <md-quote class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
-                <.icon name="hero-chat-bubble-left-ellipsis" class="h-5 w-5" />
-                <span class="sr-only">Quote</span>
-              </md-quote>
-              <md-code class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
-                <.icon name="hero-code-bracket" class="h-5 w-5" />
-                <span class="sr-only">Code</span>
-              </md-code>
-              <md-link class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
-                <.icon name="hero-link" class="h-5 w-5" />
-                <span class="sr-only">Link</span>
-              </md-link>
-              <md-strikethrough class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
-                <.icon name="hero-strikethrough" class="h-5 w-5" />
-                <span class="sr-only">Strikethrough</span>
-              </md-strikethrough>
-              <md-unordered-list class="px-1 pt-0.5 pb-1 rounded hover:bg-gray-200">
-                <.icon name="hero-list-bullet" class="h-5 w-5" />
-                <span class="sr-only">Unordered List</span>
-              </md-unordered-list>
-              <upload-button>
-                <label for={@uploads.attachments.ref}>
-                  <.icon name="hero-paper-clip" class="h-5 w-5" />
-                  <span class="sr-only">Add file</span>
-                </label>
-              </upload-button>
-            </markdown-toolbar>
-          </div>
-        </section>
+        <.input field={@form[:type]} type="hidden" value="log_entry" />
+        <.input field={@form[:title]} type="hidden" value={@case.name} />
+        <.input field={@form[:cases]} type="hidden" value={@case.id} />
+        <.comment_composer
+          form={@form}
+          uploads={@uploads}
+          target={@myself}
+          textarea_id="event_form_small_textarea"
+          placeholder={gettext("Add a new comment")}
+        />
         <:actions>
           <.button
             phx-disable-with="Saving..."
@@ -237,10 +154,6 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
        content_type: entry.client_type || MIME.from_path(entry.client_name)
      })}
   end
-
-  defp error_to_string(:too_large), do: "Too large"
-  defp error_to_string(:not_accepted), do: "You have selected an unacceptable file type"
-  defp error_to_string(:too_many_files), do: "You can upload up to 10 files"
 
   defp notify_parent(msg), do: send(self(), {__MODULE__, msg})
 end
