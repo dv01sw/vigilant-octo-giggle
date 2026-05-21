@@ -30,6 +30,13 @@
         </div>
       <% end %>
     </:item>
+    <:item :if={@loaded_resource.attachments != []} title="Attachments">
+      <div class="space-y-3">
+        <%= for attachment <- @loaded_resource.attachments do %>
+          <.attachment attachment={attachment} class="max-w-xl" />
+        <% end %>
+      </div>
+    </:item>
   </.list>
 
   <.back navigate={~p"/events"}>Back to events</.back>

@@ -91,4 +91,37 @@ defmodule CaseManagerWeb.ExtendedComponentsTest do
       assert html =~ "phx:set-theme"
     end
   end
+
+  describe "attachment/1" do
+    test "renders image attachment with responsive sources and subtitle" do
+      attachment = %{
+        id: 123,
+        path: "uploads/example.png",
+        original_filename: "evidence-photo.png"
+      }
+
+      html = render_component(&ExtendedComponents.attachment/1, %{attachment: attachment})
+
+      assert html =~ ~s(href="/attachments/123/file")
+      assert html =~ ~s(src="/attachments/123/file?variant=thumb")
+
+      assert html =~
+               ~s(srcset="/attachments/123/file?variant=thumb 320w, /attachments/123/file?variant=medium 800w, /attachments/123/file?variant=large 1600w")
+
+      assert html =~ ~s|sizes="(max-width: 768px) 100vw, 800px"|
+      assert html =~ "evidence-photo.png"
+    end
+
+    test "renders file attachment as rounded box with document icon" do
+      attachment = %{id: 456, path: "uploads/example.pdf", original_filename: "report.pdf"}
+
+      html = render_component(&ExtendedComponents.attachment/1, %{attachment: attachment})
+
+      assert html =~ ~s(href="/attachments/456/file")
+      assert html =~ "report.pdf"
+      assert html =~ "rounded-xl"
+      assert html =~ "hero-document"
+      refute html =~ "?variant=thumb"
+    end
+  end
 end

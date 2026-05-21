@@ -1,5 +1,6 @@
 defmodule CaseManagerWeb.ExtendedComponents do
   use Phoenix.Component
+  use CaseManagerWeb, :verified_routes
 
   import Flop.Phoenix
   import CaseManagerWeb.CoreComponents
@@ -275,4 +276,78 @@ defmodule CaseManagerWeb.ExtendedComponents do
     </span>
     """
   end
+
+  attr :attachment, :map, required: true
+  attr :lightbox_group, :string, default: nil
+  attr :lightbox_index, :integer, default: nil
+  attr :class, :string, default: nil
+
+  def attachment(assigns) do
+    assigns =
+      assigns
+      |> assign(:attachment_name, attachment_name(assigns.attachment))
+      |> assign(:image_attachment?, CaseManager.Uploads.image_attachment?(assigns.attachment))
+
+    ~H"""
+    <%= if @image_attachment? do %>
+      <div class={["space-y-1", @class]}>
+        <a
+          href={~p"/attachments/#{@attachment.id}/file"}
+          class="block overflow-hidden rounded-xl bg-base-200/70 ring-1 ring-black/5"
+          data-lightbox-trigger={@lightbox_group && ""}
+          data-lightbox-group={@lightbox_group}
+          data-lightbox-index={@lightbox_index}
+        >
+          <img
+            src={~p"/attachments/#{@attachment.id}/file?variant=thumb"}
+            srcset={
+              [
+                "#{~p"/attachments/#{@attachment.id}/file?variant=thumb"} 320w",
+                "#{~p"/attachments/#{@attachment.id}/file?variant=medium"} 800w",
+                "#{~p"/attachments/#{@attachment.id}/file?variant=large"} 1600w"
+              ]
+              |> Enum.join(", ")
+            }
+            sizes="(max-width: 768px) 100vw, 800px"
+            alt={@attachment_name}
+            class="w-full cursor-zoom-in rounded-xl object-cover"
+          />
+        </a>
+        <a
+          href={~p"/attachments/#{@attachment.id}/file"}
+          class="block text-xs text-gray-500 underline-offset-2 hover:text-gray-700 hover:underline"
+          data-lightbox-filename-source={@lightbox_group && ""}
+        >
+          {@attachment_name}
+        </a>
+      </div>
+    <% else %>
+      <a
+        href={~p"/attachments/#{@attachment.id}/file"}
+        class={[
+          "group flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 shadow-sm transition hover:border-primary/40 hover:bg-base-200/60",
+          @class
+        ]}
+      >
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-base-200 text-slate-500 transition group-hover:text-primary">
+          <.icon name="hero-document" class="h-5 w-5" />
+        </div>
+        <div class="min-w-0">
+          <p class="truncate text-sm font-medium text-base-content">
+            {@attachment_name}
+          </p>
+        </div>
+      </a>
+    <% end %>
+    """
+  end
+
+  def attachment_name(%{original_filename: filename, path: path}) when is_binary(filename) do
+    case String.trim(filename) do
+      "" -> Path.basename(path)
+      trimmed_filename -> trimmed_filename
+    end
+  end
+
+  def attachment_name(%{path: path}), do: Path.basename(path)
 end

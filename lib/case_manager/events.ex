@@ -18,7 +18,7 @@ defmodule CaseManager.Events do
 
   """
   def list_events() do
-    Repo.all(from e in Event, order_by: [desc: e.received_at], preload: [:user])
+    Repo.all(from e in Event, order_by: [desc: e.received_at], preload: [:user, :attachments])
   end
 
   @doc """
@@ -32,7 +32,7 @@ defmodule CaseManager.Events do
   """
   def list_events(params) do
     Event
-    |> preload([:user])
+    |> preload([:user, :attachments])
     |> Flop.validate_and_run(params, for: Event)
   end
 

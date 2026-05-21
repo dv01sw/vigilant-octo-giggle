@@ -54,42 +54,14 @@ defmodule CaseManagerWeb.EventCardComponent do
         {render_slot(@actions)}
       </:actions>
       <section :for={attachment <- event_attachments(@event)} class="mb-2">
-        <%= if attachment_image?(attachment) do %>
-          <div class="space-y-1">
-            <a
-              href={~p"/attachments/#{attachment.id}/file"}
-              data-lightbox-trigger
-              data-lightbox-group={@lightbox_id}
-              data-lightbox-index={image_attachment_index(@image_attachments, attachment)}
-            >
-              <img
-                src={attachment_variant_url(attachment, "thumb")}
-                srcset={
-                  [
-                    "#{attachment_variant_url(attachment, "thumb")} 320w",
-                    "#{attachment_variant_url(attachment, "medium")} 800w",
-                    "#{attachment_variant_url(attachment, "large")} 1600w"
-                  ]
-                  |> Enum.join(", ")
-                }
-                sizes="(max-width: 768px) 100vw, 800px"
-                alt={attachment_name(attachment)}
-                class="cursor-zoom-in rounded-md"
-              />
-            </a>
-            <a
-              href={~p"/attachments/#{attachment.id}/file"}
-              class="block text-xs text-gray-500 underline-offset-2 hover:text-gray-700 hover:underline"
-              data-lightbox-filename-source
-            >
-              {attachment_name(attachment)}
-            </a>
-          </div>
-        <% else %>
-          <a href={~p"/attachments/#{attachment.id}/file"} class="text-sm text-blue-600 underline">
-            {attachment_name(attachment)}
-          </a>
-        <% end %>
+        <.attachment
+          attachment={attachment}
+          lightbox_group={if attachment_image?(attachment), do: @lightbox_id}
+          lightbox_index={
+            if attachment_image?(attachment),
+              do: image_attachment_index(@image_attachments, attachment)
+          }
+        />
       </section>
       <.lightbox id={@lightbox_id} items={@lightbox_items} />
       <.render_body event={@event} />
@@ -191,25 +163,12 @@ defmodule CaseManagerWeb.EventCardComponent do
       %{
         id: attachment.id,
         url: ~p"/attachments/#{attachment.id}/file",
-        label: attachment_name(attachment)
+        label: CaseManagerWeb.ExtendedComponents.attachment_name(attachment)
       }
     end)
   end
 
-  defp attachment_name(%{original_filename: filename, path: path}) when is_binary(filename) do
-    case String.trim(filename) do
-      "" -> Path.basename(path)
-      trimmed_filename -> trimmed_filename
-    end
-  end
-
-  defp attachment_name(%{path: path}), do: Path.basename(path)
-
   defp attachment_image?(attachment), do: CaseManager.Uploads.image_attachment?(attachment)
-
-  defp attachment_variant_url(attachment, variant) do
-    ~p"/attachments/#{attachment.id}/file?variant=#{variant}"
-  end
 
   defp show_user_avatar?(event) do
     case event_user(event) do

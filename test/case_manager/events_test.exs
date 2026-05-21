@@ -22,6 +22,35 @@ defmodule CaseManager.EventsTest do
       assert id == event.id
     end
 
+    test "list_events/0 preloads attachments" do
+      attachment =
+        CaseManager.AttachmentsFixtures.attachment_fixture(%{
+          path: "uploads/list-events-proof.pdf",
+          original_filename: "proof.pdf",
+          content_type: "application/pdf"
+        })
+
+      event =
+        event_fixture(%{
+          attachments: [
+            %{
+              path: attachment.path,
+              original_filename: attachment.original_filename,
+              storage: attachment.storage,
+              content_type: attachment.content_type
+            }
+          ],
+          type: "log_entry"
+        })
+
+      [listed_event] = Events.list_events()
+
+      assert listed_event.id == event.id
+      assert Ecto.assoc_loaded?(listed_event.attachments)
+      assert length(listed_event.attachments) == 1
+      assert Enum.map(listed_event.attachments, & &1.original_filename) == ["proof.pdf"]
+    end
+
     test "get_event!/1 returns the event with given id" do
       event = event_fixture()
       fetched_event = Events.get_event!(event.id, false)

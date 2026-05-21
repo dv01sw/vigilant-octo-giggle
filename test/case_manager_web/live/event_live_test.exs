@@ -2,6 +2,7 @@ defmodule CaseManagerWeb.EventLiveTest do
   use CaseManagerWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
+  import CaseManager.AttachmentsFixtures
   import CaseManager.EventsFixtures
 
   import CaseManagerWeb.LoginUtils
@@ -66,6 +67,34 @@ defmodule CaseManagerWeb.EventLiveTest do
       assert html =~ event.title
     end
 
+    test "lists persisted attachments on events index", %{conn: conn} do
+      attachment =
+        attachment_fixture(%{
+          path: "uploads/index-attachment-proof.pdf",
+          original_filename: "index-proof.pdf",
+          content_type: "application/pdf"
+        })
+
+      event =
+        event_fixture(%{
+          attachments: [
+            %{
+              path: attachment.path,
+              original_filename: attachment.original_filename,
+              storage: attachment.storage,
+              content_type: attachment.content_type
+            }
+          ],
+          type: "log_entry"
+        })
+
+      {:ok, _index_live, html} = live(conn, ~p"/events")
+
+      assert html =~ event.title
+      assert html =~ "/attachments/"
+      assert html =~ "index-proof.pdf"
+    end
+
     test "saves new event", %{conn: conn} do
       {:ok, index_live, _html} = live(conn, ~p"/events")
 
@@ -128,6 +157,35 @@ defmodule CaseManagerWeb.EventLiveTest do
 
       assert html =~ "Show Event"
       assert html =~ event.body
+    end
+
+    test "displays event attachments", %{conn: conn} do
+      attachment =
+        attachment_fixture(%{
+          path: "uploads/show-attachment.png",
+          original_filename: "show-proof.png",
+          content_type: "image/png"
+        })
+
+      event =
+        event_fixture(%{
+          attachments: [
+            %{
+              path: attachment.path,
+              original_filename: attachment.original_filename,
+              storage: attachment.storage,
+              content_type: attachment.content_type
+            }
+          ],
+          type: "log_entry"
+        })
+
+      {:ok, _show_live, html} = live(conn, ~p"/events/#{event}")
+
+      assert html =~ "Attachments"
+      assert html =~ "/attachments/"
+      assert html =~ "?variant=thumb"
+      assert html =~ "show-proof.png"
     end
 
     test "updates event within modal", %{conn: conn, event: event} do
