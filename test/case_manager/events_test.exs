@@ -239,6 +239,24 @@ defmodule CaseManager.EventsTest do
       assert length(event.attachments) == 1
     end
 
+    test "create_event/1 rejects unsafe local attachment paths" do
+      assert {:error, changeset} =
+               Events.create_event(%{
+                 type: "log_entry",
+                 body: nil,
+                 cases: [],
+                 attachments: [
+                   %{
+                     path: "../../etc/passwd",
+                     storage: :local,
+                     content_type: "text/plain"
+                   }
+                 ]
+               })
+
+      assert [%{path: ["must stay within uploads storage"]}] = errors_on(changeset).attachments
+    end
+
     test "create_event/1 can assign cases by reference" do
       case = case_fixture()
 
