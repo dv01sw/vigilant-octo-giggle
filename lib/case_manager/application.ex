@@ -7,21 +7,23 @@ defmodule CaseManager.Application do
 
   @impl true
   def start(_type, _args) do
-    children = [
-      CaseManagerWeb.Telemetry,
-      CaseManager.Repo,
-      CaseManager.LivePositionsRepo,
-      {DNSCluster, query: Application.get_env(:case_manager, :dns_cluster_query) || :ignore},
-      {Phoenix.PubSub, name: CaseManager.PubSub},
-      {Task.Supervisor, name: CaseManager.UploadTaskSupervisor},
-      # Start the Finch HTTP client for sending emails
-      {Finch, name: CaseManager.Finch},
-      # Start the FetchCoordinator
-      {CaseManager.FetchManager, name: :fetch_manager},
-      {CaseManager.FetchSupervisor, supervisor_opts()},
-      # Start to serve requests, typically the last entry
-      CaseManagerWeb.Endpoint
-    ]
+    service_children = Application.get_env(:case_manager, :service_configs, [])
+
+    children =
+      [
+        CaseManagerWeb.Telemetry,
+        CaseManager.Repo,
+        CaseManager.LivePositionsRepo,
+        {DNSCluster, query: Application.get_env(:case_manager, :dns_cluster_query) || :ignore},
+        {Phoenix.PubSub, name: CaseManager.PubSub},
+        # Start the Finch HTTP client for sending emails
+        {Finch, name: CaseManager.Finch},
+        # Start the FetchCoordinator
+        {CaseManager.FetchManager, name: :fetch_manager},
+        {CaseManager.FetchSupervisor, supervisor_opts()}
+      ] ++
+        service_children ++
+        [CaseManagerWeb.Endpoint]
 
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options
