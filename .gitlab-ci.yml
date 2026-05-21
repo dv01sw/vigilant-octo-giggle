@@ -33,6 +33,16 @@ variables:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
+.s3-integration-changes: &s3-integration-changes
+  - .gitlab-ci.yml
+  - mix.exs
+  - mix.lock
+  - lib/case_manager/uploads.ex
+  - lib/case_manager/attachments.ex
+  - lib/case_manager/attachments/**/*
+  - lib/case_manager_web/controllers/attachment_controller.ex
+  - test/case_manager/uploads*
+
 include:
   - template: Jobs/SAST.gitlab-ci.yml
 
@@ -219,6 +229,51 @@ static-analysis:
   script:
     - mix deps.get --no-archives-check
     - mix credo --all
+
+s3-integration:
+  stage: test
+  image: elixir:1.18-otp-27
+  tags:
+    - saas-linux-large-amd64
+  services:
+    - name: postgis/postgis:17-3.4-alpine
+      alias: postgres
+    - name: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+      alias: test-bucket.minio
+      command: ["server", "/data", "--console-address", ":9001"]
+  variables:
+    FF_NETWORK_PER_BUILD: "true"
+    POSTGRES_DB: phx_gitlab_ci_cd_test
+    POSTGRES_HOST: postgres
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: "postgres"
+    MIX_ENV: "test"
+    MINIO_ROOT_USER: "minioadmin"
+    MINIO_ROOT_PASSWORD: "minioadmin"
+    MINIO_DOMAIN: "minio"
+    S3_URL: "http://test-bucket.minio:9000/"
+    S3_HEALTHCHECK_URL: "http://test-bucket.minio:9000/minio/health/ready"
+    S3_BUCKET: "test-bucket"
+    S3_REGION: "us-east-1"
+    S3_ACCESS_KEY_ID: "minioadmin"
+    S3_SECRET_ACCESS_KEY: "minioadmin"
+    S3_ADDRESSING_STYLE: "virtual_host"
+  cache:
+    key: ${CACHE_KEY}
+    paths:
+      - _build
+      - deps
+  script:
+    - mix local.hex --force
+    - mix local.rebar --force
+    - mix deps.get
+    - mix ecto.setup
+    - mix test --include s3_integration --only s3_integration
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *s3-integration-changes
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *s3-integration-changes
 
 dialyzer:
   stage: test

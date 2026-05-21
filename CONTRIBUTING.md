@@ -67,6 +67,47 @@ npm i
 
 ## Advanced Development
 
+### Integration tests
+
+Some integration tests are excluded by default in `test/test_helper.exs`. Run them explicitly with `mix test --include <tag> --only <tag>`.
+
+#### S3 / MinIO
+
+The S3 integration test is written against a real S3-compatible service. MinIO is the intended local target.
+
+Start MinIO:
+
+```bash
+docker run --rm \
+  -p 9000:9000 \
+  -p 9001:9001 \
+  -e MINIO_ROOT_USER=minioadmin \
+  -e MINIO_ROOT_PASSWORD=minioadmin \
+  -e MINIO_DOMAIN=minio \
+  pgsty/minio:RELEASE.2026-08-04T00-00-00Z \
+  server /data --console-address :9001
+```
+
+Then run the test:
+
+```bash
+export S3_URL="http://localhost:9000/"
+export S3_SCHEME="http"
+export S3_ACCESS_KEY_ID="minioadmin"
+export S3_SECRET_ACCESS_KEY="minioadmin"
+export S3_BUCKET="case-manager"
+export S3_REGION="us-east-1"
+export S3_KEY_PREFIX="uploads"
+
+export S3_TEST_HEALTHCHECK_URL="http://localhost:9000/minio/health/ready"
+
+mix test --include s3_integration --only s3_integration
+```
+
+`S3_*` configures the app's actual upload signer and storage settings. `S3_SCHEME` is explicit and no longer inferred from `S3_URL`. `S3_TEST_HEALTHCHECK_URL` is only for the integration test harness so it can wait for the local S3-compatible service to be ready before running.
+
+The test creates the bucket if needed and uploads real objects through the same presigning code used by the app.
+
 ### Adding new workers
 
 To add new workers to the Civil Case Manager, you can follow these steps:

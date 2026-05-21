@@ -5,6 +5,7 @@ ExUnit.configure(
     feature: true,
     imap_integration: true,
     mattermost_integration: true,
+    s3_integration: true,
     requires_wallaby: true
   ]
 )
