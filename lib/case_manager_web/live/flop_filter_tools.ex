@@ -1,4 +1,6 @@
 defmodule CaseManagerWeb.FlopFilterTools do
+  import Ecto.Query
+
   def date_to_datetime(params) do
     case get_in(params, ["filters"]) do
       nil -> params
@@ -9,12 +11,22 @@ defmodule CaseManagerWeb.FlopFilterTools do
   def apply_flop_filters(query, %{params: params, resource_module: resource_module}) do
     # Allow Date only filters to filter DateTime fields
     params = date_to_datetime(params)
+    {params, sar_zone} = extract_sar_zone_filter(params)
     flop_opts = flop_opts(resource_module)
 
+    # TODO: find a better implementation for sar_zone filters, which need to be applied to joined tables
+    # and filtering for case.sar_zone and place.sar_zone.
     case Flop.validate(params, flop_opts) do
       {:ok, flop} ->
+        query =
+          query
+          |> maybe_join_departure_place(sar_zone)
+          |> apply_sar_zone_filter(sar_zone)
+
         meta = Flop.meta(query, flop, flop_opts)
+
         Process.put(:flop_meta, meta)
+
         Flop.query(query, flop, flop_opts)
 
       {:error, meta} ->
@@ -89,5 +101,60 @@ defmodule CaseManagerWeb.FlopFilterTools do
 
   defp datetime_to_datestring(value) do
     value
+  end
+
+  defp maybe_join_departure_place(query, nil), do: query
+  defp maybe_join_departure_place(query, ""), do: query
+
+  defp maybe_join_departure_place(query, _sar_zone) do
+    has_join? =
+      Enum.any?(query.joins, fn join ->
+        join.as == :departure_place
+      end)
+
+    if has_join? do
+      query
+    else
+      from c in query,
+        left_join: p in assoc(c, :departure_place),
+        as: :departure_place
+    end
+  end
+
+  defp extract_sar_zone_filter(params) do
+    filters = Map.get(params, "filters", %{})
+
+    {sar_zone_filters, remaining_filters} =
+      Enum.split_with(filters, fn {_key, filter} ->
+        filter["field"] == "sar_zone"
+      end)
+
+    sar_zone =
+      case sar_zone_filters do
+        [{_, filter}] ->
+          filter["value"]
+
+        _ ->
+          nil
+      end
+
+    updated_params =
+      Map.put(
+        params,
+        "filters",
+        Enum.into(remaining_filters, %{})
+      )
+
+    {updated_params, sar_zone}
+  end
+
+  defp apply_sar_zone_filter(query, nil), do: query
+  defp apply_sar_zone_filter(query, ""), do: query
+
+  defp apply_sar_zone_filter(query, sar_zone) do
+    from [c, departure_place: p] in query,
+      where:
+        c.sar_zone == ^sar_zone or
+          p.sar_zone == ^sar_zone
   end
 end

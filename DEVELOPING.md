@@ -13,6 +13,21 @@ Here is what you need to start developing CaseManager:
 - Git (or JJ, highly recommended) installed
 - a Mapbox API key if you want to use the live map (free)
 
+
+```shell
+export KERL_CONFIGURE_OPTIONS="--without-javac"
+# install erlang
+asdf plugin add erlang https://github.com/asdf-vm/asdf-erlang.git
+asdf install erlang 27.1
+
+# install elixir
+asdf plugin add elixir https://github.com/asdf-vm/asdf-elixir.git
+asdf install elixir 1.18.4-otp-27
+
+asdf global elixir 1.18.4-otp-27
+export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+
+```
 ### Starting
 
 1. **First User**: To create a first user (essential for logging in) set these environment variables in your terminal before starting the server:

@@ -14,6 +14,7 @@ config :case_manager, CaseManager.Repo,
   database:
     System.get_env("POSTGRES_DB") || "casemanager_test#{System.get_env("MIX_TEST_PARTITION")}",
   hostname: System.get_env("POSTGRES_HOST") || "localhost",
+  port: System.get_env("POSTGRES_PORT") || 5432,
   pool: Ecto.Adapters.SQL.Sandbox,
   pool_size: System.schedulers_online() * 2,
   types: CaseManager.PostgresTypes
@@ -25,6 +26,7 @@ config :case_manager, CaseManager.LivePositionsRepo,
   database:
     System.get_env("POSTGRES_DB") || "sarchive_pos_test#{System.get_env("MIX_TEST_PARTITION")}",
   hostname: System.get_env("POSTGRES_HOST") || "localhost",
+  port: System.get_env("POSTGRES_PORT") || 5432,
   pool: Ecto.Adapters.SQL.Sandbox,
   pool_size: System.schedulers_online() * 2,
   types: CaseManager.PostgresTypes
