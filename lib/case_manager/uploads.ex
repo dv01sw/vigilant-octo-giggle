@@ -508,22 +508,57 @@ defmodule CaseManager.Uploads do
   defp origin do
     config = s3_config()
     scheme = Map.get(config, :scheme, "https")
-    "#{scheme}://#{host(config)}"
+    endpoint = endpoint(config)
+    "#{scheme}://#{endpoint.host}"
   end
 
   defp host(config) do
-    Map.get(config, :host, "#{config.bucket}.s3.#{config.region}.amazonaws.com")
+    endpoint(config).host
   end
 
   defp canonical_uri(config, key) do
-    segments =
-      if Map.has_key?(config, :host) do
-        [config.bucket | String.split(key, "/", trim: true)]
-      else
-        String.split(key, "/", trim: true)
-      end
+    segments = [endpoint(config).path_prefix | String.split(key, "/", trim: true)]
+    "/" <> Enum.map_join(Enum.reject(segments, &is_nil/1), "/", &uri_encode/1)
+  end
 
-    "/" <> Enum.map_join(segments, "/", &uri_encode/1)
+  defp endpoint(config) do
+    case s3_addressing_style(config) do
+      :virtual_host ->
+        %{
+          host: virtual_host(config),
+          path_prefix: nil
+        }
+
+      :path ->
+        %{
+          host: path_style_host(config),
+          path_prefix: config.bucket
+        }
+    end
+  end
+
+  defp virtual_host(config) do
+    case Map.get(config, :host) do
+      nil -> "#{config.bucket}.s3.#{config.region}.amazonaws.com"
+      "" -> "#{config.bucket}.s3.#{config.region}.amazonaws.com"
+      host -> virtual_host(config, host)
+    end
+  end
+
+  defp path_style_host(config) do
+    case Map.get(config, :host) do
+      nil -> "s3.#{config.region}.amazonaws.com"
+      "" -> "s3.#{config.region}.amazonaws.com"
+      host -> host
+    end
+  end
+
+  defp virtual_host(config, host) do
+    if String.starts_with?(host, "#{config.bucket}.") do
+      host
+    else
+      "#{config.bucket}.#{host}"
+    end
   end
 
   defp canonical_query(params) do

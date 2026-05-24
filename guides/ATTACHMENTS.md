@@ -55,7 +55,9 @@ S3 support is enabled when the app config contains all of these keys under `:cas
 Optional keys:
 
 - `:host`
-  Use this for S3-compatible providers or MinIO. When `:host` is set, presigned URLs use path-style bucket addressing.
+  Use this for S3-compatible providers or MinIO.
+- `:addressing_style`
+  Controls bucket addressing in presigned URLs. Defaults to `:virtual_host`. Set `:path` for MinIO or other S3-compatible providers that expect `/bucket/key` URLs.
 - `:scheme`
   Explicit scheme for presigned URLs. Defaults to `"https"`.
 - `:key_prefix`
@@ -87,6 +89,7 @@ config :case_manager, :s3_upload,
   secret_access_key: System.fetch_env!("S3_SECRET_ACCESS_KEY"),
   host: "localhost:9000",
   scheme: "http",
+  addressing_style: :path,
   key_prefix: "uploads"
 ```
 
@@ -99,6 +102,8 @@ In tests, prefer the same env names as the app config:
 - `S3_SECRET_ACCESS_KEY`
 - `S3_HOST`
 - `S3_SCHEME`
+- `S3_ADDRESSING_STYLE`
+  Use `virtual_host` or `path`.
 - `S3_KEY_PREFIX`
 
 ## Upload Flow
