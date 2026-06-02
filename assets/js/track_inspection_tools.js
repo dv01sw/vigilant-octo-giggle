@@ -22,18 +22,25 @@ export class TrackInspection {
     this.lineId = "inspection-line";
     this.pointId = "inspection-point";
     this.popup = new mapboxgl.Popup({ closeButton: false });
-    this.mouseMoveHandler = this.onMouseMove.bind(this);
+    this.moveHandler = this.onMove.bind(this);
+    this.moveEvents = ["mousemove", "touchstart", "touchmove"];
+    this.touchEndHandler = this.onTouchEnd.bind(this);
+    this.endEvents = ["touchend"];
     this.keyHandler = this.onKeyDown.bind(this);
+    this.notificationClosedHandler = this.onNotificationClosed.bind(this);
+    this.touchDevice = this.isTouchDevice();
 
     this.onTrackInspect = (e) => {
       this.start(this.dataManager.tracksData[e.detail.id]);
     };
     eventBus.on("track:inspect", this.onTrackInspect);
+    eventBus.on("notification:closed", this.notificationClosedHandler);
   }
 
   destroy() {
     this.reset();
     eventBus.off("track:inspect", this.onTrackInspect);
+    eventBus.off("notification:closed", this.notificationClosedHandler);
   }
 
   start(track) {
@@ -83,19 +90,35 @@ export class TrackInspection {
         "circle-emissive-strength": 0.95,
       },
     });
-    this.map.on("mousemove", this.mouseMoveHandler);
+    this.moveEvents.forEach((event) => this.map.on(event, this.moveHandler));
+    this.endEvents.forEach((event) => this.map.on(event, this.touchEndHandler));
     window.addEventListener("keydown", this.keyHandler);
+    this.disableDragPanForTouch();
     this.active = true;
     eventBus.dispatch("notification:show", {
       id: "track-inspection-notification",
-      message: "Track inspection active. Press <kbd class='kbd -mx-2 text-black dark:text-white'>ESC</kbd> to exit.",
+      message: this.touchDevice
+        ? "Track inspection active. Drag across the map to inspect the track, then use × to exit."
+        : "Track inspection active. Press <kbd class='kbd -mx-2 text-black dark:text-white'>ESC</kbd> to exit.",
       sticky: true,
       type: "info"
     });
   }
 
-  onMouseMove(e) {
-    const mouse = [e.lngLat.lng, e.lngLat.lat];
+  onMove(e) {
+    if (e.lngLat) {
+      this.updateInspectionAtLngLat(e.lngLat);
+    }
+  }
+
+  onTouchEnd() {
+    if (this.touchDevice) {
+      this.popup.remove();
+    }
+  }
+
+  updateInspectionAtLngLat(lngLat) {
+    const mouse = [lngLat.lng, lngLat.lat];
     let best = { dist: Infinity, coord: null, idx: 0 };
     // find closest point
     for (let i = 0; i < this.positions.length - 1; i++) {
@@ -120,12 +143,6 @@ export class TrackInspection {
     // update popup
     const [lng, lat] = best.coord;
     const [timestamp] = this.positions[best.idx];
-    console.log(`Closest point found:`, {
-      lng,
-      lat,
-      timestamp,
-      segmentIndex: best.idx,
-    });
     this.popup
       .setLngLat(best.coord)
       .setOffset([0, -10])
@@ -149,6 +166,12 @@ export class TrackInspection {
     }
   }
 
+  onNotificationClosed(e) {
+    if (e.detail.id === "track-inspection-notification") {
+      this.reset();
+    }
+  }
+
   reset() {
     if (!this.active) return;
     console.log("Resetting track inspection.");
@@ -161,11 +184,41 @@ export class TrackInspection {
       this.map.removeSource(this.lineId);
     }
     this.popup.remove();
-    this.map.off("mousemove", this.mouseMoveHandler);
+    this.moveEvents.forEach((event) => this.map.off(event, this.moveHandler));
+    this.endEvents.forEach((event) => this.map.off(event, this.touchEndHandler));
     window.removeEventListener("keydown", this.keyHandler);
+    this.restoreDragPan();
     this.active = false;
     eventBus.dispatch("notification:hide", {
       id: "track-inspection-notification",
     });
+  }
+
+  isTouchDevice() {
+    return navigator.maxTouchPoints > 0 || "ontouchstart" in window;
+  }
+
+  disableDragPanForTouch() {
+    if (!this.touchDevice || !this.map.dragPan) return;
+
+    this.dragPanWasEnabled =
+      typeof this.map.dragPan.isEnabled === "function"
+        ? this.map.dragPan.isEnabled()
+        : true;
+
+    if (this.dragPanWasEnabled && typeof this.map.dragPan.disable === "function") {
+      this.map.dragPan.disable();
+    }
+  }
+
+  restoreDragPan() {
+    if (
+      this.touchDevice &&
+      this.dragPanWasEnabled &&
+      this.map.dragPan &&
+      typeof this.map.dragPan.enable === "function"
+    ) {
+      this.map.dragPan.enable();
+    }
   }
 }

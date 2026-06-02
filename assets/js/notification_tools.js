@@ -39,7 +39,13 @@ export class NotificationTools {
       const closeButton = document.createElement("button");
       closeButton.className = "ml-4 text-white hover:text-gray-200";
       closeButton.innerHTML = "&times;";
-      closeButton.onclick = () => this.hide(notificationId);
+      closeButton.onclick = () => {
+        try {
+          eventBus.dispatch("notification:closed", { id: notificationId });
+        } finally {
+          this.hide(notificationId);
+        }
+      };
       notification.appendChild(closeButton);
     }
 
