@@ -38,6 +38,35 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       assert has_element?(view, "#case-form", "can't be blank")
     end
 
+    test "shows submitted position timestamp errors on the position row", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/cases/new")
+
+      view
+      |> element("#case-form")
+      |> render_change(%{"case" => %{"positions_sort" => ["new"]}})
+
+      attrs = %{
+        name: "AP0304-2001",
+        occurred_at: ~U[2025-02-01 10:00:00Z],
+        positions: %{
+          "0" => %{
+            short_code: "35 01 / 012 05",
+            timestamp: ~U[2025-01-01 10:00:00Z]
+          }
+        },
+        positions_sort: ["0"],
+        positions_drop: [""]
+      }
+
+      result =
+        view
+        |> form("#case-form", case: attrs)
+        |> render_submit()
+
+      assert result =~ "Timestamp cannot be more than 30 days apart from occurred_at"
+      refute result =~ "Case created successfully"
+    end
+
     test "saves new case", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/cases/new")
 
@@ -476,7 +505,13 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
     test "loads and clears an existing position involved actor", %{conn: conn} do
       actor = actor_fixture(%{name: "Cleared Patrol", type: :state})
       case = case_fixture()
-      position = position_fixture(%{case_id: case.id, involved_actor_id: actor.id})
+
+      position =
+        position_fixture(%{
+          case_id: case.id,
+          involved_actor_id: actor.id,
+          timestamp: ~U[2024-03-10 10:00:00Z]
+        })
 
       {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
 

@@ -569,6 +569,65 @@ defmodule CaseManager.CasesTest do
       assert "Date cannot be more than 30 days apart from occurred_at" in errors_on(changeset).arrived_at
     end
 
+    test "date validation requires arrived_at to be after or equal to occurred_at" do
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "DC0001-2022",
+          occurred_at: ~U[2023-01-02 12:00:00Z],
+          arrived_at: ~U[2023-01-01 12:00:00Z],
+          status: "open"
+        })
+
+      assert "Arrival time must be after or equal to occurred_at" in errors_on(changeset).arrived_at
+    end
+
+    test "date validation allows arrived_at equal to occurred_at" do
+      base_date = ~U[2023-01-01 12:00:00Z]
+
+      {:ok, _case} =
+        Cases.create_case(%{
+          name: "DC0001-2022",
+          occurred_at: base_date,
+          arrived_at: base_date,
+          status: "open"
+        })
+    end
+
+    test "date validation rejects positions more than 30 days from occurred_at" do
+      {:error, changeset} =
+        Cases.create_case(%{
+          name: "DC0001-2022",
+          occurred_at: ~U[2025-02-01 12:00:00Z],
+          status: "open",
+          positions: [%{lat: 10.0, lon: 20.0, timestamp: ~U[2025-01-01 12:00:00Z]}]
+        })
+
+      [position_changeset] = get_change(changeset, :positions)
+
+      assert "Timestamp cannot be more than 30 days apart from occurred_at" in errors_on(
+               position_changeset
+             ).timestamp
+
+      refute Map.has_key?(errors_on(changeset), :occurred_at)
+    end
+
+    test "date validation allows positions within 30 days of occurred_at" do
+      {:ok, _case} =
+        Cases.create_case(%{
+          name: "DC0001-2022",
+          occurred_at: ~U[2025-01-30 12:00:00Z],
+          status: "open",
+          positions: [%{lat: 10.0, lon: 20.0, timestamp: ~U[2025-01-01 12:00:00Z]}]
+        })
+    end
+
+    test "date validation does not revalidate unchanged existing positions when occurred_at changes" do
+      case = case_fixture()
+      position_fixture(%{case_id: case.id, timestamp: ~U[2024-03-10 10:00:00Z]})
+
+      assert {:ok, _case} = Cases.update_case(case, %{occurred_at: ~U[2025-02-01 12:00:00Z]})
+    end
+
     test "get_case_by_url/1 finds case by URL" do
       case1 = case_fixture(%{name: "DC0301-2024", urls: "https://example.com/thread123"})
 
@@ -610,7 +669,7 @@ defmodule CaseManager.CasesTest do
 
       {:ok, _updated_case} =
         Cases.update_case(case, %{
-          positions: [%{lat: 10.0, lon: 20.0, timestamp: ~N[2023-01-01 10:00:00]}]
+          positions: [%{lat: 10.0, lon: 20.0, timestamp: ~N[2024-03-10 10:00:00]}]
         })
 
       updated_case = Cases.get_case!(case.id)
@@ -623,7 +682,7 @@ defmodule CaseManager.CasesTest do
       Process.sleep(2000)
 
       Cases.update_case(case, %{
-        positions: [%{lat: 10.0, lon: 20.0, timestamp: ~N[2023-01-01 10:00:00]}]
+        positions: [%{lat: 10.0, lon: 20.0, timestamp: ~N[2024-03-10 10:00:00]}]
       })
 
       updated_case = Cases.get_case!(case.id)

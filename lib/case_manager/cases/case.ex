@@ -303,11 +303,7 @@ defmodule CaseManager.Cases.Case do
     |> validate_required([:name, :status, :occurred_at])
     |> validate_name()
     |> put_timestamp_if_nil(:created_at)
-    |> cast_assoc(:positions,
-      sort_param: :positions_sort,
-      drop_param: :positions_drop,
-      with: &CaseManager.Positions.Position.internal_changeset/2
-    )
+    |> cast_positions_assoc()
     |> cast_assoc(:nationalities,
       sort_param: :nationalities_sort,
       drop_param: :nationalities_drop
@@ -328,6 +324,7 @@ defmodule CaseManager.Cases.Case do
     |> validate_change(:departed_at, &validate_date/2)
     |> validate_change(:arrived_at, &validate_date/2)
     |> validate_date_differences()
+    |> validate_arrived_at_not_before_occurred_at()
     |> put_assoc_from_form(:actors_other, attrs, Actor)
     |> put_assoc_from_form(:actors_alerted, attrs, Actor)
     |> put_assoc_from_form(:actors_outcome, attrs, Actor)
@@ -411,6 +408,58 @@ defmodule CaseManager.Cases.Case do
           acc
       end
     end)
+  end
+
+  defp validate_arrived_at_not_before_occurred_at(changeset) do
+    occurred_at = get_field(changeset, :occurred_at)
+    arrived_at = get_field(changeset, :arrived_at)
+
+    cond do
+      is_nil(occurred_at) or is_nil(arrived_at) ->
+        changeset
+
+      DateTime.compare(arrived_at, occurred_at) == :lt ->
+        add_error(changeset, :arrived_at, "Arrival time must be after or equal to occurred_at")
+
+      true ->
+        changeset
+    end
+  end
+
+  defp cast_positions_assoc(changeset) do
+    occurred_at = get_field(changeset, :occurred_at)
+
+    cast_assoc(changeset, :positions,
+      sort_param: :positions_sort,
+      drop_param: :positions_drop,
+      with: fn position, attrs ->
+        position
+        |> CaseManager.Positions.Position.internal_changeset(attrs)
+        |> validate_position_timestamp_against_occurred_at(occurred_at)
+      end
+    )
+  end
+
+  defp validate_position_timestamp_against_occurred_at(position_changeset, occurred_at) do
+    timestamp = get_field(position_changeset, :timestamp)
+
+    cond do
+      is_nil(timestamp) ->
+        position_changeset
+
+      is_nil(occurred_at) ->
+        position_changeset
+
+      abs(Date.diff(timestamp, occurred_at)) <= 30 ->
+        position_changeset
+
+      true ->
+        add_error(
+          position_changeset,
+          :timestamp,
+          "Timestamp cannot be more than 30 days apart from occurred_at"
+        )
+    end
   end
 
   # Ensure that all case names are valid

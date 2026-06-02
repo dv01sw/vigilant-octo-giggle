@@ -234,13 +234,14 @@ defmodule CaseManager.MailTemplatesTest do
       })
 
       # Setup case
-      case_struct = case_fixture(%{name: dc})
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+      case_struct = case_fixture(%{name: dc, occurred_at: now})
 
       pos_attrs =
         %{
           case_id: case_struct.id,
           pos_geo: %Geo.Point{coordinates: {5, 5}, srid: 4326},
-          timestamp: DateTime.utc_now()
+          timestamp: now
         }
         |> Map.merge(pos_attrs_override)
 
