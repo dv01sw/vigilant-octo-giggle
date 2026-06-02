@@ -6,7 +6,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Al Jurf",
-        "description": "- Oil field platform\\n- Located in Libyan waters \\n- Operated by TotalEnergies, Wintershall Dea, and the National Oil Corporation"
+        "description": "- Oil field platform\\n- Operated by TotalEnergies, Wintershall Dea, and the National Oil Corporation"
       },
       "geometry": {
         "type": "Point",
@@ -61,7 +61,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Bouri - DP3",
-        "description": "- Offshore drilling platform\\n- Located in the El Bouri field\\n- Libyan waters"
+        "description": "- Offshore drilling platform\\n- Located in the El Bouri field"
       },
       "geometry": {
         "type": "Point",
@@ -72,7 +72,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Bouri - DP4",
-        "description": "- Offshore complex located in the El Bouri field\\n- Located in Sovereign Libyan waters\\n- Consists of 2 stationary platforms and one FPSO (Floating Production Storage and Offloading)"
+        "description": "- Offshore complex located in the El Bouri field\\n- Consists of 2 stationary platforms and one FPSO (Floating Production Storage and Offloading)"
       },
       "geometry": {
         "type": "Point",
@@ -149,7 +149,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Farwah FPSO",
-        "description": "- Floating Production Storage and Offloading vessel\\n- Located in Libyan waters\\n- Oil production facility"
+        "description": "- Floating Production Storage and Offloading vessel\\n- Oil production facility"
       },
       "geometry": {
         "type": "Point",
@@ -159,8 +159,8 @@
     {
       "type": "Feature",
       "properties": {
-        "Name": "Gaza Marine FSO",
-        "description": "- Floating Storage and Offloading vessel\\n- Located in Libyan waters\\n- Gas field facility"
+        "Name": "Gaza Marine Terminal",
+        "description": "- Floating Storage and Offloading vessel\\n- Bouri Offshore Field\\n- Oil production facility"
       },
       "geometry": {
         "type": "Point",
@@ -283,7 +283,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Sabratah",
-        "description": "- Oil and gas platform\\n- Located in Libyan waters\\n- Offshore production facility"
+        "description": "- Oil and gas platform\\n- Offshore production facility"
       },
       "geometry": {
         "type": "Point",
@@ -317,7 +317,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Vali",
-        "description": "- Oil and gas platform\\n- Located in Libyan waters\\n- Offshore production facility"
+        "description": "- Oil and gas platform\\n- Offshore production facility"
       },
       "geometry": {
         "type": "Point",
@@ -350,7 +350,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Scarabeo-9",
-        "description": "Oil Drilling Platform \\n- Operated by NOC (Lybian National Oil Corporation)"
+        "description": "Oil Drilling Platform \\n- Operated by NOC (Libyan National Oil Corporation)"
       },
       "geometry": {
         "type": "Point",
