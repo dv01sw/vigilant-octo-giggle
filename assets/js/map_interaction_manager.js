@@ -190,6 +190,7 @@ export class MapInteractionManager {
     if (this.map) {
       this.contextMenuTools = new ContextMenuTools(this.map);
       this.measurementTools = new MeasurementTools(this.map);
+      window.measurementTools = this.measurementTools;
     }
   }
 
@@ -269,5 +270,8 @@ export class MapInteractionManager {
     if (this.trackInspection) this.trackInspection.destroy();
     if (this.contextMenuTools) this.contextMenuTools.destroy();
     if (this.measurementTools) this.measurementTools.destroy();
+    if (window.measurementTools === this.measurementTools) {
+      delete window.measurementTools;
+    }
   }
 }

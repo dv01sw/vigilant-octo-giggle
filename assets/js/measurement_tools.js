@@ -9,14 +9,16 @@ export class MeasurementTools {
     this.map = map;
     this.measurementMode = false;
     this.measurementPoints = [];
-    this.tempLine = null;
-    this.tempText = null;
 
     this.onToggle = (e) => {
       const { lngLat, clean } = e.detail;
       this.toggleMeasurement(lngLat, clean);
     };
     eventBus.on("measurement:toggle", this.onToggle);
+    this.onClear = () => {
+      this.clearMeasurement();
+    };
+    eventBus.on("measurement:clear", this.onClear);
 
     this.onClick = (e) => {
       if (this.measurementMode) {
@@ -28,14 +30,22 @@ export class MeasurementTools {
     this.map.on("click", this.onClick);
 
     this.onMouseMove = this.updateTempMeasurement.bind(this);
+    this.onKeyDown = (e) => {
+      if (e.key === "Escape" && this.hasMeasurement()) {
+        this.clearMeasurement();
+      }
+    };
+    window.addEventListener("keydown", this.onKeyDown);
   }
 
   destroy() {
     eventBus.off("measurement:toggle", this.onToggle);
+    eventBus.off("measurement:clear", this.onClear);
     if (this.map) {
       this.map.off("click", this.onClick);
       this.map.off("mousemove", this.onMouseMove);
     }
+    window.removeEventListener("keydown", this.onKeyDown);
   }
 
   getDistanceText(distance, bearing = 0) {
@@ -88,6 +98,16 @@ export class MeasurementTools {
     source.setData(data);
   }
 
+  hasMeasurement() {
+    return this.measurementMode || this.measurementPoints.length > 0;
+  }
+
+  clearMeasurement() {
+    this.removeMeasurementLayers();
+    this.measurementMode = false;
+    this.map._canvasContainer.classList.remove("!cursor-crosshair");
+  }
+
   removeMeasurementLayers() {
     // Remove all measurement layers
     [
@@ -103,9 +123,7 @@ export class MeasurementTools {
     });
 
     // Reset state
-    this.Line = null;
-    this.Text = null;
-    this.map.off("mousemove", this.updateTempMeasurement.bind(this));
+    this.map.off("mousemove", this.onMouseMove);
     this.measurementPoints = [];
   }
 

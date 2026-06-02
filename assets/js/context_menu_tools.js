@@ -70,16 +70,41 @@ export class ContextMenuTools {
       },
     ];
 
-    this.buildMenu();
     this.setupEventHandlers();
   }
 
+  getMenuItems() {
+    const items = [...this.menuItems];
+
+    if (window.measurementTools?.hasMeasurement?.()) {
+      items.push({
+        text: "Clear measurement",
+        icon: "mdi-close",
+        action: () => {
+          eventBus.dispatch("measurement:clear");
+        },
+      });
+    }
+
+    return items;
+  }
+
   buildMenu() {
-    this.menuItems.forEach((item) => {
+    this.contextMenu.innerHTML = "";
+
+    this.getMenuItems().forEach((item) => {
       const menuItem = document.createElement("div");
       menuItem.className =
         "px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center cursor-pointer";
       menuItem.innerHTML = `<span class="mdi ${item.icon} mr-2"></span> ${item.text}`;
+      menuItem.addEventListener("click", () => {
+        const lngLat = {
+          lng: parseFloat(this.contextMenu.dataset.lng),
+          lat: parseFloat(this.contextMenu.dataset.lat),
+        };
+        item.action(lngLat);
+        this.hideMenu();
+      });
       this.contextMenu.appendChild(menuItem);
     });
   }
@@ -118,17 +143,6 @@ export class ContextMenuTools {
       this.hideMenu();
     };
     this.map.on("click", this.onClick);
-
-    Array.from(this.contextMenu.children).forEach((item, index) => {
-      item.addEventListener("click", () => {
-        const lngLat = {
-          lng: parseFloat(this.contextMenu.dataset.lng),
-          lat: parseFloat(this.contextMenu.dataset.lat),
-        };
-        this.menuItems[index].action(lngLat);
-        this.hideMenu();
-      });
-    });
   }
 
   destroy() {
@@ -145,6 +159,7 @@ export class ContextMenuTools {
   }
 
   showMenu(e) {
+    this.buildMenu();
     this.contextMenu.classList.add("block");
     this.contextMenu.style.left = `${e.point.x}px`;
     this.contextMenu.style.top = `${e.point.y}px`;
