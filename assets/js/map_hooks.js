@@ -96,6 +96,7 @@ export const Mapbox = {
     this.map = new mapboxgl.Map({
       container: el,
       style: isDark ? darkStyle : lightStyle,
+      language: ["en-US", "en"],
       center: [15, 35],
       zoom: 6,
       failIfMajorPerformanceCaveat: false,
