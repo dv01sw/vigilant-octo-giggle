@@ -765,6 +765,7 @@ defmodule CaseManager.LivePositionsService do
       |> Enum.filter(fn [ts | _] -> ts >= cutoff end)
       |> Enum.uniq_by(fn [ts | _] -> ts end)
       |> Enum.sort_by(fn [ts | _] -> ts end, :desc)
+      |> dedupe_adjacent_coordinate_positions()
       |> maybe_simplify_track(track_map)
 
     if positions == [] do
@@ -781,6 +782,18 @@ defmodule CaseManager.LivePositionsService do
   end
 
   defp maybe_simplify_track(positions, _), do: positions
+
+  defp dedupe_adjacent_coordinate_positions(positions) do
+    positions
+    |> Enum.reduce([], fn
+      [ts, lat, lon], [[newer_ts, lat, lon] | _] = acc when newer_ts != ts ->
+        acc
+
+      position, acc ->
+        [position | acc]
+    end)
+    |> Enum.reverse()
+  end
 
   defp downsample_positions(positions, seconds) do
     positions
