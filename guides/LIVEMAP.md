@@ -1,5 +1,5 @@
 ![Livemap Overview](screenshots/livemap_overview.png)
-This is a brief overview of the tools and features available on the Livemap. Here you will find realtime positions of ships as well as of aircrafts of interest in different areas of operations. You can place markers, share them with colleagues, measure distances and course and many more.
+This is a brief overview of the tools and features available on the Livemap. Here you will find realtime positions of ships as well as of aircraft of interest in different areas of operations. You can place markers, share them with colleagues, measure distances and course and many more.
 
 ## Map Layers
 
@@ -8,9 +8,9 @@ The map several different layers, which can be toggled using the buttons on the 
 
 ### Vessel Layers
 
-Aircrafts are displayed in blue (state) and orange (NGO). Ships are strong yellow (NGO vessels) and light yellow (all others). You can configure how much detail to show about these vessels:
+Aircraft are displayed in blue (state) and orange (NGO). Ships are strong yellow (NGO vessels) and light yellow (all others). You can configure how much detail to show about these vessels:
 
-- **Aircrafts & Ships**: These layers can be toggled through three states:
+- **Aircraft & Ships**: These layers can be toggled through three states:
   - **Shown**: Displays both the full track and the latest position.
   - **Latest only**: Displays only the latest position marker.
   - **Hidden**: Hides both the track and the marker.
@@ -23,7 +23,7 @@ These layers can be turned on or off via the **"Base Layers"** menu in the botto
 
 - **Oil/Gas Platforms**
 - **SAR and Military Zones**
-- **Territorial Waters** (and 20nm lines)
+- **Territorial Sea (12 NM)**
 - **Hard Limits** (specific for aerial ops)
 - **Grid** (specific for aerial ops)
 
@@ -90,7 +90,7 @@ To measure the distance and bearing between two points:
 2. Click on the map to set the first point.
 3. Move your mouse to the desired endpoint. A line will be drawn dynamically, showing the distance (in km and nm) and bearing.
 4. Click a second time to fix the measurement line.
-5. To clear a measurement, simply start a new one.
+5. To clear a measurement, right-click again and choose "Clear measurement", or press `Esc`.
 
 ## History Playback
 
@@ -106,11 +106,9 @@ You can replay vessel movements from the last 24 hours to analyze situations:
 
 ![Track Inspection](screenshots/track_inspection.png)
 
-You can scroll through the history of the track of a choosen vessel to find out where it was at a certain time:
+You can scroll through the history of the track of a chosen vessel to find out where it was at a certain time:
 
 1. Click on the vessel's latest position marker to open a popup.
 2. Click the "Inspect Track" button.
-3. The vessel's full track will be highlighted. As you move your mouse along the track, a popup will display details for that point, including timestamp and coordinates.
-4. Press the Esc key to exit inspection mode.
-
-Note: Track inspection is not supported on mobile.
+3. The vessel's full track will be highlighted. As you move your mouse along the track, or drag across it on touch devices, a popup will display details for that point, including timestamp and coordinates.
+4. Press the `Esc` key to exit inspection mode on desktop, or use the on-screen close button on touch devices.

@@ -9,10 +9,10 @@ _Civil Case Manager_ is a real-time case management platform designed for the hu
 
 ## Key Features
 
-- **Case Management**: Tracking of cases, including a variety of metadata fields, linking involved assets (vessels, aircrafts, etc) to specific cases, adding log entries to cases to document case history as it develops.
+- **Case Management**: Tracking of cases, including a variety of metadata fields, linking involved assets (vessels, aircraft, etc) to specific cases, adding log entries to cases to document case history as it develops.
 - **Geospatial Intelligence**: Show cases with surrounding assets on a map in real-time. Define operational zones, create geofenced alerts and manage places of interest.
 - **Event Automation**: Configurable worker services (currently connectors to E-Mail (IMAP), Slack, Mattermost, Positions providers) that automatically ingest information and match it to relevant cases, to reduce workload and repetitive tasks when documenting.
-- **Real-time Collaboration**: Changes done by any user are pushed immediately to all other connected clients. Vessels and Aircrafts are updated in real time on the map.
+- **Real-time Collaboration**: Changes done by any user are pushed immediately to all other connected clients. Vessels and aircraft are updated in real time on the map.
 
 ## Components
 
@@ -32,7 +32,7 @@ All Places, Actors, and Zones can be managed by the users. Users can lookup spec
 
 The live map provides situational awareness in real-time. It shows aircraft and vessel positions in real-time. Vessels can be assigned to certain categories ("NGO", "State", etc) and then displayed in different ways. The map loads in ~1.5 seconds on a typical residential Internet connection. Cases entered appear immediately on all connected clients through a WebSocket connection.
 
-Rendering happens on the GPU even on mobile, creating a smooth and fast navigation. Different base layers (territorial waters, SRR regions, oil rigs) can be toggled by the user, or additional ones added as GeoJSON. The map is available both in light as well as in dark mode, optimized for bridge use at night.
+Rendering happens on the GPU even on mobile, creating a smooth and fast navigation. Different base layers (territorial sea limits, SRR regions, oil rigs) can be toggled by the user, or additional ones added as GeoJSON. The map is available both in light as well as in dark mode, optimized for bridge use at night.
 
 A number of built-in tools helps to understand the current situation. Distances and bearings can be measured. Tracks of any vessel can be inspected to find out when a maneuver was driven. The history of all vessels and cases can be played back at accelerated speed for the last 48 hours. A settings window allows the user to set timezone preferences and specify track length for individual categories of vessels.
 

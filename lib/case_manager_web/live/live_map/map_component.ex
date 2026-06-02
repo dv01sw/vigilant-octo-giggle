@@ -8,7 +8,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       %{
         layer: "aircraft",
         icon: "mdi-airplane",
-        title: "Aircrafts: Shown"
+        title: "Aircraft: Shown"
       },
       %{
         layer: "ship",
@@ -33,7 +33,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       %{
         layer: "territorialWaters",
         icon: "mdi-waves",
-        title: "Territorial Waters"
+        title: "Territorial Sea (12 NM)"
       }
     ]
   end
@@ -225,9 +225,9 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
             state = 3; // Custom
           }
 
-          const layerName = this.layer.charAt(0).toUpperCase() + this.layer.slice(1);
+          const layerName = this.layer === "aircraft" ? "Aircraft" : "Ships";
           this.el.querySelector("span:last-child").textContent =
-            `${layerName}s: ${VESSEL_LAYER_STATES[state]}`;
+            `${layerName}: ${VESSEL_LAYER_STATES[state]}`;
         }
       }
     </script>

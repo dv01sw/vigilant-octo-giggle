@@ -171,7 +171,7 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
   # %{type: :setting, label: "Other", category: "aircrafts", sub: "other"}, when general aviation is ready
   defp settings_config do
     [
-      %{type: :header, label: "Aircrafts", category: "aircrafts"},
+      %{type: :header, label: "Aircraft", category: "aircrafts"},
       %{type: :setting, label: "NGO", category: "aircrafts", sub: "ngo"},
       %{type: :setting, label: "State", category: "aircrafts", sub: "state"},
       %{type: :setting, label: "Other", category: "aircrafts", sub: "other"},

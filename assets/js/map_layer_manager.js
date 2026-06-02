@@ -258,7 +258,7 @@ export function addCaseLayers(map, caseFeatures, isDark) {
 }
 
 function getVesselTypeLayerLabel(layer, state) {
-  const layerName = layer.charAt(0).toUpperCase() + layer.slice(1) + "s";
+  const layerName = layer === "aircraft" ? "Aircraft" : "Ships";
   return `${layerName}: ${VESSEL_LAYER_STATES[state]}`;
 }
 
