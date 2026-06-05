@@ -1,6 +1,7 @@
 import mapboxgl from "mapbox-gl";
 import { formatLatLonDMS } from "./geospatial_calculations";
 import { eventBus } from "./event_bus.js";
+import { escapeHtml } from "./html_safety.js";
 import { settingsProvider, TIME_ZONE } from "./settings_provider.js";
 import { formatTimestamp } from "./timezone.js";
 
@@ -100,6 +101,7 @@ export class TrackInspection {
       message: this.touchDevice
         ? "Track inspection active. Drag across the map to inspect the track, then use × to exit."
         : "Track inspection active. Press <kbd class='kbd -mx-2 text-black dark:text-white'>ESC</kbd> to exit.",
+      allowHtml: !this.touchDevice,
       sticky: true,
       type: "info"
     });
@@ -148,7 +150,7 @@ export class TrackInspection {
       .setOffset([0, -10])
       .setHTML(
         `<div>
-           <p><b>${this.track.name || this.track.id}</b></p>
+           <p><b>${escapeHtml(this.track.name || this.track.id)}</b></p>
            <p>${formatTimestamp(
              timestamp,
              settingsProvider.get()[TIME_ZONE],

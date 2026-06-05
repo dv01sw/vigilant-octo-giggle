@@ -125,6 +125,7 @@ export class PlaybackManager {
         id: "playback-notification",
         message:
           "History replay active. Press <kbd class='kbd -mx-2 text-black dark:text-white'>ESC</kbd> to exit.",
+        allowHtml: true,
         sticky: true,
         type: "info"
       });

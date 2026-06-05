@@ -12,7 +12,14 @@ export class NotificationTools {
     eventBus.on("notification:hide", (e) => this.hide(e.detail.id));
   }
 
-  show({ message, duration = 2000, sticky = false, id = null, type = "success" }) {
+  show({
+    message,
+    duration = 2000,
+    sticky = false,
+    id = null,
+    type = "success",
+    allowHtml = false,
+  }) {
     if (sticky && !id) {
       console.error("Sticky notifications require an ID.");
       return;
@@ -33,12 +40,16 @@ export class NotificationTools {
     
     notification.className =
       `${alertClasses[type] || alertClasses.success} px-4 py-2 rounded shadow-lg transform transition-all duration-300 opacity-0 translate-x-full flex items-center`;
-    notification.innerHTML = message;
+    if (allowHtml) {
+      notification.innerHTML = message;
+    } else {
+      notification.textContent = message;
+    }
 
     if (sticky) {
       const closeButton = document.createElement("button");
       closeButton.className = "ml-4 text-white hover:text-gray-200";
-      closeButton.innerHTML = "&times;";
+      closeButton.textContent = "×";
       closeButton.onclick = () => {
         try {
           eventBus.dispatch("notification:closed", { id: notificationId });

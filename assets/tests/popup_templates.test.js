@@ -1,0 +1,53 @@
+/** @jest-environment jsdom */
+
+import { getPopupContent, popupTemplates } from "../js/popup_templates.js";
+
+describe("popup templates", () => {
+  it("escapes interpolated aircraft fields used by setHTML", () => {
+    const html = getPopupContent({
+      type: "aircraft",
+      name: `<img src=x onerror="alert('xss')">`,
+      id: `abc'"><svg/onload=alert(1)>`,
+      lat: 35,
+      lon: 12,
+      timestamp: `123"><img src=x onerror=alert(2)>`,
+      speed: `1<script>alert(3)</script>`,
+      course: `2" onclick="alert(4)`,
+    });
+
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<script>");
+    expect(html).not.toContain("<button class=\"mt-2 text-blue-500 hover:text-blue-700\" onclick=");
+    expect(html).toContain("&lt;img src=x onerror=&quot;alert(&#39;xss&#39;)&quot;&gt;");
+    expect(html).toContain("data-track-id=\"abc&#39;&quot;&gt;&lt;svg/onload=alert(1)&gt;\"");
+  });
+
+  it("escapes imported marker text used in the temporary marker popup", () => {
+    const html = popupTemplates.tempMarker({
+      label: `<b>Evil</b>`,
+      lat: 10,
+      lng: 20,
+      index: `0" data-pwned="1`,
+      coordinatesString: `<script>alert(1)</script>`,
+    });
+
+    expect(html).toContain("&lt;b&gt;Evil&lt;/b&gt;");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).toContain('data-id="0&quot; data-pwned=&quot;1"');
+  });
+
+  it("encodes case links instead of injecting raw ids into href", () => {
+    const html = popupTemplates.case({
+      id: `foo/bar?x="><script>alert(1)</script>`,
+      name: "Case",
+      lat: 1,
+      lon: 2,
+      timestamp: 123,
+    });
+
+    expect(html).toContain(
+      '/cases/foo%2Fbar%3Fx%3D%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E',
+    );
+    expect(html).not.toContain("<script>");
+  });
+});

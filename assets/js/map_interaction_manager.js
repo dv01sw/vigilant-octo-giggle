@@ -111,11 +111,25 @@ export class MapInteractionManager {
       while (Math.abs(e.lngLat.lng - coordinates[0]) > 180) {
         coordinates[0] += e.lngLat.lng > coordinates[0] ? 360 : -360;
       }
-      new mapboxgl.Popup()
+      const popup = new mapboxgl.Popup()
         .setLngLat(coordinates)
         .setHTML(getPopupContent(properties))
         .addClassName("dark:text-black")
         .addTo(this.map);
+      popup.on("open", () => {
+        const popupEl = popup.getElement();
+        popupEl.addEventListener("click", (event) => {
+          const inspectButton = event.target.closest(
+            "[data-action='track:inspect']",
+          );
+          if (!inspectButton) return;
+
+          eventBus.dispatch("track:inspect", {
+            id: inspectButton.dataset.trackId,
+          });
+          popup.remove();
+        });
+      });
 
       eventBus.dispatch("map:mousemove", { lngLat: e.lngLat });
     });
