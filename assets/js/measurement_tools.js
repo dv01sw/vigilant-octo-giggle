@@ -3,6 +3,8 @@ import {
   calculateHeading,
 } from "./geospatial_calculations.js";
 import { eventBus } from "./event_bus.js";
+import { getThemeIsDark } from "./theme.js";
+import { getMeasurementStyles } from "./map_layer_styles.js";
 
 export class MeasurementTools {
   constructor(map) {
@@ -60,7 +62,13 @@ export class MeasurementTools {
     return calculateDistance(lat1, lon1, lat2, lon2);
   }
 
+  getMeasurementPaint() {
+    return getMeasurementStyles(getThemeIsDark());
+  }
+
   addMeasurePoint(lngLat) {
+    const paint = this.getMeasurementPaint();
+
     // Initialize measurement points source if needed
     if (!this.map.getSource("measure-points")) {
       this.map.addSource("measure-points", {
@@ -75,12 +83,7 @@ export class MeasurementTools {
         id: "measure-points-layer",
         type: "circle",
         source: "measure-points",
-        paint: {
-          "circle-radius": 6,
-          "circle-color": "#071275",
-          "circle-stroke-width": 2,
-          "circle-stroke-color": "#FFFFFF",
-        },
+        paint: paint.point,
       });
     }
 
@@ -178,6 +181,7 @@ export class MeasurementTools {
 
   updateTempMeasurement(e) {
     if (!this.measurementMode) return;
+    const paint = this.getMeasurementPaint();
     const startPoint = this.measurementPoints[0];
     const endPoint = e.lngLat;
     const distance = this.calculateDistance(
@@ -209,11 +213,7 @@ export class MeasurementTools {
           "line-join": "round",
           "line-cap": "round",
         },
-        paint: {
-          "line-color": "#071275",
-          "line-width": 1.5,
-          "line-opacity": 0.7,
-        },
+        paint: paint.line,
       });
     }
 
@@ -243,9 +243,7 @@ export class MeasurementTools {
           "text-anchor": "top",
         },
         paint: {
-          "text-color": "#000000",
-          "text-halo-color": "#FFFFFF",
-          "text-halo-width": 2,
+          ...paint.text,
         },
         "z-index": 1,
       });

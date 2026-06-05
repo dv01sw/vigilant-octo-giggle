@@ -42,6 +42,27 @@ const darkColors = {
   fplTrack: "#ff69b4",
 };
 
+export const getMeasurementStyles = (isDark) => ({
+  point: {
+    "circle-radius": 6,
+    "circle-color": isDark ? "#8f95ff" : "#071275",
+    "circle-stroke-width": 2,
+    "circle-stroke-color": "#FFFFFF",
+    "circle-emissive-strength": defaultEmissiveStrength,
+  },
+  line: {
+    "line-color": isDark ? "#8f95ff" : "#071275",
+    "line-width": 1.5,
+    "line-opacity": isDark ? 0.9 : 0.7,
+    "line-emissive-strength": defaultEmissiveStrength,
+  },
+  text: {
+    "text-color": isDark ? "#FFFFFF" : "#000000",
+    "text-halo-color": isDark ? "#000000" : "#FFFFFF",
+    "text-halo-width": 2,
+  },
+});
+
 export const getLayerStyles = (isDark) => {
   const colors = isDark ? darkColors : lightColors;
   const textColor = isDark ? "#ffffff" : "#000000";
