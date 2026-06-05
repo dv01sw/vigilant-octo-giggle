@@ -11,6 +11,7 @@ export class MeasurementTools {
     this.map = map;
     this.measurementMode = false;
     this.measurementPoints = [];
+    this.lastHoveredPoint = null;
 
     this.onToggle = (e) => {
       const { lngLat, clean } = e.detail;
@@ -32,6 +33,8 @@ export class MeasurementTools {
     this.map.on("click", this.onClick);
 
     this.onMouseMove = this.updateTempMeasurement.bind(this);
+    this.onStyleLoad = this.restoreMeasurement.bind(this);
+    this.map.on("style.load", this.onStyleLoad);
     this.onKeyDown = (e) => {
       if (e.key === "Escape" && this.hasMeasurement()) {
         this.clearMeasurement();
@@ -46,6 +49,7 @@ export class MeasurementTools {
     if (this.map) {
       this.map.off("click", this.onClick);
       this.map.off("mousemove", this.onMouseMove);
+      this.map.off("style.load", this.onStyleLoad);
     }
     window.removeEventListener("keydown", this.onKeyDown);
   }
@@ -101,6 +105,73 @@ export class MeasurementTools {
     source.setData(data);
   }
 
+  renderMeasurementLine(startPoint, endPoint) {
+    const paint = this.getMeasurementPaint();
+    const distance = this.calculateDistance(
+      startPoint.lat,
+      startPoint.lng,
+      endPoint.lat,
+      endPoint.lng
+    );
+    const bearing = calculateHeading(
+      startPoint.lat,
+      startPoint.lng,
+      endPoint.lat,
+      endPoint.lng
+    );
+
+    this.updateSource("measure-line", {
+      type: "Feature",
+      properties: {},
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [startPoint.lng, startPoint.lat],
+          [endPoint.lng, endPoint.lat],
+        ],
+      },
+    });
+
+    this.ensureLayer("measure-line-layer", {
+      type: "line",
+      source: "measure-line",
+      layout: {
+        "line-join": "round",
+        "line-cap": "round",
+      },
+      paint: paint.line,
+    });
+
+    this.updateSource("measure-text", {
+      type: "Feature",
+      properties: {
+        distance: this.getDistanceText(distance, bearing),
+      },
+      geometry: {
+        type: "Point",
+        coordinates: [
+          (startPoint.lng + endPoint.lng) / 2,
+          (startPoint.lat + endPoint.lat) / 2,
+        ],
+      },
+    });
+
+    this.ensureLayer("measure-text-layer", {
+      type: "symbol",
+      source: "measure-text",
+      layout: {
+        "text-field": ["get", "distance"],
+        "text-size": 12,
+        "text-offset": [0, 0.6],
+        "text-anchor": "top",
+      },
+      paint: {
+        ...paint.text,
+      },
+      "z-index": 1,
+    });
+  }
+
   hasMeasurement() {
     return this.measurementMode || this.measurementPoints.length > 0;
   }
@@ -128,6 +199,7 @@ export class MeasurementTools {
     // Reset state
     this.map.off("mousemove", this.onMouseMove);
     this.measurementPoints = [];
+    this.lastHoveredPoint = null;
   }
 
   toggleMeasurement(lngLat, clean = false) {
@@ -139,6 +211,7 @@ export class MeasurementTools {
     if (!this.measurementMode) {
       this.measurementMode = true;
       this.measurementPoints = [lngLat];
+      this.lastHoveredPoint = null;
 
       // Add first point marker
       this.addMeasurePoint(lngLat);
@@ -149,7 +222,9 @@ export class MeasurementTools {
     } else {
       // Second point - complete measurement
       this.measurementPoints.push(lngLat);
+      this.lastHoveredPoint = lngLat;
       this.addMeasurePoint(lngLat);
+      this.renderMeasurementLine(this.measurementPoints[0], lngLat);
 
       // Disable mouse move tracking
       this.map.off("mousemove", this.onMouseMove);
@@ -179,74 +254,25 @@ export class MeasurementTools {
     }
   }
 
+  restoreMeasurement() {
+    if (!this.hasMeasurement()) return;
+
+    this.measurementPoints.forEach((point) => this.addMeasurePoint(point));
+
+    const startPoint = this.measurementPoints[0];
+    const endPoint =
+      this.measurementPoints[1] || (this.measurementMode ? this.lastHoveredPoint : null);
+
+    if (startPoint && endPoint) {
+      this.renderMeasurementLine(startPoint, endPoint);
+    }
+  }
+
   updateTempMeasurement(e) {
     if (!this.measurementMode) return;
-    const paint = this.getMeasurementPaint();
     const startPoint = this.measurementPoints[0];
     const endPoint = e.lngLat;
-    const distance = this.calculateDistance(
-      startPoint.lat,
-      startPoint.lng,
-      endPoint.lat,
-      endPoint.lng
-    );
-    const bearing = calculateHeading(startPoint.lat, startPoint.lng, endPoint.lat, endPoint.lng);
-
-    // Update or create temp line
-    if (!this.tempLine) {
-      this.updateSource("measure-line", {
-        type: "Feature",
-        properties: {},
-        geometry: {
-          type: "LineString",
-          coordinates: [
-            [startPoint.lng, startPoint.lat],
-            [endPoint.lng, endPoint.lat],
-          ],
-        },
-      });
-
-      this.ensureLayer("measure-line-layer", {
-        type: "line",
-        source: "measure-line",
-        layout: {
-          "line-join": "round",
-          "line-cap": "round",
-        },
-        paint: paint.line,
-      });
-    }
-
-    // Update text
-    if (!this.tempText) {
-      this.updateSource("measure-text", {
-        type: "Feature",
-        properties: {
-          distance: this.getDistanceText(distance, bearing),
-        },
-        geometry: {
-          type: "Point",
-          coordinates: [
-            (startPoint.lng + endPoint.lng) / 2,
-            (startPoint.lat + endPoint.lat) / 2,
-          ],
-        },
-      });
-
-      this.ensureLayer("measure-text-layer", {
-        type: "symbol",
-        source: "measure-text",
-        layout: {
-          "text-field": ["get", "distance"],
-          "text-size": 12,
-          "text-offset": [0, 0.6],
-          "text-anchor": "top",
-        },
-        paint: {
-          ...paint.text,
-        },
-        "z-index": 1,
-      });
-    }
+    this.lastHoveredPoint = endPoint;
+    this.renderMeasurementLine(startPoint, endPoint);
   }
 }

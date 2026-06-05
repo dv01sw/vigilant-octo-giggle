@@ -8,11 +8,18 @@ describe("MeasurementTools", () => {
   let canvasContainer;
   let sources;
   let layers;
+  let eventHandlers;
 
   beforeEach(() => {
     document.body.innerHTML = "";
     sources = new Map();
     layers = new Set();
+    eventHandlers = new Map();
+    window.matchMedia = jest.fn(() => ({
+      matches: false,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    }));
     canvasContainer = {
       classList: {
         add: jest.fn(),
@@ -22,8 +29,14 @@ describe("MeasurementTools", () => {
 
     mockMap = {
       _canvasContainer: canvasContainer,
-      on: jest.fn(),
-      off: jest.fn(),
+      on: jest.fn((event, handler) => {
+        eventHandlers.set(event, handler);
+      }),
+      off: jest.fn((event, handler) => {
+        if (eventHandlers.get(event) === handler) {
+          eventHandlers.delete(event);
+        }
+      }),
       addSource: jest.fn((name, config) => {
         const source = {
           _data: config.data,
@@ -73,6 +86,43 @@ describe("MeasurementTools", () => {
     tools.clearMeasurement();
 
     expect(mockMap.off).toHaveBeenCalledWith("mousemove", tools.onMouseMove);
+
+    tools.destroy();
+  });
+
+  it("restores a completed measurement after the map style reloads", () => {
+    const tools = new MeasurementTools(mockMap);
+
+    tools.toggleMeasurement({ lng: 10, lat: 20 });
+    tools.toggleMeasurement({ lng: 11, lat: 21 });
+
+    sources.clear();
+    layers.clear();
+
+    eventHandlers.get("style.load")();
+
+    expect(tools.hasMeasurement()).toBe(true);
+    expect(mockMap.addSource).toHaveBeenCalledWith(
+      "measure-points",
+      expect.objectContaining({ type: "geojson" })
+    );
+    expect(mockMap.addSource).toHaveBeenCalledWith(
+      "measure-line",
+      expect.objectContaining({ type: "geojson" })
+    );
+    expect(mockMap.addSource).toHaveBeenCalledWith(
+      "measure-text",
+      expect.objectContaining({ type: "geojson" })
+    );
+    expect(mockMap.addLayer).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "measure-points-layer" })
+    );
+    expect(mockMap.addLayer).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "measure-line-layer" })
+    );
+    expect(mockMap.addLayer).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "measure-text-layer" })
+    );
 
     tools.destroy();
   });
