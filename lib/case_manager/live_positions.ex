@@ -301,7 +301,7 @@ defmodule CaseManager.LivePositions do
           p.source_id in subquery(active_ships) and
           p.source == ^1
     )
-    |> LivePositionsRepo.all()
+    |> LivePositionsRepo.all(timeout: 60_000)
     |> Enum.concat(get_ngo_vessel_positions())
   end
 
