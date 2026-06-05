@@ -202,8 +202,10 @@ export class MapInteractionManager {
   handleSettingsChanged(e) {
     const { keys, value } = e.detail;
     const visibility = value ? "visible" : "none";
+    const isVesselVisibilitySetting =
+      keys.length === 4 && keys[0] === VISIBILITY && keys[1] !== BACKGROUND;
 
-    if (keys.includes("trackWindow")) {
+    if (keys.includes("trackWindow") || isVesselVisibilitySetting) {
       this.dataManager.updateTrackSources();
     }
 

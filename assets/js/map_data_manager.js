@@ -5,6 +5,12 @@ import {
   latestPositionsToFeatures,
   casePositionsToFeatures,
 } from "./map_layer_manager.js";
+import {
+  settingsProvider,
+  VISIBILITY,
+  AIRCRAFTS,
+  SHIPS,
+} from "./settings_provider.js";
 
 export class MapDataManager {
   constructor(hook, map) {
@@ -189,17 +195,38 @@ export class MapDataManager {
     return Object.values(this.latestPositionsCache);
   }
 
+  getTrackVisibility(track) {
+    const visibilitySettings = settingsProvider.get()[VISIBILITY];
+
+    if (track.type === "aircraft") {
+      return visibilitySettings[AIRCRAFTS][track.actor] || visibilitySettings[AIRCRAFTS].other;
+    }
+
+    if (track.type === "ship") {
+      return track.favourite ? visibilitySettings[SHIPS].ngo : visibilitySettings[SHIPS].other;
+    }
+
+    return { point: true, track: true };
+  }
+
   updateTrackSources() {
     if (!this.map.getSource("all-tracks")) return;
 
-    const tracksFeatures = tracksToFeatures(this.tracksData);
+    const visibleTrackData = Object.values(this.tracksData);
+    const tracksWithVisibleLines = visibleTrackData.filter(
+      (track) => this.getTrackVisibility(track).track,
+    );
+
+    const tracksFeatures = tracksToFeatures(tracksWithVisibleLines);
     this.map.getSource("all-tracks").setData({
       type: "FeatureCollection",
       features: tracksFeatures,
     });
 
     if (this.map.getSource("positions")) {
-      const latestPositions = this.getLatestPositionsFromTracks();
+      const latestPositions = this.getLatestPositionsFromTracks().filter(
+        (track) => this.getTrackVisibility(track).point,
+      );
       this.map.getSource("positions").setData({
         type: "FeatureCollection",
         features: latestPositionsToFeatures(latestPositions),
