@@ -40,7 +40,7 @@ export const popupTemplates = {
   ship: (props) => `
     <div>
       <h3 class="font-bold">Ship</h3>
-      <p>Name: ${escapeHtml(props.id)}</p>
+      <p>Name: ${escapeHtml(props.name || props.id)}</p>
       <p>Last seen: <span data-timestamp="${
         escapeHtml(props.timestamp)
       }">${getFormattedTimestamp(props.timestamp)}</span></p>

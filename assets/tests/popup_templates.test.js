@@ -50,4 +50,26 @@ describe("popup templates", () => {
     );
     expect(html).not.toContain("<script>");
   });
+
+  it("shows the ship name in ship popups and falls back to the id", () => {
+    const namedShipHtml = popupTemplates.ship({
+      id: "244870877",
+      name: "Sea-Watch 5",
+      lat: 1,
+      lon: 2,
+      timestamp: 123,
+    });
+
+    expect(namedShipHtml).toContain("Name: Sea-Watch 5");
+    expect(namedShipHtml).not.toContain("Name: 244870877");
+
+    const unnamedShipHtml = popupTemplates.ship({
+      id: "244870877",
+      lat: 1,
+      lon: 2,
+      timestamp: 123,
+    });
+
+    expect(unnamedShipHtml).toContain("Name: 244870877");
+  });
 });
