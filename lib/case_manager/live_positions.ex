@@ -282,7 +282,7 @@ defmodule CaseManager.LivePositions do
       iex> list_recent_ais_positions([1, 2])
       [%AISPosition{}, ...]
   """
-  def list_recent_ais_positions(inside_target_areas) when is_list(inside_target_areas) do
+  def list_recent_ais_positions() do
     history_cutoff = history_cutoff_ais()
     active_cutoff = active_cutoff_ais()
 
