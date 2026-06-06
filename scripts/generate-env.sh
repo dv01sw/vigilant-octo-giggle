@@ -21,17 +21,18 @@ if [ -e "$OUTPUT_PATH" ]; then
 fi
 
 generate_secret() {
-  bytes="$1"
+  length="$1"
+  bytes=$((length * 2))
 
   if command -v openssl >/dev/null 2>&1; then
-    openssl rand -base64 "$bytes" | tr -d '\n'
+    openssl rand -base64 "$bytes" | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c "$length"
   else
-    dd if=/dev/urandom bs="$bytes" count=1 2>/dev/null | base64 | tr -d '\n'
+    dd if=/dev/urandom bs="$bytes" count=1 2>/dev/null | base64 | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c "$length"
   fi
 }
 
-secret_key_base="$(generate_secret 48)"
-case_db_password="$(generate_secret 24)"
+secret_key_base="$(generate_secret 64)"
+case_db_password="$(generate_secret 48)"
 
 cat >"$OUTPUT_PATH" <<EOF
 SECRET_KEY_BASE="${secret_key_base}"
