@@ -53,6 +53,7 @@ config/dynamic/runtime.exs
 # Environment variables
 .env
 .env-script
+/.postgres/
 127.0.0.1:9050
 
 .DS_Store

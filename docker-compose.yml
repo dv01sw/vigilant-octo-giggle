@@ -8,7 +8,7 @@ services:
       - POSTGRES_USER=$CASE_DB_USER
       - POSTGRES_PASSWORD=$CASE_DB_PASSWORD
     volumes:
-      - ~/.postgres:/var/lib/postgresql/data
+      - ./.postgres:/var/lib/postgresql/data
     command: >
       -c ssl=on
       -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
