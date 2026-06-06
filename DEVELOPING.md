@@ -13,7 +13,6 @@ Here is what you need to start developing CaseManager:
 - Git (or JJ, highly recommended) installed
 - a Mapbox API key if you want to use the live map (free)
 
-
 ```shell
 export KERL_CONFIGURE_OPTIONS="--without-javac"
 # install erlang
@@ -28,16 +27,31 @@ asdf global elixir 1.18.4-otp-27
 export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
 
 ```
+
 ### Starting
 
-1. **First User**: To create a first user (essential for logging in) set these environment variables in your terminal before starting the server:
+1. **First User**: For local development only, you can create a first user by setting these environment variables in your terminal before starting the server:
 
 ```bash
 export FIRST_ACCOUNT_EMAIL="admin@localhost.local"
-export FIRST_ACCOUNT_PASSWORD="admin"
+export FIRST_ACCOUNT_PASSWORD="$(openssl rand -base64 24)"
 ```
 
-Alternatively, run `mix user.create` to create a new user interactively. 2. **Setup Script**: Run `mix setup` to install dependencies and setup the database (create, migrate, seed) in one go. 3. Set MapBox token as environmental var: `export MAP_BOX_TOKEN=.....` 4. Start the local server: `mix phx.server`
+Alternatively, run `mix user.create` to create a new user interactively.
+
+2. **Setup Script**: Run `mix setup` to install dependencies and set up the database.
+
+3. **Map Token**: Set a MapBox token if you want the live map.
+
+   ```bash
+   export MAP_BOX_TOKEN=.....
+   ```
+
+4. **Start the Server**: Run:
+
+   ```bash
+   mix phx.server
+   ```
 
 ## Helpful Commands
 
@@ -58,7 +72,7 @@ To add new workers to the Civil Case Manager, you can follow these steps:
 
 ```elixir
     event = %CaseManager.FetchEvent{
-      type: IMAPSupervisor.event_type(),
+      type: MyWorker.event_type(),
       body: extract_body(message.body),
       from: extract_email_address(message.from),
       title: message.subject,
@@ -69,14 +83,34 @@ To add new workers to the Civil Case Manager, you can follow these steps:
     GenServer.cast(manager_pid, {:new_event, event})
 ```
 
-Refer to IMAP and Slackworkers for an existing implementation.
+Use an existing core worker as a reference for supervision and event delivery.
 
-### Configuration
+#### Building Docker image manually
 
-#### Case prefixes
+To build the Docker container, make sure you have Docker installed on your system:
 
-By default the following prefixes are allowed for cases: "DC", "AP", "EB", "3SC". If you would like to configure this, add something like the following to the mounted dynamic/runtime.exs
+1. `cd` into the project root directory containing the Dockerfile.
+2. Copy the environment file and modify it as needed:
 
-```elixir
-config :case_manager, :valid_case_prefixes, ["FOO", "BAR"]
+   `./scripts/generate-env.sh`
+
+3. Build the Docker image:
+
+   `docker build -t civilcasemanager .`
+
+4. Once the build is complete, you can run the container using Docker Compose:
+
+   `docker compose up`
+
+   This command will start both the Civil Case Manager and a PostgreSQL database.
+
+5. The default configuration will have no workers defined. To set up workers to listen to incoming events, create `config/dynamic/runtime.exs` and update the compose mount so that file is mounted into the container at the path below:
+
 ```
+ volumes:
+   - /path/to/config/dynamic/runtime.exs:/app/config/dynamic/runtime.exs:ro
+```
+
+Refer to `config/dynamic/runtime.exs.EXAMPLE` for an example worker config.
+
+CaseManager should now be running in a Docker container along with a PostgreSQL database, and accessible on port 4000.

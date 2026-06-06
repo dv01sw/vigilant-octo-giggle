@@ -133,6 +133,44 @@ defmodule CaseManager.AccountsTest do
     end
   end
 
+  describe "bootstrap_admin_changeset/2" do
+    test "requires email and password" do
+      changeset = User.bootstrap_admin_changeset(%User{}, %{})
+
+      assert %{
+               email: ["can't be blank"],
+               password: ["can't be blank"]
+             } = errors_on(changeset)
+    end
+
+    test "assigns the admin role and hashes valid passwords" do
+      email = unique_user_email()
+      password = valid_user_password()
+
+      changeset =
+        User.bootstrap_admin_changeset(%User{}, %{
+          email: email,
+          password: password
+        })
+
+      assert changeset.valid?
+      assert get_change(changeset, :email) == email
+      assert get_change(changeset, :role) == :admin
+      assert is_binary(get_change(changeset, :hashed_password))
+      assert is_nil(get_change(changeset, :password))
+    end
+
+    test "validates password length" do
+      changeset =
+        User.bootstrap_admin_changeset(%User{}, %{
+          email: unique_user_email(),
+          password: "admin"
+        })
+
+      assert "should be at least 14 character(s)" in errors_on(changeset).password
+    end
+  end
+
   describe "sudo_mode?/2" do
     test "validates the authenticated_at time" do
       now = DateTime.utc_now()
