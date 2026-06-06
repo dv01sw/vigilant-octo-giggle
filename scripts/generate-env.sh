@@ -5,6 +5,16 @@ OUTPUT_PATH="${1:-.env}"
 OVERLAY_RUNTIME_PATH="config/overlay/runtime.exs"
 EMPTY_OVERLAY_RUNTIME_PATH="config/overlay/runtime.exs.EMPTY"
 
+ensure_overlay_runtime() {
+  if [ ! -e "$OVERLAY_RUNTIME_PATH" ]; then
+    mkdir -p config/overlay
+    cp "$EMPTY_OVERLAY_RUNTIME_PATH" "$OVERLAY_RUNTIME_PATH"
+    printf 'Wrote %s\n' "$OVERLAY_RUNTIME_PATH"
+  fi
+}
+
+ensure_overlay_runtime
+
 if [ -e "$OUTPUT_PATH" ]; then
   printf '%s already exists; refusing to overwrite it.\n' "$OUTPUT_PATH" >&2
   exit 1
@@ -34,11 +44,5 @@ POS_DATABASE_URL=""
 EOF
 
 printf 'Wrote %s\n' "$OUTPUT_PATH"
-
-if [ ! -e "$OVERLAY_RUNTIME_PATH" ]; then
-  mkdir -p config/overlay
-  cp "$EMPTY_OVERLAY_RUNTIME_PATH" "$OVERLAY_RUNTIME_PATH"
-  printf 'Wrote %s\n' "$OVERLAY_RUNTIME_PATH"
-fi
 
 printf 'Set DOMAIN and any optional values before starting the stack.\n'
