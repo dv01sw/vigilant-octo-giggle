@@ -26,6 +26,15 @@ export const Mapbox = {
     const el = this.el;
     this.fplManager = null;
     this.isEmbeddedMap = el.classList.contains("embedded");
+    this.tracksLoadingIndicator = el.parentElement.querySelector(
+      "#tracks-loading-indicator",
+    );
+
+    this.setTracksLoading = (isLoading) => {
+      if (!this.tracksLoadingIndicator) return;
+
+      this.tracksLoadingIndicator.classList.toggle("hidden", !isLoading);
+    };
 
     // Initialize Managers (without map if not supported)
     this.dataManager = null;
@@ -115,6 +124,7 @@ export const Mapbox = {
     }
 
     this.dataManager = new MapDataManager(this, this.map);
+    this.setTracksLoading(!this.isEmbeddedMap);
     this.interactionManager = new MapInteractionManager(
       this,
       this.map,

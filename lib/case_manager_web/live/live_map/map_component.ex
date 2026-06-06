@@ -51,6 +51,14 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       <div class="hidden">
         <a id="edit-marker-link" phx-push="patch" href=""></a>
       </div>
+      <div
+        id="tracks-loading-indicator"
+        class="pointer-events-none absolute top-1/2 left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-sky-200 bg-white/95 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-lg shadow-slate-900/10 transition duration-200 dark:border-sky-900/60 dark:bg-slate-950/90 dark:text-slate-100"
+        aria-live="polite"
+      >
+        <.icon name="hero-arrow-path" class="size-4 animate-spin text-sky-600 dark:text-sky-400" />
+        <span>Loading tracks...</span>
+      </div>
       <div class="fixed top-20 left-4 z-2 flex flex-col">
         <MapButtons.round_button
           id="add-marker-btn"

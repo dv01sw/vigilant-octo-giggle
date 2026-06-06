@@ -21,8 +21,22 @@ export class MapDataManager {
     this.isPlaybackActive = false;
     this.pendingTracks = null;
     this.updateScheduled = false;
+    this.awaitingInitialTracks = true;
 
     this.setupEventListeners();
+  }
+
+  setTracksLoading(isLoading) {
+    if (typeof this.hook.setTracksLoading === "function") {
+      this.hook.setTracksLoading(isLoading);
+    }
+  }
+
+  markInitialTracksReceived() {
+    if (!this.awaitingInitialTracks) return;
+
+    this.awaitingInitialTracks = false;
+    this.setTracksLoading(false);
   }
 
   scheduleTrackUpdate() {
@@ -54,11 +68,14 @@ export class MapDataManager {
       const { track } = payload;
       track.dirty = true;
       this.tracksData[track.id] = track;
+      this.markInitialTracksReceived();
       this.scheduleTrackUpdate();
       eventBus.dispatch("data:track_updated", payload);
     };
 
     this.hook.handleTracksLoaded = ({ tracks }) => {
+      this.markInitialTracksReceived();
+
       // Merge new tracks into existing data
       tracks.forEach((track) => {
         track.dirty = true;
