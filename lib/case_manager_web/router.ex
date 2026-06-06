@@ -11,11 +11,7 @@ defmodule CaseManagerWeb.Router do
     plug :fetch_live_flash
     plug :put_root_layout, html: {CaseManagerWeb.Layouts, :root}
     plug :protect_from_forgery
-
-    plug :put_secure_browser_headers, %{
-      "content-security-policy" =>
-        "default-src 'self'; connect-src 'self' data: wss: *.mapbox.com *.appsignal.com https://appsignal-endpoint.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: *.mapbox.com *.appsignal.com https://appsignal-endpoint.net; font-src 'self' data:; worker-src 'self' blob:;"
-    }
+    plug :put_browser_headers
 
     plug :fetch_current_scope_for_user
   end
@@ -25,13 +21,21 @@ defmodule CaseManagerWeb.Router do
     plug :fetch_session
     plug :fetch_live_flash
     plug :protect_from_forgery
-
-    plug :put_secure_browser_headers, %{
-      "content-security-policy" =>
-        "default-src 'self'; connect-src 'self' wss: *.appsignal.com https://appsignal-endpoint.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: *.appsignal.com https://appsignal-endpoint.net; font-src 'self' data:;"
-    }
+    plug :put_reduced_browser_headers
 
     plug :fetch_current_scope_for_user
+  end
+
+  def put_browser_headers(conn, _opts) do
+    put_secure_browser_headers(conn, %{
+      "content-security-policy" => CaseManagerWeb.ContentSecurityPolicy.browser()
+    })
+  end
+
+  def put_reduced_browser_headers(conn, _opts) do
+    put_secure_browser_headers(conn, %{
+      "content-security-policy" => CaseManagerWeb.ContentSecurityPolicy.reduced_browser()
+    })
   end
 
   def verify_api_is_enabled(conn, _opts) do

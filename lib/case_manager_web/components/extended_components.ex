@@ -150,7 +150,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
                 href={sub_item.to}
                 method={sub_item.method}
                 class="text-sm text-base-content focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100 rounded"
-                onclick="document.activeElement.blur()"
+                phx-click={JS.dispatch("cm:blur-active-element", to: "body")}
                 {Map.drop(sub_item, [:label, :to, :method])}
               >
                 {sub_item.label}
@@ -159,7 +159,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
               <.link
                 href={sub_item.to}
                 class="text-sm text-base-content focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100 rounded"
-                onclick="document.activeElement.blur()"
+                phx-click={JS.dispatch("cm:blur-active-element", to: "body")}
                 {Map.drop(sub_item, [:label, :to, :method])}
               >
                 {sub_item.label}

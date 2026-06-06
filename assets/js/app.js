@@ -35,6 +35,7 @@ import { hooks as colocatedHooks } from "phoenix-colocated/case_manager";
 import topbar from "../vendor/topbar";
 import { Mapbox } from "./map_hooks";
 import { WindowTool } from "./window_tool";
+import { toolStateManager } from "./tool_state_manager.js";
 import { groupItems } from "./date_grouping.js";
 
 // Formatting buttons
@@ -62,6 +63,36 @@ Hooks.DateGrouper = {
   },
   updated() {
     groupItems(this.el);
+  },
+};
+
+Hooks.PreventEnterSubmit = {
+  mounted() {
+    this.onKeydown = (event) => {
+      if (event.key === "Enter") event.preventDefault();
+    };
+    this.el.addEventListener("keydown", this.onKeydown);
+  },
+  destroyed() {
+    this.el.removeEventListener("keydown", this.onKeydown);
+  },
+};
+
+Hooks.ToolCloseButton = {
+  mounted() {
+    this.onClick = (event) => {
+      event.preventDefault();
+      toolStateManager.setActiveTool(
+        null,
+        {},
+        "user",
+        this.pushEvent.bind(this),
+      );
+    };
+    this.el.addEventListener("click", this.onClick);
+  },
+  destroyed() {
+    this.el.removeEventListener("click", this.onClick);
   },
 };
 
@@ -225,6 +256,10 @@ window.addEventListener("phx:dispatch_change", (e) => {
   if (el) {
     el.dispatchEvent(new Event("change", { bubbles: true }));
   }
+});
+
+window.addEventListener("cm:blur-active-element", () => {
+  document.activeElement?.blur?.();
 });
 
 // connect if there are any LiveViews on the page

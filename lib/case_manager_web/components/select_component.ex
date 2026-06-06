@@ -130,7 +130,7 @@ defmodule CaseManagerWeb.Components.SelectComponent do
           class="input input-bordered w-full"
           placeholder={@placeholder}
           phx-keyup="autocomplete_key"
-          onkeydown="return (event.keyCode!=13);"
+          phx-hook="PreventEnterSubmit"
           phx-target={@myself}
           autocomplete="off"
         />
