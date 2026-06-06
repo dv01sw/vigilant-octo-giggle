@@ -134,6 +134,8 @@ Hooks.ColumnToggle = {
 
 Hooks.Flash = {
   mounted() {
+    this.autoHideTimeout = null;
+    this.hideTimeout = null;
     this.animateIn();
     this.setupAutoHide();
   },
@@ -144,6 +146,7 @@ Hooks.Flash = {
   },
 
   destroyed() {
+    this.clearAutoHide();
     // Add exit animation when element is removed
     this.el.classList.add("translate-x-full", "opacity-0");
   },
@@ -158,15 +161,35 @@ Hooks.Flash = {
   },
 
   setupAutoHide() {
+    this.clearAutoHide();
+
     // Auto-hide info flashes after 5 seconds
     if (this.el.dataset.kind === "info") {
-      setTimeout(() => {
+      this.el.style.display = "";
+      this.el.style.opacity = "";
+      this.el.style.transition = "";
+
+      this.autoHideTimeout = setTimeout(() => {
+        this.autoHideTimeout = null;
         this.el.style.transition = "opacity 0.3s ease-out";
         this.el.style.opacity = "0";
-        setTimeout(() => {
+        this.hideTimeout = setTimeout(() => {
+          this.hideTimeout = null;
           this.el.style.display = "none";
         }, 300);
       }, 5000);
+    }
+  },
+
+  clearAutoHide() {
+    if (this.autoHideTimeout) {
+      clearTimeout(this.autoHideTimeout);
+      this.autoHideTimeout = null;
+    }
+
+    if (this.hideTimeout) {
+      clearTimeout(this.hideTimeout);
+      this.hideTimeout = null;
     }
   },
 };
