@@ -9,40 +9,48 @@ defmodule(CaseManagerWeb.LoginUtils) do
 
   @remember_me_cookie "_case_manager_web_user_remember_me"
 
-  def login(%{conn: conn}) do
-    do_login(:user, conn)
+  def login(context) do
+    login_as(context, :user)
   end
 
-  def login_readonly(%{conn: conn}) do
-    do_login(:readonly, conn)
+  def login_readonly(context) do
+    login_as(context, :readonly)
   end
 
-  def login_admin(%{conn: conn}) do
-    do_login(:admin, conn)
+  def login_admin(context) do
+    login_as(context, :admin)
   end
 
-  def login_docs(%{conn: conn}) do
-    do_login(:documentation, conn)
+  def login_docs(context) do
+    login_as(context, :documentation)
   end
 
-  def login_ops_admin(%{conn: conn}) do
-    do_login(:ops_admin, conn)
+  def login_ops_admin(context) do
+    login_as(context, :ops_admin)
   end
 
-  def login_ops(%{conn: conn}) do
-    do_login(:ops, conn)
+  def login_ops(context) do
+    login_as(context, :ops)
   end
 
-  def login_commenter(%{conn: conn}) do
-    do_login(:commenter, conn)
+  def login_commenter(context) do
+    login_as(context, :commenter)
   end
 
-  def login_map_only(%{conn: conn}) do
-    do_login(:map_only, conn)
+  def login_map_only(context) do
+    login_as(context, :map_only)
   end
 
-  defp do_login(role, conn) do
-    user = user_fixture(%{role: role})
+  def login_as(%{conn: conn}, role) when is_atom(role) do
+    do_login(%{role: role}, conn)
+  end
+
+  def login_as(%{conn: conn}, attrs) when is_map(attrs) do
+    do_login(attrs, conn)
+  end
+
+  defp do_login(attrs, conn) do
+    user = user_fixture(attrs)
 
     conn =
       conn

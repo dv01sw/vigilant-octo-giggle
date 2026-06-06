@@ -51,7 +51,16 @@ defmodule CaseManagerWeb.TagLive.FormComponent do
   end
 
   def handle_event("save", %{"tag" => tag_params}, socket) do
-    save_tag(socket, socket.assigns.action, tag_params)
+    if can_save?(
+         socket.assigns.current_scope.user,
+         socket.assigns.action,
+         CaseManager.Tags.Tag,
+         socket.assigns.tag
+       ) do
+      save_tag(socket, socket.assigns.action, tag_params)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on Tag")
+    end
   end
 
   defp save_tag(socket, :edit, tag_params) do

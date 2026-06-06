@@ -126,6 +126,48 @@ defmodule CaseManagerWeb.TagLiveTest do
     end
   end
 
+  describe "Readonly authorization" do
+    setup [:login_readonly]
+
+    test "cannot open the new tag modal via live patch", %{conn: conn} do
+      {:ok, index_live, _html} = live(conn, ~p"/tags")
+
+      assert render_patch(index_live, ~p"/tags/new") =~ "You do not have permission"
+      refute has_element?(index_live, "#tag-modal")
+    end
+  end
+
+  describe "Delete authorization" do
+    setup [:create_tag]
+
+    for role <- [:readonly, :user, :ops, :commenter] do
+      @role role
+
+      test "#{role} cannot delete tag via direct event", %{conn: conn, tag: tag} do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/tags")
+
+        assert render_click(index_live, "delete", %{"id" => tag.id}) =~
+                 "You do not have permission"
+
+        assert CaseManager.Tags.get_tag!(tag.id)
+      end
+    end
+
+    for role <- [:documentation, :admin, :ops_admin] do
+      @role role
+
+      test "#{role} can delete tag via direct event", %{conn: conn, tag: tag} do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/tags")
+
+        render_click(index_live, "delete", %{"id" => tag.id})
+
+        assert_raise Ecto.NoResultsError, fn -> CaseManager.Tags.get_tag!(tag.id) end
+      end
+    end
+  end
+
   describe "Show" do
     setup [:create_tag, :login_admin]
 

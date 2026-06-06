@@ -36,13 +36,19 @@
     </:action>
   </.table>
 
-  <.modal :if={@live_action in [:new, :edit]} id="tag-modal" show on_cancel={JS.patch(~p"/tags")}>
+  <.modal
+    :if={@live_action in [:new, :edit] && @tag}
+    id="tag-modal"
+    show
+    on_cancel={JS.patch(~p"/tags")}
+  >
     <.live_component
       module={CaseManagerWeb.TagLive.FormComponent}
       id={@tag.id || :new}
       title={@page_title}
       action={@live_action}
       tag={@tag}
+      current_scope={@current_scope}
       patch={~p"/tags"}
     />
   </.modal>
