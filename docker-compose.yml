@@ -22,12 +22,11 @@ services:
     environment:
       - SECRET_KEY_BASE=$SECRET_KEY_BASE
       - DATABASE_URL=postgres://$CASE_DB_USER:$CASE_DB_PASSWORD@postgres-db:5432/$CASE_DB
-      - POS_DATABASE_URL=$POS_DATABASE_URL
+      - POS_DATABASE_URL=${POS_DATABASE_URL:-postgres://$CASE_DB_USER:$CASE_DB_PASSWORD@postgres-db:5432/$CASE_DB}
       - FIRST_ACCOUNT_EMAIL=$FIRST_ACCOUNT_EMAIL
       - FIRST_ACCOUNT_PASSWORD=$FIRST_ACCOUNT_PASSWORD
       - PHX_HOST=$DOMAIN
       - MAP_BOX_TOKEN=$MAP_BOX_TOKEN
-      - POS_DATABASE_URL=$POS_DATABASE_URL
     expose:
       - 4000
     # We recommend using traefik as a reverse proxy and SSL managment, so opening the port is not needed
