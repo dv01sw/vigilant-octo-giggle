@@ -18,7 +18,7 @@ defmodule CaseManager.MixProject do
       listeners: [Phoenix.CodeReloader],
       releases: [
         case_manager: [
-          overlays: "config/dynamic",
+          overlays: "config/overlay",
           config_providers: [{Config.Reader, {:system, "RELEASE_ROOT", "/runtime.exs"}}]
         ]
       ],

@@ -102,15 +102,15 @@ import_config "#{config_env()}.exs"
 
 # Import workers config in dev or prod only
 if config_env() in [:dev, :prod] do
-  if File.exists?("config/dynamic/runtime.exs") do
-    import_config "dynamic/runtime.exs"
+  if File.exists?("config/overlay/runtime.exs") do
+    import_config "overlay/runtime.exs"
   else
     IO.puts("""
     No worker configuration found.
     CaseManager has a number of service workers you can enable to
     process incoming data. Some are required to show for example
     positions on the map.
-    If you like to use this functionality create a config/dynamic/runtime.exs
+    If you like to use this functionality create a config/overlay/runtime.exs
     file. (There is an example in the directory)
     """)
   end

@@ -45,6 +45,7 @@ events-*.tar
 npm-debug.log
 /assets/node_modules/
 
+config/overlay/runtime.exs
 config/dynamic/runtime.exs
 .elixir_ls
 .elixir-tools

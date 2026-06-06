@@ -36,7 +36,12 @@ services:
     # ports:
     #   - 4000:4000
     volumes:
-      - ./runtime.exs:/app/runtime.exs:ro
+      - type: bind
+        source: ./config/overlay/runtime.exs
+        target: /app/runtime.exs
+        read_only: true
+        bind:
+          create_host_path: false
     labels:
       traefik.enable: "true"
       traefik.http.routers.core.rule: Host(`$DOMAIN`)

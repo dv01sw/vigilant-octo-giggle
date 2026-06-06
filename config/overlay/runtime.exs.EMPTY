@@ -1,0 +1,5 @@
+import Config
+
+
+IO.puts("No overlay workers configured. Add them to config/overlay/runtime.exs.")
+config :case_manager, :worker_configs, []

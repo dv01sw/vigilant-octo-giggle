@@ -20,6 +20,6 @@
       "language_servers": ["tailwindcss-language-server"],
     },
   },
-  "file_scan_inclusions": [".env", "config/dynamic/runtime.exs"],
+  "file_scan_inclusions": [".env", "config/overlay/runtime.exs"],
   "file_scan_exclusions": ["**/package-lock.json", "assets/package-lock.json"],
 }

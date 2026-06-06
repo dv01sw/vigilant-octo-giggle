@@ -104,13 +104,13 @@ To build the Docker container, make sure you have Docker installed on your syste
 
    This command will start both the Civil Case Manager and a PostgreSQL database.
 
-5. The default configuration will have no workers defined. To set up workers to listen to incoming events, create `config/dynamic/runtime.exs` and update the compose mount so that file is mounted into the container at the path below:
+5. The default configuration will have no workers defined. To set up workers to listen to incoming events, edit `config/overlay/runtime.exs` and update the compose mount so that file is mounted into the container at the path below:
 
 ```
  volumes:
-   - /path/to/config/dynamic/runtime.exs:/app/config/dynamic/runtime.exs:ro
+   - /path/to/config/overlay/runtime.exs:/app/runtime.exs:ro
 ```
 
-Refer to `config/dynamic/runtime.exs.EXAMPLE` for an example worker config.
+See `INSTALL.md` for an example worker configuration.
 
 CaseManager should now be running in a Docker container along with a PostgreSQL database, and accessible on port 4000.

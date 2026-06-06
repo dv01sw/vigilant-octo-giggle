@@ -17,7 +17,7 @@ The recommended and only officially supported install method is using a containe
    cd casemanager
    ```
 
-2. Bootstrap a `.env` file with random secrets:
+2. Bootstrap a `.env` file with random secrets and an empty overlay runtime config:
 
    ```sh
    ./scripts/generate-env.sh
@@ -27,7 +27,7 @@ The recommended and only officially supported install method is using a containe
    - `DOMAIN`
    - `MAP_BOX_TOKEN` if you need the live map
 
-4. If you need workers enabled, create `runtime.exs` in the project root. Example:
+4. If you need workers enabled, edit `config/overlay/runtime.exs`. Example:
 
    ```elixir
    import Config
@@ -72,7 +72,7 @@ If you would like to enable the API set `ENABLE_API=true` in the `.env` file. Fo
 
 ### Case prefixes
 
-By default the following prefixes are allowed for cases: "DC", "AP", "EB", "3SC". If you would like to configure this, add something like the following to `config/dynamic/runtime.exs`:
+By default the following prefixes are allowed for cases: "DC", "AP", "EB", "3SC". If you would like to configure this, add something like the following to `config/overlay/runtime.exs`:
 
 ```elixir
 config :case_manager, :valid_case_prefixes, ["FOO", "BAR"]

@@ -30,6 +30,7 @@
 /test/
 /tmp/
 .elixir_ls
+config/overlay/runtime.exs
 
 # Mix artifacts
 /_build/
