@@ -2,7 +2,10 @@
   <.header>
     Listing Mail templates
     <:actions>
-      <.link patch={~p"/mail_templates/new"}>
+      <.link
+        :if={can(@current_scope.user) |> create?(MailTemplate)}
+        patch={~p"/mail_templates/new"}
+      >
         <.button>New Mail template</.button>
       </.link>
     </:actions>
@@ -39,7 +42,7 @@
   </.table>
 
   <.modal
-    :if={@live_action in [:new, :edit]}
+    :if={@live_action in [:new, :edit] && @mail_template}
     id="mail_template-modal"
     show
     on_cancel={JS.patch(~p"/mail_templates")}
@@ -50,6 +53,7 @@
       title={@page_title}
       action={@live_action}
       mail_template={@mail_template}
+      current_scope={@current_scope}
       patch={~p"/mail_templates"}
     />
   </.modal>

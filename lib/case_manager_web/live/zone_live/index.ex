@@ -53,8 +53,13 @@ defmodule CaseManagerWeb.ZoneLive.Index do
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
     zone = Zones.get_zone!(id)
-    {:ok, _} = Zones.delete_zone(zone)
 
-    {:noreply, stream_delete(socket, :loaded_resources, zone)}
+    if can(socket.assigns.current_scope.user) |> delete?(zone) do
+      {:ok, _} = Zones.delete_zone(zone)
+
+      {:noreply, stream_delete(socket, :loaded_resources, zone)}
+    else
+      action_not_allowed(socket, "tried unauthorized delete action on Zone")
+    end
   end
 end

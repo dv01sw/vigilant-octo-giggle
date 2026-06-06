@@ -3,7 +3,11 @@
     Zone {@zone.id}
     <:subtitle>This is a zone record from your database.</:subtitle>
     <:actions>
-      <.link patch={~p"/zones/#{@zone}/show/edit"} phx-click={JS.push_focus()}>
+      <.link
+        :if={can(@current_scope.user) |> update?(Zone)}
+        patch={~p"/zones/#{@zone}/show/edit"}
+        phx-click={JS.push_focus()}
+      >
         <.button>Edit zone</.button>
       </.link>
     </:actions>
@@ -33,6 +37,7 @@
       title={@page_title}
       action={@live_action}
       zone={@zone}
+      current_scope={@current_scope}
       patch={~p"/zones/#{@zone}"}
     />
   </.modal>

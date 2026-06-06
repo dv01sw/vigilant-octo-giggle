@@ -76,7 +76,16 @@ defmodule CaseManagerWeb.ZoneLive.FormComponent do
   end
 
   def handle_event("save", %{"zone" => zone_params}, socket) do
-    save_zone(socket, socket.assigns.action, zone_params)
+    if can_save?(
+         socket.assigns.current_scope.user,
+         socket.assigns.action,
+         CaseManager.Zones.Zone,
+         socket.assigns.zone
+       ) do
+      save_zone(socket, socket.assigns.action, zone_params)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on Zone")
+    end
   end
 
   defp save_zone(socket, :edit, zone_params) do

@@ -18,9 +18,63 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
     %{mail_template: mail_template}
   end
 
+  describe "Readonly authorization" do
+    setup [:create_mail_template, :login_readonly]
+
+    test "cannot list mail templates", %{conn: conn} do
+      {:error, _} = live(conn, ~p"/mail_templates")
+    end
+
+    test "cannot show mail template", %{conn: conn, mail_template: mail_template} do
+      {:error, _} = live(conn, ~p"/mail_templates/#{mail_template}")
+    end
+  end
+
   describe "Anonymous user" do
     test "cannot lists templates", %{conn: conn} do
       {:error, _} = live(conn, ~p"/mail_templates")
+    end
+  end
+
+  describe "Read-only mail template access" do
+    setup [:create_mail_template]
+
+    for role <- [:documentation, :user, :ops, :commenter] do
+      @role role
+
+      test "#{role} cannot open the new mail template modal via live patch", %{conn: conn} do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/mail_templates")
+
+        assert render_patch(index_live, ~p"/mail_templates/new") =~ "You do not have permission"
+        refute has_element?(index_live, "#mail_template-modal")
+      end
+
+      test "#{role} cannot open the edit mail template modal via live patch", %{
+        conn: conn,
+        mail_template: mail_template
+      } do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/mail_templates")
+
+        assert render_patch(index_live, ~p"/mail_templates/#{mail_template}/edit") =~
+                 "You do not have permission"
+
+        refute has_element?(index_live, "#mail_template-modal")
+      end
+
+      test "#{role} cannot delete mail template via direct event", %{
+        conn: conn,
+        mail_template: mail_template
+      } do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/mail_templates")
+
+        assert render_click(index_live, "delete", %{"id" => mail_template.id}) =~
+                 "You do not have permission"
+
+        assert CaseManager.MailTemplates.get_mail_template!(mail_template.id)
+      end
     end
   end
 
@@ -140,6 +194,28 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
       html = render(show_live)
       assert html =~ "Mail template updated successfully"
       assert html =~ "some updated name"
+    end
+  end
+
+  describe "Delete authorization" do
+    setup [:create_mail_template]
+
+    for role <- [:admin, :ops_admin] do
+      @role role
+
+      test "#{role} can delete mail template via direct event", %{
+        conn: conn,
+        mail_template: mail_template
+      } do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/mail_templates")
+
+        render_click(index_live, "delete", %{"id" => mail_template.id})
+
+        assert_raise Ecto.NoResultsError, fn ->
+          CaseManager.MailTemplates.get_mail_template!(mail_template.id)
+        end
+      end
     end
   end
 end

@@ -55,7 +55,16 @@ defmodule CaseManagerWeb.MailTemplateLive.FormComponent do
   end
 
   def handle_event("save", %{"mail_template" => mail_template_params}, socket) do
-    save_mail_template(socket, socket.assigns.action, mail_template_params)
+    if can_save?(
+         socket.assigns.current_scope.user,
+         socket.assigns.action,
+         CaseManager.MailTemplates.MailTemplate,
+         socket.assigns.mail_template
+       ) do
+      save_mail_template(socket, socket.assigns.action, mail_template_params)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on MailTemplate")
+    end
   end
 
   defp save_mail_template(socket, :edit, mail_template_params) do

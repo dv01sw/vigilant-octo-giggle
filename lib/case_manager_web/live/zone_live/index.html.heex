@@ -5,7 +5,7 @@
       These Zones are currently only used for email templates. Changes will not be reflected in the Live Map automatically.
     </:subtitle>
     <:actions>
-      <.link patch={~p"/zones/new"}>
+      <.link :if={can(@current_scope.user) |> create?(Zone)} patch={~p"/zones/new"}>
         <.button>New Zone</.button>
       </.link>
     </:actions>
@@ -39,7 +39,7 @@
   </.table>
 
   <.modal
-    :if={@live_action in [:new, :edit]}
+    :if={@live_action in [:new, :edit] && @zone}
     id="zone-modal"
     show
     on_cancel={JS.patch(~p"/zones")}
@@ -50,6 +50,7 @@
       title={@page_title}
       action={@live_action}
       zone={@zone}
+      current_scope={@current_scope}
       patch={~p"/zones"}
     />
   </.modal>

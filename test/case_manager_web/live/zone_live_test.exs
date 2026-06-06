@@ -22,6 +22,18 @@ defmodule CaseManagerWeb.ZoneLiveTest do
     %{zone: zone}
   end
 
+  describe "Readonly authorization" do
+    setup [:create_zone, :login_readonly]
+
+    test "cannot list zones", %{conn: conn} do
+      {:error, _} = live(conn, ~p"/zones")
+    end
+
+    test "cannot show zone", %{conn: conn, zone: zone} do
+      {:error, _} = live(conn, ~p"/zones/#{zone}")
+    end
+  end
+
   describe "Unpriviledged" do
     setup [:create_zone, :login]
 
@@ -35,6 +47,40 @@ defmodule CaseManagerWeb.ZoneLiveTest do
     test "cannot create zone", %{conn: conn} do
       {:error, {:live_redirect, _details}} =
         live(conn, ~p"/zones/new")
+    end
+  end
+
+  describe "Read-only zone access" do
+    setup [:create_zone]
+
+    for role <- [:documentation, :user, :ops, :commenter] do
+      @role role
+
+      test "#{role} cannot open the new zone modal via live patch", %{conn: conn} do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/zones")
+
+        assert render_patch(index_live, ~p"/zones/new") =~ "You do not have permission"
+        refute has_element?(index_live, "#zone-modal")
+      end
+
+      test "#{role} cannot open the edit zone modal via live patch", %{conn: conn, zone: zone} do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/zones")
+
+        assert render_patch(index_live, ~p"/zones/#{zone}/edit") =~ "You do not have permission"
+        refute has_element?(index_live, "#zone-modal")
+      end
+
+      test "#{role} cannot delete zone via direct event", %{conn: conn, zone: zone} do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/zones")
+
+        assert render_click(index_live, "delete", %{"id" => zone.id}) =~
+                 "You do not have permission"
+
+        assert CaseManager.Zones.get_zone!(zone.id)
+      end
     end
   end
 
@@ -149,6 +195,23 @@ defmodule CaseManagerWeb.ZoneLiveTest do
       html = render(show_live)
       assert html =~ "Zone updated successfully"
       assert html =~ "some updated name"
+    end
+  end
+
+  describe "Delete authorization" do
+    setup [:create_zone]
+
+    for role <- [:admin, :ops_admin] do
+      @role role
+
+      test "#{role} can delete zone via direct event", %{conn: conn, zone: zone} do
+        %{conn: conn} = login_as(%{conn: conn}, @role)
+        {:ok, index_live, _html} = live(conn, ~p"/zones")
+
+        render_click(index_live, "delete", %{"id" => zone.id})
+
+        assert_raise Ecto.NoResultsError, fn -> CaseManager.Zones.get_zone!(zone.id) end
+      end
     end
   end
 end

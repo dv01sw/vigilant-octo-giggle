@@ -49,8 +49,13 @@ defmodule CaseManagerWeb.MailTemplateLive.Index do
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
     mail_template = MailTemplates.get_mail_template!(id)
-    {:ok, _} = MailTemplates.delete_mail_template(mail_template)
 
-    {:noreply, stream_delete(socket, :loaded_resources, mail_template)}
+    if can(socket.assigns.current_scope.user) |> delete?(mail_template) do
+      {:ok, _} = MailTemplates.delete_mail_template(mail_template)
+
+      {:noreply, stream_delete(socket, :loaded_resources, mail_template)}
+    else
+      action_not_allowed(socket, "tried unauthorized delete action on MailTemplate")
+    end
   end
 end
