@@ -146,7 +146,7 @@ export class MapInteractionManager {
       this.map.getCanvas().style.cursor = "";
     });
 
-    this.map.on("dragstop", () => {
+    this.map.on("dragend", () => {
       this.map.getCanvas().style.cursor = "crosshair";
     });
 
