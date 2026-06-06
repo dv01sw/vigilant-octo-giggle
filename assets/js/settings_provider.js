@@ -44,7 +44,7 @@ class SettingsProvider {
         [AIRCRAFTS]: {
           ngo: { point: true, track: true, trackWindow: 12 },
           state: { point: true, track: true, trackWindow: 12 },
-          other: { point: true, track: true, trackWindow: 12 },
+          other: { point: true, track: false, trackWindow: 12 },
         },
         [SHIPS]: {
           ngo: { point: true, track: true, trackWindow: 36 },
