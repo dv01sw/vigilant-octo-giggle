@@ -77,7 +77,7 @@ defmodule CaseManager.Actors.Actor do
     |> validate_required([:name])
     |> validate_length(:mmsi, max: 16)
     |> validate_length(:icao, max: 6)
-    |> validate_format(:icao, ~r/^[A-F|0-9]+$/,
+    |> validate_format(:icao, ~r/^[A-F0-9]+$/,
       message: "ICAO should be uppercase and contain only numbers and A-F"
     )
     |> unique_constraint(:name)
