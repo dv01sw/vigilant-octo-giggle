@@ -33,7 +33,7 @@ defmodule CaseManagerWeb.CaseForm do
         {@title}
         <:subtitle :if={assigns[:subtitle]}>{@subtitle}</:subtitle>
         <:actions>
-          <%= if @case && @case.id do %>
+          <%= if @case && @case.id && can(@current_scope.user) |> delete?(@case) do %>
             <.button
               type="button"
               phx-click="delete"

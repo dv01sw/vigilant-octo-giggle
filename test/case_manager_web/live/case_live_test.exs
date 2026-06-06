@@ -567,6 +567,9 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert render_click(index_live, "delete", %{"id" => caseStruct.id}) =~
                "You do not have permission to perform this action."
 
+      {:ok, edit_live, _html} = live(conn, ~p"/cases/#{caseStruct}/show/edit")
+      refute has_element?(edit_live, "button", "Delete Case")
+
       assert Cases.get_case!(caseStruct.id)
     end
 
