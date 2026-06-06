@@ -27,9 +27,7 @@ The recommended and only officially supported install method is using a containe
    - `DOMAIN`
    - `MAP_BOX_TOKEN` if you need the live map
 
-4. If you need workers enabled, create `config/dynamic/runtime.exs` and update the
-   `docker-compose.yml` volume mount so that file is mounted at
-   `/app/config/dynamic/runtime.exs`. Example:
+4. If you need workers enabled, create `runtime.exs` in the project root. Example:
 
    ```elixir
    import Config
@@ -49,11 +47,6 @@ The recommended and only officially supported install method is using a containe
    ```sh
    docker compose up -d postgres-db
    ```
-
-   Starting the full stack first is possible, but not the recommended path here. The `core`
-   container runs migrations on boot, and `depends_on` only controls startup order, not
-   database readiness. Starting `postgres-db` first makes the initial bootstrap flow more
-   predictable.
 
 6. Create the first admin account.
 
