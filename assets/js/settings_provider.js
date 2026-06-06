@@ -1,27 +1,13 @@
 import { eventBus } from "./event_bus.js";
 
 const SETTINGS_KEY = "app_settings";
-const OLD_SETTINGS_KEY = "layer_visibility_settings";
 
 const isObject = (item) =>
   item && typeof item === "object" && !Array.isArray(item);
 
-function deepMerge(target, ...sources) {
-  if (!sources.length) return target;
-  const source = sources.shift();
-
-  if (isObject(target) && isObject(source)) {
-    for (const key in source) {
-      if (isObject(source[key])) {
-        if (!target[key]) Object.assign(target, { [key]: {} });
-        deepMerge(target[key], source[key]);
-      } else {
-        Object.assign(target, { [key]: source[key] });
-      }
-    }
-  }
-  return deepMerge(target, ...sources);
-}
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const hasOwn = (object, key) =>
+  Object.prototype.hasOwnProperty.call(object, key);
 
 export const VISIBILITY = "visibility";
 export const BACKGROUND = "background";
@@ -29,31 +15,61 @@ export const AIRCRAFTS = "aircrafts";
 export const SHIPS = "ships";
 export const TIME_ZONE = "timeZone";
 
+const ALLOWED_TIME_ZONES = new Set(["utc", "browser"]);
+
+const DEFAULT_SETTINGS = {
+  [TIME_ZONE]: "utc", // "utc" or "browser"
+  [VISIBILITY]: {
+    [BACKGROUND]: {
+      oilAndGasPlatforms: true,
+      sarAndMilitary: true,
+      territorialWaters: true,
+      hardLimits: false,
+      grid: false,
+    },
+    [AIRCRAFTS]: {
+      ngo: { point: true, track: true, trackWindow: 12 },
+      state: { point: true, track: true, trackWindow: 12 },
+      other: { point: true, track: true, trackWindow: 12 },
+    },
+    [SHIPS]: {
+      ngo: { point: true, track: true, trackWindow: 36 },
+      other: { point: true, track: true, trackWindow: 12 },
+    },
+  },
+};
+
+function sanitizeSettings(defaults, saved) {
+  if (isObject(defaults)) {
+    const result = {};
+    const savedObject = isObject(saved) ? saved : {};
+
+    for (const key of Object.keys(defaults)) {
+      result[key] = sanitizeSettings(defaults[key], savedObject[key]);
+    }
+
+    return result;
+  }
+
+  if (typeof defaults === "number") {
+    return Number.isFinite(saved) && saved > 0 ? saved : defaults;
+  }
+
+  if (ALLOWED_TIME_ZONES.has(defaults)) {
+    return ALLOWED_TIME_ZONES.has(saved) ? saved : defaults;
+  }
+
+  if (typeof saved === typeof defaults) {
+    return saved;
+  }
+
+  return defaults;
+}
+
 class SettingsProvider {
   constructor() {
-    this._defaults = {
-      [TIME_ZONE]: "utc", // "utc" or "browser"
-      [VISIBILITY]: {
-        [BACKGROUND]: {
-          oilAndGasPlatforms: true,
-          sarAndMilitary: true,
-          territorialWaters: true,
-          hardLimits: false,
-          grid: false,
-        },
-        [AIRCRAFTS]: {
-          ngo: { point: true, track: true, trackWindow: 12 },
-          state: { point: true, track: true, trackWindow: 12 },
-          other: { point: true, track: false, trackWindow: 12 },
-        },
-        [SHIPS]: {
-          ngo: { point: true, track: true, trackWindow: 36 },
-          other: { point: true, track: true, trackWindow: 12 },
-        },
-      },
-    };
-
-    this._settings = JSON.parse(JSON.stringify(this._defaults)); // deep copy
+    this._defaults = clone(DEFAULT_SETTINGS);
+    this._settings = clone(this._defaults);
     this.load();
 
     eventBus.on("settings:set", (e) => {
@@ -67,16 +83,11 @@ class SettingsProvider {
     if (savedSettingsRaw) {
       try {
         const savedSettings = JSON.parse(savedSettingsRaw);
-        this._settings = deepMerge(
-          JSON.parse(JSON.stringify(this._defaults)),
-          savedSettings,
-        );
+        this._settings = sanitizeSettings(this._defaults, savedSettings);
       } catch (e) {
         console.error("Failed to load settings", e);
-        this._settings = JSON.parse(JSON.stringify(this._defaults));
+        this._settings = clone(this._defaults);
       }
-    } else {
-      this.migrateOldSettings();
     }
     this.save();
   }
@@ -86,12 +97,21 @@ class SettingsProvider {
   }
 
   get() {
-    return JSON.parse(JSON.stringify(this._settings));
+    return clone(this._settings);
   }
 
   set(key, value, origin = null) {
     const keys = key.split(".");
+    const defaultValue = this.getDefaultValue(keys);
+
+    if (defaultValue === undefined) {
+      console.warn(`Ignoring unknown setting: ${key}`);
+      return;
+    }
+
+    const sanitizedValue = sanitizeSettings(defaultValue, value);
     let current = this._settings;
+
     for (let i = 0; i < keys.length - 1; i++) {
       const k = keys[i];
       if (!current[k] || typeof current[k] !== "object") {
@@ -99,64 +119,28 @@ class SettingsProvider {
       }
       current = current[k];
     }
-    current[keys[keys.length - 1]] = value;
+    current[keys[keys.length - 1]] = sanitizedValue;
 
     this.save();
-    eventBus.dispatch("settings:updated", { keys, value }, origin);
+    eventBus.dispatch(
+      "settings:updated",
+      { keys, value: sanitizedValue },
+      origin,
+    );
   }
 
-  migrateOldSettings() {
-    const oldSettingsRaw = localStorage.getItem(OLD_SETTINGS_KEY);
-    if (!oldSettingsRaw) return;
+  getDefaultValue(keys) {
+    let current = this._defaults;
 
-    try {
-      const oldSettings = JSON.parse(oldSettingsRaw);
-      const newSettings = JSON.parse(JSON.stringify(this._defaults));
-
-      // Migrate background layers
-      if (oldSettings.backgroundLayers) {
-        for (const key in oldSettings.backgroundLayers) {
-          if (
-            key in
-            newSettings.visibility.background
-          ) {
-            newSettings.visibility.background[key] =
-              oldSettings.backgroundLayers[key] === "visible";
-          }
-        }
+    for (const key of keys) {
+      if (!isObject(current) || !hasOwn(current, key)) {
+        return undefined;
       }
 
-      // Migrate vessel types
-      if (oldSettings.vesselTypes) {
-        const { aircraft, ship } = oldSettings.vesselTypes;
-
-        // aircraft: 0: all, 1: latest only, 2: hidden
-        if (aircraft !== undefined) {
-          const showPositions = aircraft < 2;
-          const showTracks = aircraft < 1;
-          for (const key in newSettings[VISIBILITY][AIRCRAFTS]) {
-            newSettings[VISIBILITY][AIRCRAFTS][key].point = showPositions;
-            newSettings[VISIBILITY][AIRCRAFTS][key].track = showTracks;
-          }
-        }
-
-        if (ship !== undefined) {
-          const showPositions = ship < 2;
-          const showTracks = ship < 1;
-          for (const key in newSettings[VISIBILITY][SHIPS]) {
-            newSettings[VISIBILITY][SHIPS][key].point = showPositions;
-            newSettings[VISIBILITY][SHIPS][key].track = showTracks;
-          }
-        }
-      }
-
-      this._settings = newSettings;
-
-      localStorage.removeItem(OLD_SETTINGS_KEY);
-      console.log("Migrated old settings.");
-    } catch (e) {
-      console.error("Failed to migrate old settings", e);
+      current = current[key];
     }
+
+    return current;
   }
 }
 
