@@ -15,7 +15,7 @@ services:
       -c ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
 
   core:
-    image: registry.gitlab.com/civilmrcc/civilcasemanager-public:main
+    image: registry.gitlab.com/civilcasemanager/civilcasemanager:main
     restart: always
     depends_on:
       - postgres-db
@@ -26,7 +26,6 @@ services:
       - FIRST_ACCOUNT_EMAIL=$FIRST_ACCOUNT_EMAIL
       - FIRST_ACCOUNT_PASSWORD=$FIRST_ACCOUNT_PASSWORD
       - PHX_HOST=$DOMAIN
-      - GITLAB_ERROR_DSN=$GITLAB_ERROR_DSN
       - MAP_BOX_TOKEN=$MAP_BOX_TOKEN
       - POS_DATABASE_URL=$POS_DATABASE_URL
     expose:
