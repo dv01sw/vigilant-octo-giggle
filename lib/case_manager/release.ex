@@ -51,6 +51,10 @@ defmodule CaseManager.Release do
         migrate()
       end
 
+      IO.puts("==============================")
+      IO.puts("Bootstrapping first account...")
+      IO.puts("==============================")
+
       email =
         env
         |> Map.get("FIRST_ACCOUNT_EMAIL")
