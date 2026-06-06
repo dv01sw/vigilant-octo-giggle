@@ -23,7 +23,6 @@ defmodule CaseManagerWeb.EventLive.FormComponent do
         <.input field={@form[:received_at]} type="datetime-local" label="Zulu time received" />
         <.input field={@form[:title]} type="text" label="Title" />
         <.input field={@form[:body]} type="textarea" label="Body" />
-        <.input field={@form[:from]} type="text" label="From" />
 
         <.input
           field={@form[:cases]}
@@ -92,7 +91,7 @@ defmodule CaseManagerWeb.EventLive.FormComponent do
   end
 
   defp save_event(socket, :new, event_params) do
-    case Events.create_event(event_params) do
+    case Events.create_event(event_params, socket.assigns.current_scope.user) do
       {:ok, event} ->
         notify_parent({:saved, event})
 
