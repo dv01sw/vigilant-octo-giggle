@@ -6,6 +6,7 @@
 # Note that environment variables can be set in several places
 # See https://docs.gitlab.com/ee/ci/variables/#cicd-variable-precedence
 stages:
+  - ci-images
   - build
   - test
   - docker
@@ -20,6 +21,8 @@ workflow:
 variables:
   IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_NAME_CACHE: $CI_REGISTRY_IMAGE/cache
+  CI_ELIXIR_IMAGE: $CI_REGISTRY_IMAGE/ci-elixir:elixir-1.18-otp-27
+  CI_ELIXIR_CACHE_IMAGE: $CI_REGISTRY_IMAGE/cache/ci-elixir
   CI_WALLABY_IMAGE: $CI_REGISTRY_IMAGE/ci-wallaby:elixir-1.18-otp-27
   CI_WALLABY_CACHE_IMAGE: $CI_REGISTRY_IMAGE/cache/ci-wallaby
   CACHE_KEY: $CI_COMMIT_REF_SLUG-v1
@@ -37,8 +40,8 @@ sobelow-sast:
   tags:
     - saas-linux-large-amd64
 
-build_ci_image_wallaby:
-  stage: build
+build_ci_image_elixir:
+  stage: ci-images
   tags:
     - saas-linux-large-amd64
   image:
@@ -48,23 +51,54 @@ build_ci_image_wallaby:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         - .gitlab-ci.yml
+        - Dockerfile.ci.elixir
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - .gitlab-ci.yml
+        - Dockerfile.ci.elixir
+  script:
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile.ci.elixir"
+      --destination "${CI_ELIXIR_IMAGE}"
+      --cache=true
+      --cache-repo="${CI_ELIXIR_CACHE_IMAGE}"
+      --cache-copy-layers=true
+
+build_ci_image_wallaby:
+  stage: ci-images
+  tags:
+    - saas-linux-large-amd64
+  image:
+    name: gcr.io/kaniko-project/executor:v1.24.0-debug
+    entrypoint: [""]
+  needs:
+    - job: build_ci_image_elixir
+      optional: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - .gitlab-ci.yml
+        - Dockerfile.ci.elixir
         - Dockerfile.ci.wallaby
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - .gitlab-ci.yml
+        - Dockerfile.ci.elixir
         - Dockerfile.ci.wallaby
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
       --dockerfile "${CI_PROJECT_DIR}/Dockerfile.ci.wallaby"
       --destination "${CI_WALLABY_IMAGE}"
+      --build-arg BASE_IMAGE="${CI_ELIXIR_IMAGE}"
       --cache=true
       --cache-repo="${CI_WALLABY_CACHE_IMAGE}"
       --cache-copy-layers=true
 
 compile:
   stage: build
-  image: elixir:1.18-otp-27
+  image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
@@ -75,15 +109,13 @@ compile:
       - _build
       - deps
   script:
-    - mix local.hex --force
-    - mix local.rebar --force
-    - mix deps.get
+    - mix deps.get --no-archives-check
     - mix compile --warnings-as-errors
     - MIX_ENV=test mix compile
 
 unittest:
   stage: test
-  image: elixir:1.18-otp-27
+  image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
@@ -104,9 +136,7 @@ unittest:
       - _build
       - deps
   script:
-    - mix deps.get
-    - mix local.hex --force
-    - mix local.rebar --force
+    - mix deps.get --no-archives-check
     - mix ecto.setup
     - mix test --cover
   coverage: '/\d+.\d+\%\s+\|\s+Total/'
@@ -135,9 +165,7 @@ livemap-feature:
       - deps
       - assets/node_modules/
   script:
-    - mix deps.get
-    - mix local.hex --force
-    - mix local.rebar --force
+    - mix deps.get --no-archives-check
     - mix assets.setup
     - mix assets.build
     - mix ecto.setup
@@ -167,7 +195,7 @@ livemap-feature:
 
 lint:
   stage: test
-  image: elixir:1.18-otp-27
+  image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
@@ -179,14 +207,12 @@ lint:
       - _build
       - deps
   script:
-    - mix deps.get
-    - mix local.hex --force
-    - mix local.rebar --force
+    - mix deps.get --no-archives-check
     - mix format --check-formatted
 
 static-analysis:
   stage: test
-  image: elixir:1.18-otp-27
+  image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
@@ -198,14 +224,12 @@ static-analysis:
       - _build
       - deps
   script:
-    - mix deps.get
-    - mix local.hex --force
-    - mix local.rebar --force
+    - mix deps.get --no-archives-check
     - mix credo --all
 
 dialyzer:
   stage: test
-  image: elixir:1.18-otp-27
+  image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
@@ -217,9 +241,7 @@ dialyzer:
       - _build
       - deps
   script:
-    - mix deps.get
-    - mix local.hex --force
-    - mix local.rebar --force
+    - mix deps.get --no-archives-check
     - mix dialyzer
 
 js-test:

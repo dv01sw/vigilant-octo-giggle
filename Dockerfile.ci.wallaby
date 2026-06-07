@@ -1,4 +1,5 @@
-FROM elixir:1.18-otp-27
+ARG BASE_IMAGE=elixir:1.18-otp-27
+FROM ${BASE_IMAGE}
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
