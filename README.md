@@ -29,14 +29,14 @@ For the recommended Docker-based installation path, see [INSTALL.md](INSTALL.md)
 
 ## Developing
 
-For development instructions, including setup, database configuration, and adding new workers, please refer to [DEVELOPING.md](DEVELOPING.md).
+For development instructions, including setup, database configuration, and adding new workers, please refer to [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing
 
 Contributions are welcome and encouraged. To contribute, please follow these steps:
 
 - Fork the repository
-- Follow the [DEVELOPING.md](DEVELOPING.md) guide to set up your development environment
+- Follow the [CONTRIBUTING.md](CONTRIBUTING.md) guide to set up your development environment
 - Create a new branch for your changes
 - Run `mix test` and `mix format`over your changes
 - Open a merge request here

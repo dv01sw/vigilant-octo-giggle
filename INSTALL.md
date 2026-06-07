@@ -82,4 +82,4 @@ config :case_manager, :valid_case_prefixes, ["FOO", "BAR"]
 
 - If you need to regenerate the file, remove or rename the existing `.env` first.
 - The default worker configuration is empty.
-- For local development, use [DEVELOPING.md](DEVELOPING.md).
+- For local development, use [CONTRIBUTING.md](CONTRIBUTING.md).

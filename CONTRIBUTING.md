@@ -2,7 +2,7 @@
 
 Heyyyyy, thanks for your interest!
 
-### Prerequisites
+### Dev Environment
 
 Here is what you need to start developing CaseManager:
 
