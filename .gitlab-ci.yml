@@ -50,11 +50,9 @@ build_ci_image_elixir:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
-        - .gitlab-ci.yml
         - Dockerfile.ci.elixir
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
-        - .gitlab-ci.yml
         - Dockerfile.ci.elixir
   script:
     - /kaniko/executor
@@ -78,12 +76,10 @@ build_ci_image_wallaby:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
-        - .gitlab-ci.yml
         - Dockerfile.ci.elixir
         - Dockerfile.ci.wallaby
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
-        - .gitlab-ci.yml
         - Dockerfile.ci.elixir
         - Dockerfile.ci.wallaby
   script:
@@ -136,13 +132,6 @@ unittest:
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: "postgres"
     MIX_ENV: "test"
-  # use cache
-  cache:
-    key: ${CACHE_KEY}
-    policy: pull
-    paths:
-      - _build
-      - deps
   script:
     - mix ecto.create --quiet --no-compile
     - mix ecto.migrate --quiet --no-compile
@@ -173,8 +162,6 @@ livemap-feature:
     key: ${CACHE_KEY}
     policy: pull
     paths:
-      - _build
-      - deps
       - assets/node_modules/
   script:
     - mix assets.setup
