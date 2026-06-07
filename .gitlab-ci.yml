@@ -20,6 +20,8 @@ workflow:
 variables:
   IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_NAME_CACHE: $CI_REGISTRY_IMAGE/cache
+  CI_WALLABY_IMAGE: $CI_REGISTRY_IMAGE/ci-wallaby:elixir-1.18-otp-27
+  CI_WALLABY_CACHE_IMAGE: $CI_REGISTRY_IMAGE/cache/ci-wallaby
   CACHE_KEY: $CI_COMMIT_REF_SLUG-v1
   AST_ENABLE_MR_PIPELINES: "true"
 
@@ -34,6 +36,31 @@ include:
 sobelow-sast:
   tags:
     - saas-linux-large-amd64
+
+build_ci_image_wallaby:
+  stage: build
+  tags:
+    - saas-linux-large-amd64
+  image:
+    name: gcr.io/kaniko-project/executor:v1.24.0-debug
+    entrypoint: [""]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - .gitlab-ci.yml
+        - Dockerfile.ci.wallaby
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - .gitlab-ci.yml
+        - Dockerfile.ci.wallaby
+  script:
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile.ci.wallaby"
+      --destination "${CI_WALLABY_IMAGE}"
+      --cache=true
+      --cache-repo="${CI_WALLABY_CACHE_IMAGE}"
+      --cache-copy-layers=true
 
 compile:
   stage: build
@@ -86,7 +113,7 @@ unittest:
 
 livemap-feature:
   stage: test
-  image: elixir:1.18-otp-27
+  image: $CI_WALLABY_IMAGE
   tags:
     - saas-linux-large-amd64
   services:
@@ -108,8 +135,6 @@ livemap-feature:
       - deps
       - assets/node_modules/
   script:
-    - apt-get update
-    - apt-get install -y chromium chromium-driver nodejs npm
     - mix deps.get
     - mix local.hex --force
     - mix local.rebar --force
