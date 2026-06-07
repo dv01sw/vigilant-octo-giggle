@@ -108,6 +108,11 @@ compile:
     paths:
       - _build
       - deps
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - _build/test
+      - deps
   script:
     - mix deps.get --no-archives-check
     - mix compile --warnings-as-errors
@@ -119,6 +124,9 @@ unittest:
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
+  needs:
+    - job: compile
+      artifacts: true
   services:
     - name: postgis/postgis:17-3.4-alpine
       alias: postgres
@@ -136,9 +144,10 @@ unittest:
       - _build
       - deps
   script:
-    - mix deps.get --no-archives-check
-    - mix ecto.setup
-    - mix test --cover
+    - mix ecto.create --quiet --no-compile
+    - mix ecto.migrate --quiet --no-compile
+    - mix run --no-compile priv/repo/seeds.exs
+    - mix test --cover --no-compile
   coverage: '/\d+.\d+\%\s+\|\s+Total/'
 
 livemap-feature:
@@ -146,6 +155,9 @@ livemap-feature:
   image: $CI_WALLABY_IMAGE
   tags:
     - saas-linux-large-amd64
+  needs:
+    - job: compile
+      artifacts: true
   services:
     - name: postgis/postgis:17-3.4-alpine
       alias: postgres
@@ -165,11 +177,12 @@ livemap-feature:
       - deps
       - assets/node_modules/
   script:
-    - mix deps.get --no-archives-check
     - mix assets.setup
-    - mix assets.build
-    - mix ecto.setup
-    - mix test --include feature --include livemap_feature --include requires_wallaby --only livemap_feature
+    - mix assets.build.ci
+    - mix ecto.create --quiet --no-compile
+    - mix ecto.migrate --quiet --no-compile
+    - mix run --no-compile priv/repo/seeds.exs
+    - mix test --no-compile --include feature --include livemap_feature --include requires_wallaby --only livemap_feature
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:

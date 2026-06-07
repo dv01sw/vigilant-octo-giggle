@@ -158,6 +158,13 @@ defmodule CaseManager.MixProject do
         "tailwind case_manager",
         "esbuild case_manager"
       ],
+      "assets.build.ci": [
+        "cmd --cd assets npm ci",
+        &ensure_static_asset_dirs/1,
+        "phx.copy default",
+        "tailwind case_manager",
+        "esbuild case_manager"
+      ],
       "assets.deploy": [
         "cmd --cd assets npm ci",
         &ensure_static_asset_dirs/1,
