@@ -19,7 +19,7 @@ workflow:
 
 variables:
   IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
-  IMAGE_NAME_CACHE: $CI_REGISTRY/civilmrcc/civilcasemanager/cache
+  IMAGE_NAME_CACHE: $CI_REGISTRY_IMAGE/cache
   CACHE_KEY: $CI_COMMIT_REF_SLUG-v1
   AST_ENABLE_MR_PIPELINES: "true"
 
