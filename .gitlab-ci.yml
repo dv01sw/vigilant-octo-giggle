@@ -52,6 +52,7 @@ compile:
     - mix local.rebar --force
     - mix deps.get
     - mix compile --warnings-as-errors
+    - MIX_ENV=test mix compile
 
 unittest:
   stage: test
@@ -71,6 +72,7 @@ unittest:
   # use cache
   cache:
     key: ${CACHE_KEY}
+    policy: pull
     paths:
       - _build
       - deps
@@ -100,6 +102,7 @@ livemap-feature:
     WALLABY_CHROMEDRIVER_PATH: "/usr/bin/chromedriver"
   cache:
     key: ${CACHE_KEY}
+    policy: pull
     paths:
       - _build
       - deps
@@ -146,6 +149,7 @@ lint:
   # use cache
   cache:
     key: ${CACHE_KEY}
+    policy: pull
     paths:
       - _build
       - deps
@@ -164,6 +168,7 @@ static-analysis:
   # use cache
   cache:
     key: ${CACHE_KEY}
+    policy: pull
     paths:
       - _build
       - deps
@@ -182,6 +187,7 @@ dialyzer:
   # use cache
   cache:
     key: ${CACHE_KEY}
+    policy: pull
     paths:
       - _build
       - deps
