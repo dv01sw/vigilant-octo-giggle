@@ -93,6 +93,7 @@ export const Mapbox = {
       console.log(
         "Mapbox not supported (WebGL missing), skipping Mapbox initialization",
       );
+      this.setTracksLoading(false);
       this.interactionManager = new MapInteractionManager(this, null, null);
       return;
     }

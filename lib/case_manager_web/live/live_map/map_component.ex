@@ -53,6 +53,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       </div>
       <div
         id="tracks-loading-indicator"
+        phx-update="ignore"
         class="pointer-events-none absolute top-1/2 left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-sky-200 bg-white/95 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-lg shadow-slate-900/10 transition duration-200 dark:border-sky-900/60 dark:bg-slate-950/90 dark:text-slate-100"
         aria-live="polite"
       >

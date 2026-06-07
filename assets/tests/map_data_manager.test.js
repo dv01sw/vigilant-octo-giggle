@@ -18,6 +18,7 @@ Object.defineProperty(window, "localStorage", { value: localStorageMock });
 function buildHook() {
   return {
     handleEvent: jest.fn(),
+    setTracksLoading: jest.fn(),
   };
 }
 
@@ -26,6 +27,7 @@ function buildMap() {
   const positionSource = { setData: jest.fn() };
 
   return {
+    isStyleLoaded: jest.fn(() => false),
     getSource: jest.fn((id) => {
       if (id === "all-tracks") return trackSource;
       if (id === "positions") return positionSource;
@@ -84,5 +86,27 @@ describe("MapDataManager.updateTrackSources", () => {
     expect(trackFeatures[0].properties.id).toBe("ship_visible");
     expect(pointFeatures).toHaveLength(1);
     expect(pointFeatures[0].properties.id).toBe("ship_visible");
+  });
+});
+
+describe("MapDataManager initial track loading state", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    jest.clearAllMocks();
+    settingsProvider.load();
+  });
+
+  it("clears the loading indicator when an empty initial track payload arrives", () => {
+    const hook = buildHook();
+    const map = buildMap();
+    const manager = new MapDataManager(hook, map);
+    const loadTracksHandler = hook.handleEvent.mock.calls.find(
+      ([eventName]) => eventName === "load_tracks"
+    )[1];
+
+    loadTracksHandler({ tracks: [] });
+
+    expect(manager.awaitingInitialTracks).toBe(false);
+    expect(hook.setTracksLoading).toHaveBeenCalledWith(false);
   });
 });
