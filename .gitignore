@@ -53,6 +53,7 @@ config/dynamic/runtime.exs
 # Environment variables
 .env
 .env-script
+.envrc
 /.postgres/
 127.0.0.1:9050
 
@@ -63,3 +64,4 @@ config/dynamic/runtime.exs
 .lexical/*
 .expert/*
 .dexter.db*
+.direnv/*

@@ -39,6 +39,13 @@ export FIRST_ACCOUNT_PASSWORD="$(openssl rand -base64 24)"
 
 Alternatively, run `mix user.create` to create a new user interactively.
 
+Activate node modules:
+
+```bash
+cd assets
+npm i
+```
+
 2. **Setup Script**: Run `mix setup` to install dependencies and set up the database.
 
 3. **Map Token**: Set a MapBox token if you want the live map.

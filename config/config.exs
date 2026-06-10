@@ -105,7 +105,7 @@ if config_env() in [:dev, :prod] do
   if File.exists?("config/overlay/runtime.exs") do
     import_config "overlay/runtime.exs"
   else
-    IO.puts("""
+    IO.puts(:stderr, """
     No worker configuration found.
     CaseManager has a number of service workers you can enable to
     process incoming data. Some are required to show for example
