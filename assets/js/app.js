@@ -281,10 +281,6 @@ window.addEventListener("phx:dispatch_change", (e) => {
   }
 });
 
-window.addEventListener("cm:blur-active-element", () => {
-  document.activeElement?.blur?.();
-});
-
 // connect if there are any LiveViews on the page
 liveSocket.connect();
 

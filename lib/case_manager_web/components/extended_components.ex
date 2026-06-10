@@ -145,30 +145,42 @@ defmodule CaseManagerWeb.ExtendedComponents do
       >
         <%= for sub_item <- @items do %>
           <li>
-            <%= if Map.has_key?(sub_item, :method) do %>
-              <.link
-                href={sub_item.to}
-                method={sub_item.method}
-                class="text-sm text-base-content focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100 rounded"
-                phx-click={JS.dispatch("cm:blur-active-element", to: "body")}
-                {Map.drop(sub_item, [:label, :to, :method])}
-              >
-                {sub_item.label}
-              </.link>
-            <% else %>
-              <.link
-                href={sub_item.to}
-                class="text-sm text-base-content focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100 rounded"
-                phx-click={JS.dispatch("cm:blur-active-element", to: "body")}
-                {Map.drop(sub_item, [:label, :to, :method])}
-              >
-                {sub_item.label}
-              </.link>
-            <% end %>
+            <.dropdown_item {sub_item} />
           </li>
         <% end %>
       </ul>
     </li>
+    """
+  end
+
+  attr :label, :string, required: true
+  attr :to, :any, required: true
+  attr :method, :any, default: nil
+
+  attr :rest, :global,
+    include: ~w(data-phx-theme phx-click),
+    doc: "the arbitrary HTML attributes to apply to the dropdown item link"
+
+  defp dropdown_item(assigns) do
+    ~H"""
+    <%= if @method do %>
+      <.link
+        href={@to}
+        method={@method}
+        class="text-sm text-base-content focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100 rounded"
+        {@rest}
+      >
+        {@label}
+      </.link>
+    <% else %>
+      <.link
+        href={@to}
+        class="text-sm text-base-content focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100 rounded"
+        {@rest}
+      >
+        {@label}
+      </.link>
+    <% end %>
     """
   end
 
