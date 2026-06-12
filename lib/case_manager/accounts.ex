@@ -177,21 +177,23 @@ defmodule CaseManager.Accounts do
   end
 
   @doc """
-  Updates any attributes that can be edited by an admin.
+  Updates any attributes that can be edited by an admin and resets the token.
+
+  Returns a tuple with the updated user, as well as a list of expired tokens.
 
   ## Examples
 
     iex> update_user_admin_attrs(user, %{name: "John Doe"})
-    {:ok, %User{}}
+    {:ok, {%User{}, [...]}}
 
-    iex> update_user_admin_attrs(user, %{role: "admin"})
-    {:ok, %User{}}
+    iex> update_user_admin_attrs(user, %{password: "tooshort"})
+    {:error, %Ecto.Changeset{}}
 
   """
   def update_user_admin_attrs(%User{} = user, attrs) do
     user
     |> User.admin_changeset(attrs)
-    |> Repo.update()
+    |> update_user_and_delete_all_tokens()
   end
 
   @doc """

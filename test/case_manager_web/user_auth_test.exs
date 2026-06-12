@@ -463,7 +463,9 @@ defmodule CaseManagerWeb.UserAuthTest do
 
   describe "API authentication" do
     test "returns a user if the token is valid", %{conn: conn, user: user} do
-      {:ok, user} = Accounts.update_user_admin_attrs(user, %{permissions: [:api_access]})
+      {:ok, {user, _expired_tokens}} =
+        Accounts.update_user_admin_attrs(user, %{permissions: [:api_access]})
+
       token = Accounts.create_user_api_token(user)
 
       conn =

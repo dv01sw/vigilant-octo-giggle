@@ -133,6 +133,28 @@ defmodule CaseManager.AccountsTest do
     end
   end
 
+  describe "update_user_admin_attrs/2" do
+    setup do
+      %{user: user_fixture()}
+    end
+
+    test "deletes all tokens when an admin resets a user's password", %{user: user} do
+      session_token = Accounts.generate_user_session_token(user)
+      api_token = Accounts.create_user_api_token(user)
+
+      assert Accounts.get_user_by_session_token(session_token)
+      assert Accounts.fetch_user_by_api_token(api_token) == {:ok, user}
+
+      assert {:ok, {updated_user, _expired_tokens}} =
+               Accounts.update_user_admin_attrs(user, %{password: "new valid password"})
+
+      assert Accounts.get_user_by_email_and_password(updated_user.email, "new valid password")
+      refute Repo.exists?(from(t in UserToken, where: t.user_id == ^user.id))
+      refute Accounts.get_user_by_session_token(session_token)
+      assert Accounts.fetch_user_by_api_token(api_token) == :error
+    end
+  end
+
   describe "bootstrap_admin_changeset/2" do
     test "requires email and password" do
       changeset = User.bootstrap_admin_changeset(%User{}, %{})
@@ -397,6 +419,24 @@ defmodule CaseManager.AccountsTest do
       token = Accounts.generate_user_session_token(user)
       assert Accounts.delete_user_session_token(token) == :ok
       refute Accounts.get_user_by_session_token(token)
+    end
+  end
+
+  describe "delete_user/1" do
+    test "deletes the user's tokens" do
+      user = user_fixture()
+      session_token = Accounts.generate_user_session_token(user)
+      api_token = Accounts.create_user_api_token(user)
+
+      assert Repo.exists?(from(t in UserToken, where: t.user_id == ^user.id))
+
+      assert {:ok, deleted_user} = Accounts.delete_user(user)
+      assert deleted_user.id == user.id
+
+      refute Accounts.get_user(user.id)
+      refute Repo.exists?(from(t in UserToken, where: t.user_id == ^user.id))
+      refute Accounts.get_user_by_session_token(session_token)
+      assert Accounts.fetch_user_by_api_token(api_token) == :error
     end
   end
 
