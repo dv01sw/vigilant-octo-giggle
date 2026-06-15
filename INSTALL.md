@@ -51,7 +51,7 @@ The recommended and only officially supported install method is using a containe
 6. Create the first admin account.
 
    ```sh
-   docker compose run --rm core /app/bin/bootstrap_first_account
+   docker compose run --rm core sh /app/bin/bootstrap_first_account
    ```
 
    If `FIRST_ACCOUNT_EMAIL` is unset, the command prompts for it. If `FIRST_ACCOUNT_PASSWORD` is unset, it generates a strong password and prints it once.
