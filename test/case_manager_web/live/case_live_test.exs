@@ -226,7 +226,7 @@ defmodule CaseManagerWeb.CaseLiveTest do
 
       initial_params = %{
         "filters" => %{
-          "0" => %{"field" => "occurred_at", "op" => ">=", "value" => "2024-03-10"}
+          "0" => %{"field" => "occurred_at_day", "op" => ">=", "value" => "2024-03-10"}
         }
       }
 

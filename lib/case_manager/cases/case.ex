@@ -36,7 +36,37 @@ defmodule CaseManager.Cases.Case do
 
   @derive {
     Flop.Schema,
-    filterable: [:status, :name, :occurred_at, :outcome, :actors_involved_generated],
+    filterable: [
+      :status,
+      :name,
+      :occurred_at,
+      :outcome,
+      :actors_involved_generated,
+      :occurred_at_day,
+      :occurred_at_month,
+      :boat_type,
+      :sar_zone_merged
+    ],
+    adapter_opts: [
+      custom_fields: [
+        occurred_at_day: [
+          filter: {CaseManager.Cases.AdvancedFilters, :date_filter, [source: :occurred_at]},
+          ecto_type: :date,
+          operators: [:<=, :>=]
+        ],
+        occurred_at_month: [
+          filter: {CaseManager.Cases.AdvancedFilters, :month_filter, [source: :occurred_at]},
+          ecto_type: :string,
+          operators: [:<=, :>=]
+        ],
+        sar_zone_merged: [
+          filter: {CaseManager.Cases.AdvancedFilters, :sar_zone_filter, []},
+          ecto_type: {:from_schema, CaseManager.Cases.Case, :sar_zone},
+          operators: [:==],
+          bindings: [:place]
+        ]
+      ]
+    ],
     sortable: [:name, :occurred_at, :chat_date],
     default_order: %{
       order_by: [:occurred_at],

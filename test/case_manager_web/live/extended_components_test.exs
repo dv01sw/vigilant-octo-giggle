@@ -15,29 +15,6 @@ defmodule CaseManagerWeb.ExtendedComponentsTest do
       assert html =~ ~s(class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0")
       assert html =~ ~s(phx-debounce="150")
     end
-
-    test "renders occurred_at filter values as date strings" do
-      fields = [
-        occurred_at: [label: "Occurred After", type: "date", op: :>=],
-        occurred_at: [label: "Occurred Before", type: "date", op: :<=]
-      ]
-
-      meta = %Flop.Meta{
-        flop: %Flop{
-          filters: [
-            %Flop.Filter{field: :occurred_at, op: :>=, value: ~U[2024-03-10 00:00:00Z]},
-            %Flop.Filter{field: :occurred_at, op: :<=, value: "2024-03-12T23:59:59"}
-          ]
-        }
-      }
-
-      html = render_component(&ExtendedComponents.filter_form/1, %{fields: fields, meta: meta})
-
-      assert html =~ ~s(value="2024-03-10")
-      assert html =~ ~s(value="2024-03-12")
-      refute html =~ "2024-03-10T00:00:00"
-      refute html =~ "2024-03-12T23:59:59"
-    end
   end
 
   describe "nationalities_summary/1" do

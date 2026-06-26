@@ -3,7 +3,6 @@ defmodule CaseManagerWeb.ExtendedComponents do
 
   import Flop.Phoenix
   import CaseManagerWeb.CoreComponents
-  import CaseManagerWeb.FlopFilterTools
   alias Phoenix.LiveView.JS
 
   attr :fields, :list, required: true
@@ -14,12 +13,6 @@ defmodule CaseManagerWeb.ExtendedComponents do
   attr :class, :string, default: nil
 
   def filter_form(%{meta: meta} = assigns) do
-    # Convert datetime filters back to date format
-    filters =
-      meta.flop.filters
-      |> Enum.map(&datetime_to_date/1)
-
-    meta = %{meta | flop: %{meta.flop | filters: filters}}
     assigns = assign(assigns, form: Phoenix.Component.to_form(meta), meta: nil)
 
     ~H"""

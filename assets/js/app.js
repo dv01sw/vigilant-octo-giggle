@@ -37,6 +37,7 @@ import { Mapbox } from "./map_hooks";
 import { WindowTool } from "./window_tool";
 import { toolStateManager } from "./tool_state_manager.js";
 import { groupItems } from "./date_grouping.js";
+import { observeMonthPolyfills } from "./month_polyfill.js";
 
 // Formatting buttons
 import "@github/markdown-toolbar-element";
@@ -280,6 +281,8 @@ window.addEventListener("phx:dispatch_change", (e) => {
     el.dispatchEvent(new Event("change", { bubbles: true }));
   }
 });
+
+observeMonthPolyfills();
 
 // connect if there are any LiveViews on the page
 liveSocket.connect();
