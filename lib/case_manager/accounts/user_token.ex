@@ -7,7 +7,7 @@ defmodule CaseManager.Accounts.UserToken do
   @rand_size 32
 
   @change_email_validity_in_days 7
-  @session_validity_in_days 14
+  @session_validity_in_days 7
   @api_token_validity_in_days 30
 
   @schema_prefix "private"

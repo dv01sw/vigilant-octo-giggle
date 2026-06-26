@@ -85,6 +85,27 @@ defmodule CaseManagerWeb.UserSessionControllerTest do
       assert Phoenix.Flash.get(conn.assigns.flash, :error) == "Invalid email or password"
       assert redirected_to(conn) == ~p"/users/log-in"
     end
+
+    test "redirects to login page for inactive accounts", %{conn: conn, user: user} do
+      user = set_password(user)
+      inactive_date = DateTime.utc_now() |> DateTime.add(-91, :day) |> DateTime.truncate(:second)
+
+      {:ok, {user, _expired_tokens}} =
+        Accounts.update_user_admin_attrs(user, %{last_login_date: inactive_date})
+
+      refute Accounts.active?(user)
+
+      conn =
+        post(conn, ~p"/users/log-in", %{
+          "user" => %{"email" => user.email, "password" => valid_user_password()}
+        })
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+               "Your account has been deactivated, contact an admin"
+
+      assert redirected_to(conn) == ~p"/users/log-in"
+      refute get_session(conn, :user_token)
+    end
   end
 
   describe "DELETE /users/log-out" do

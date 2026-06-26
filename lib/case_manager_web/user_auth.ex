@@ -11,7 +11,7 @@ defmodule CaseManagerWeb.UserAuth do
 
   # Make the remember me cookie valid for 14 days. This should match
   # the session validity setting in UserToken.
-  @max_cookie_age_in_days 14
+  @max_cookie_age_in_days 7
   @remember_me_cookie "_case_manager_web_user_remember_me"
   @remember_me_options [
     sign: true,
@@ -26,7 +26,7 @@ defmodule CaseManagerWeb.UserAuth do
   # it will result in less time before a session token expires for a user to get issued a new
   # token. This can be set to a value greater than `@max_cookie_age_in_days` to disable
   # the reissuing of tokens completely.
-  @session_reissue_age_in_days 7
+  @session_reissue_age_in_days 16
 
   @doc """
   Logs the user in.
@@ -68,12 +68,22 @@ defmodule CaseManagerWeb.UserAuth do
   """
   def fetch_current_scope_for_user(conn, _opts) do
     with {token, conn} <- ensure_user_token(conn),
-         {user, token_inserted_at} <- Accounts.get_user_by_session_token(token) do
+         {user, token_inserted_at} <- fetch_active_user_by_session_token(token) do
       conn
       |> assign(:current_scope, Scope.for_user(user))
       |> maybe_reissue_user_session_token(user, token_inserted_at)
     else
       nil -> assign(conn, :current_scope, Scope.for_user(nil))
+    end
+  end
+
+  defp fetch_active_user_by_session_token(token) do
+    case Accounts.get_user_by_session_token(token) do
+      {%Accounts.User{} = user, token_inserted_at} ->
+        if Accounts.active?(user), do: {user, token_inserted_at}
+
+      _ ->
+        nil
     end
   end
 
@@ -273,7 +283,7 @@ defmodule CaseManagerWeb.UserAuth do
     Phoenix.Component.assign_new(socket, :current_scope, fn ->
       {user, _} =
         if user_token = session["user_token"] do
-          Accounts.get_user_by_session_token(user_token)
+          fetch_active_user_by_session_token(user_token)
         end || {nil, nil}
 
       Scope.for_user(user)
@@ -369,6 +379,7 @@ defmodule CaseManagerWeb.UserAuth do
   def fetch_api_user(conn, _opts) do
     with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
          {:ok, user} <- Accounts.fetch_user_by_api_token(token),
+         true <- Accounts.active?(user),
          true <- is_list(user.permissions) and :api_access in user.permissions do
       assign(conn, :current_scope, Scope.for_user(user))
     else

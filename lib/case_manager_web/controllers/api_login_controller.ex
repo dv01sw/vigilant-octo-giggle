@@ -10,6 +10,7 @@ defmodule CaseManagerWeb.ApiLoginController do
     if user && Enum.member?(user.permissions || [], :api_access) do
       if Accounts.active?(user) do
         # Generate API token
+        {:ok, user} = Accounts.update_last_login(user)
         token = Accounts.create_user_api_token(user)
         render(conn, :login, %{api_token: token})
       else

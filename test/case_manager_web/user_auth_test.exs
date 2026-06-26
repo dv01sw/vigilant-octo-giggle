@@ -9,7 +9,7 @@ defmodule CaseManagerWeb.UserAuthTest do
   import CaseManager.AccountsFixtures
 
   @remember_me_cookie "_case_manager_web_user_remember_me"
-  @remember_me_cookie_max_age 60 * 60 * 24 * 14
+  @remember_me_cookie_max_age 60 * 60 * 24 * 7
 
   setup %{conn: conn} do
     conn =
@@ -183,32 +183,46 @@ defmodule CaseManagerWeb.UserAuthTest do
       refute conn.assigns.current_scope
     end
 
-    test "reissues a new token after a few days and refreshes cookie", %{conn: conn, user: user} do
-      logged_in_conn =
-        conn |> fetch_cookies() |> UserAuth.log_in_user(user, %{"remember_me" => "true"})
-
-      token = logged_in_conn.cookies[@remember_me_cookie]
-      %{value: signed_token} = logged_in_conn.resp_cookies[@remember_me_cookie]
-
-      offset_user_token(token, -10, :day)
-      {user, _} = Accounts.get_user_by_session_token(token)
+    test "does not authenticate inactive users from session", %{conn: conn} do
+      inactive_date = DateTime.utc_now() |> DateTime.add(-91, :day) |> DateTime.truncate(:second)
+      user = user_fixture(%{last_login_date: inactive_date})
+      user_token = Accounts.generate_user_session_token(user)
 
       conn =
-        conn
-        |> put_session(:user_token, token)
-        |> put_session(:user_remember_me, true)
-        |> put_req_cookie(@remember_me_cookie, signed_token)
-        |> UserAuth.fetch_current_scope_for_user([])
+        conn |> put_session(:user_token, user_token) |> UserAuth.fetch_current_scope_for_user([])
 
-      assert conn.assigns.current_scope.user.id == user.id
-      assert conn.assigns.current_scope.user.authenticated_at == user.authenticated_at
-      assert new_token = get_session(conn, :user_token)
-      assert new_token != token
-      assert %{value: new_signed_token, max_age: max_age} = conn.resp_cookies[@remember_me_cookie]
-      assert new_signed_token != signed_token
-      assert max_age == @remember_me_cookie_max_age
+      refute conn.assigns.current_scope
+      assert get_session(conn, :user_token) == user_token
     end
   end
+
+  # This behaviour is deactivated.
+  #   test "reissues a new token after a few days and refreshes cookie", %{conn: conn, user: user} do
+  #     logged_in_conn =
+  #       conn |> fetch_cookies() |> UserAuth.log_in_user(user, %{"remember_me" => "true"})
+
+  #     token = logged_in_conn.cookies[@remember_me_cookie]
+  #     %{value: signed_token} = logged_in_conn.resp_cookies[@remember_me_cookie]
+
+  #     offset_user_token(token, -10, :day)
+  #     {user, _} = Accounts.get_user_by_session_token(token)
+
+  #     conn =
+  #       conn
+  #       |> put_session(:user_token, token)
+  #       |> put_session(:user_remember_me, true)
+  #       |> put_req_cookie(@remember_me_cookie, signed_token)
+  #       |> UserAuth.fetch_current_scope_for_user([])
+
+  #     assert conn.assigns.current_scope.user.id == user.id
+  #     assert conn.assigns.current_scope.user.authenticated_at == user.authenticated_at
+  #     assert new_token = get_session(conn, :user_token)
+  #     assert new_token != token
+  #     assert %{value: new_signed_token, max_age: max_age} = conn.resp_cookies[@remember_me_cookie]
+  #     assert new_signed_token != signed_token
+  #     assert max_age == @remember_me_cookie_max_age
+  #   end
+  # end
 
   describe "on_mount :mount_current_scope" do
     setup %{conn: conn} do
@@ -227,6 +241,18 @@ defmodule CaseManagerWeb.UserAuthTest do
 
     test "assigns nil to current_scope assign if there isn't a valid user_token", %{conn: conn} do
       user_token = "invalid_token"
+      session = conn |> put_session(:user_token, user_token) |> get_session()
+
+      {:cont, updated_socket} =
+        UserAuth.on_mount(:mount_current_scope, %{}, session, %LiveView.Socket{})
+
+      assert updated_socket.assigns.current_scope == nil
+    end
+
+    test "assigns nil to current_scope assign for an inactive user_token", %{conn: conn} do
+      inactive_date = DateTime.utc_now() |> DateTime.add(-91, :day) |> DateTime.truncate(:second)
+      user = user_fixture(%{last_login_date: inactive_date})
+      user_token = Accounts.generate_user_session_token(user)
       session = conn |> put_session(:user_token, user_token) |> get_session()
 
       {:cont, updated_socket} =
@@ -472,6 +498,18 @@ defmodule CaseManagerWeb.UserAuthTest do
         conn |> put_req_header("authorization", "Bearer #{token}") |> UserAuth.fetch_api_user([])
 
       assert conn.assigns.current_scope.user.id == user.id
+    end
+
+    test "returns 401 if the token belongs to an inactive user", %{conn: conn} do
+      inactive_date = DateTime.utc_now() |> DateTime.add(-91, :day) |> DateTime.truncate(:second)
+      user = user_fixture(%{last_login_date: inactive_date, permissions: [:api_access]})
+      token = Accounts.create_user_api_token(user)
+
+      conn =
+        conn |> put_req_header("authorization", "Bearer #{token}") |> UserAuth.fetch_api_user([])
+
+      assert conn.halted
+      assert conn.status == 401
     end
   end
 
