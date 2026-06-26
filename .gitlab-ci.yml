@@ -48,9 +48,6 @@ build_ci_image_elixir:
     name: gcr.io/kaniko-project/executor:v1.24.0-debug
     entrypoint: [""]
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes:
-        - Dockerfile.ci.elixir
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - Dockerfile.ci.elixir
@@ -74,10 +71,6 @@ build_ci_image_wallaby:
     - job: build_ci_image_elixir
       optional: true
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes:
-        - Dockerfile.ci.elixir
-        - Dockerfile.ci.wallaby
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - Dockerfile.ci.elixir
