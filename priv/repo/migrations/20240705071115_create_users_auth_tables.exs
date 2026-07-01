@@ -26,26 +26,8 @@ defmodule CaseManager.Repo.Migrations.CreateUsersAuthTables do
     create index(:users_tokens, [:user_id], prefix: "private")
     create unique_index(:users_tokens, [:context, :token], prefix: "private")
 
-    # Create admin account if environment variables are set
-    first_account_email = System.get_env("FIRST_ACCOUNT_EMAIL")
-    first_account_password = System.get_env("FIRST_ACCOUNT_PASSWORD")
-
-    if first_account_email && first_account_password do
-      Logger.info("Creating first account with email: #{first_account_email}")
-
-      execute(fn ->
-        repo().insert(%CaseManager.Accounts.User{
-          email: first_account_email,
-          hashed_password: Bcrypt.hash_pwd_salt(first_account_password),
-          inserted_at: DateTime.truncate(DateTime.utc_now(), :second),
-          updated_at: DateTime.truncate(DateTime.utc_now(), :second),
-          role: :admin
-        })
-      end)
-    else
-      Logger.info(
-        "No first account created. Set FIRST_ACCOUNT_EMAIL and FIRST_ACCOUNT_PASSWORD environment variables to create an admin account."
-      )
-    end
+    Logger.info(
+      "No first account created by migration. Use `admin user create --email EMAIL --name NAME` after migrating."
+    )
   end
 end

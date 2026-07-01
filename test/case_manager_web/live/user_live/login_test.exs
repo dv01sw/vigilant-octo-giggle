@@ -5,10 +5,20 @@ defmodule CaseManagerWeb.UserLive.LoginTest do
   import CaseManager.AccountsFixtures
 
   describe "login page" do
-    test "renders login page", %{conn: conn} do
+    test "renders setup message when no users exist", %{conn: conn} do
       {:ok, _lv, html} = live(conn, ~p"/users/log-in")
 
       assert html =~ "Log in"
+      assert html =~ "No users are set up"
+      refute html =~ "login_form_password"
+    end
+
+    test "renders login form when users exist", %{conn: conn} do
+      user_fixture()
+
+      {:ok, lv, _html} = live(conn, ~p"/users/log-in")
+
+      assert has_element?(lv, "#login_form_password")
     end
   end
 
@@ -31,6 +41,8 @@ defmodule CaseManagerWeb.UserLive.LoginTest do
     test "redirects to login page with a flash error if credentials are invalid", %{
       conn: conn
     } do
+      user_fixture()
+
       {:ok, lv, _html} = live(conn, ~p"/users/log-in")
 
       form =

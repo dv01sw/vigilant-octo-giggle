@@ -46,6 +46,7 @@ defmodule CaseManager.MixProject do
       logo: "priv/static/images/logo.png",
       extras: [
         "README.md",
+        "ADMINISTRATION.md",
         "CONTRIBUTING.md",
         "guides/OVERVIEW.md",
         "guides/LIVEMAP.md",

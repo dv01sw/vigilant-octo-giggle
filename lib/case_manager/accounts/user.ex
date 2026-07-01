@@ -95,17 +95,6 @@ defmodule CaseManager.Accounts.User do
     |> maybe_validate_password(opts)
   end
 
-  @doc """
-  A user changeset for bootstrapping the first admin account from runtime config.
-  """
-  def bootstrap_admin_changeset(user, attrs, opts \\ []) do
-    user
-    |> cast(attrs, [:email, :password])
-    |> put_change(:role, :admin)
-    |> validate_email(opts)
-    |> validate_password(opts)
-  end
-
   defp maybe_validate_password(changeset, opts) do
     if is_nil(changeset.data.id) do
       # On insert, password is required

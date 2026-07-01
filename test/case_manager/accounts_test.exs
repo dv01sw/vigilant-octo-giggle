@@ -155,44 +155,6 @@ defmodule CaseManager.AccountsTest do
     end
   end
 
-  describe "bootstrap_admin_changeset/2" do
-    test "requires email and password" do
-      changeset = User.bootstrap_admin_changeset(%User{}, %{})
-
-      assert %{
-               email: ["can't be blank"],
-               password: ["can't be blank"]
-             } = errors_on(changeset)
-    end
-
-    test "assigns the admin role and hashes valid passwords" do
-      email = unique_user_email()
-      password = valid_user_password()
-
-      changeset =
-        User.bootstrap_admin_changeset(%User{}, %{
-          email: email,
-          password: password
-        })
-
-      assert changeset.valid?
-      assert get_change(changeset, :email) == email
-      assert get_change(changeset, :role) == :admin
-      assert is_binary(get_change(changeset, :hashed_password))
-      assert is_nil(get_change(changeset, :password))
-    end
-
-    test "validates password length" do
-      changeset =
-        User.bootstrap_admin_changeset(%User{}, %{
-          email: unique_user_email(),
-          password: "admin"
-        })
-
-      assert "should be at least 14 character(s)" in errors_on(changeset).password
-    end
-  end
-
   describe "sudo_mode?/2" do
     test "validates the authenticated_at time" do
       now = DateTime.utc_now()
@@ -437,6 +399,19 @@ defmodule CaseManager.AccountsTest do
       refute Repo.exists?(from(t in UserToken, where: t.user_id == ^user.id))
       refute Accounts.get_user_by_session_token(session_token)
       assert Accounts.fetch_user_by_api_token(api_token) == :error
+    end
+  end
+
+  describe "update_last_login/1" do
+    test "updates last_login_date so the user is active again" do
+      inactive_date = DateTime.add(DateTime.utc_now(:second), -91, :day)
+      user = user_fixture(%{last_login_date: inactive_date})
+
+      refute Accounts.active?(user)
+
+      assert {:ok, reactivated_user} = Accounts.update_last_login(user)
+      assert Accounts.active?(reactivated_user)
+      assert DateTime.compare(reactivated_user.last_login_date, inactive_date) == :gt
     end
   end
 

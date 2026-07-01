@@ -1,6 +1,8 @@
 defmodule CaseManagerWeb.UserLive.Login do
   use CaseManagerWeb, :live_view
 
+  alias CaseManager.Accounts
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -18,7 +20,7 @@ defmodule CaseManagerWeb.UserLive.Login do
         </div>
 
         <.form
-          :let={f}
+          :if={@users_exist?}
           for={@form}
           id="login_form_password"
           action={~p"/users/log-in"}
@@ -27,7 +29,7 @@ defmodule CaseManagerWeb.UserLive.Login do
         >
           <.input
             readonly={!!@current_scope}
-            field={f[:email]}
+            field={@form[:email]}
             type="email"
             label="Email"
             autocomplete="username"
@@ -56,6 +58,13 @@ defmodule CaseManagerWeb.UserLive.Login do
             Forgot your password?
           </.link>
         </div>
+        <div
+          :if={!@users_exist?}
+          id="no-users-setup"
+          class="rounded-md border border-base-300 bg-base-200/60 px-4 py-3 text-sm text-base-content/80"
+        >
+          No users are set up. Refer to the administration docs to set up users.
+        </div>
       </div>
     </Layouts.app>
     """
@@ -69,7 +78,8 @@ defmodule CaseManagerWeb.UserLive.Login do
 
     form = to_form(%{"email" => email}, as: "user")
 
-    {:ok, assign(socket, form: form, trigger_submit: false)}
+    {:ok,
+     assign(socket, form: form, trigger_submit: false, users_exist?: Accounts.users_exist?())}
   end
 
   @impl true

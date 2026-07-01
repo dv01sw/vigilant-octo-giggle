@@ -30,14 +30,16 @@ export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
 
 ### Starting
 
-1. **First User**: For local development only, you can create a first user by setting these environment variables in your terminal before starting the server:
+1. **Setup Script**: Run `mix setup` to install dependencies and set up the database.
+
+2. **First User**: Create the first admin. If you omit `--password`, the command
+   generates a strong password and prints it once:
 
 ```bash
-export FIRST_ACCOUNT_EMAIL="admin@localhost.local"
-export FIRST_ACCOUNT_PASSWORD="$(openssl rand -base64 24)"
+mix admin user create --email admin@localhost.local --name "Local Admin"
 ```
 
-Alternatively, run `mix user.create` to create a new user interactively.
+For additional users, use `mix admin user create`.
 
 Activate node modules:
 
@@ -45,8 +47,6 @@ Activate node modules:
 cd assets
 npm i
 ```
-
-2. **Setup Script**: Run `mix setup` to install dependencies and set up the database.
 
 3. **Map Token**: Set a MapBox token if you want the live map.
 

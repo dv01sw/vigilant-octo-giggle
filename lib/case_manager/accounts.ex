@@ -62,6 +62,13 @@ defmodule CaseManager.Accounts do
 
   def get_user(id), do: Repo.get(User, id)
 
+  def users_exist? do
+    Repo.exists?(User)
+  end
+
+  @doc """
+  Updates the last login date for a user. This also reactivates the user if they were inactive.
+  """
   def update_last_login(%User{} = user) do
     user
     |> Ecto.Changeset.change(%{last_login_date: DateTime.utc_now() |> DateTime.truncate(:second)})

@@ -48,13 +48,25 @@ The recommended and only officially supported install method is using a containe
    docker compose up -d postgres-db
    ```
 
-6. Create the first admin account.
+6. Run migrations and create the first admin account.
+
+   Run database migrations:
 
    ```sh
-   docker compose run --rm core sh /app/bin/bootstrap_first_account
+   docker compose run --rm core sh /app/bin/migrate
    ```
 
-   If `FIRST_ACCOUNT_EMAIL` is unset, the command prompts for it. If `FIRST_ACCOUNT_PASSWORD` is unset, it generates a strong password and prints it once.
+   Then create the first admin. If you omit `--password`, the command generates
+   a strong password and prints it once:
+
+   ```sh
+   docker compose run --rm core sh /app/bin/admin user create \
+     --email admin@example.org \
+     --name "Admin User"
+   ```
+
+   You can pass `--password "a long temporary password"` if you prefer to set one
+   explicitly.
 
 7. Start the full stack.
 
@@ -80,6 +92,8 @@ config :case_manager, :valid_case_prefixes, ["FOO", "BAR"]
 
 ## Notes
 
+- For production user administration and runtime configuration details, see
+  [ADMINISTRATION.md](ADMINISTRATION.md).
 - If you need to regenerate the file, remove or rename the existing `.env` first.
 - The default worker configuration is empty.
 - For local development, use [CONTRIBUTING.md](CONTRIBUTING.md).
