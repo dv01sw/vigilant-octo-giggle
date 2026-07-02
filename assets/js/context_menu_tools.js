@@ -6,7 +6,7 @@ export class ContextMenuTools {
     this.map = map;
     this.contextMenu = document.createElement("div");
     this.contextMenu.className =
-      "hidden absolute z-50 bg-white rounded-md shadow-lg py-1 min-w-[200px]";
+      "hidden absolute z-50 bg-white rounded-md shadow-lg py-0.5 min-w-[170px] overflow-hidden";
     this.contextMenu.id = "map-context-menu";
     this.map.getContainer().appendChild(this.contextMenu);
 
@@ -65,7 +65,7 @@ export class ContextMenuTools {
         text: "Measure distance",
         icon: "mdi-ruler",
         action: (lngLat) => {
-          eventBus.dispatch("measurement:toggle", { lngLat, clean: true });
+          eventBus.dispatch("measurement:toggle", { lngLat });
         },
       },
     ];
@@ -76,12 +76,44 @@ export class ContextMenuTools {
   getMenuItems() {
     const items = [...this.menuItems];
 
+    if (window.measurementTools?.measurementMode) {
+      items.push({
+        text: "Finish measurement",
+        icon: "mdi-check",
+        action: () => {
+          eventBus.dispatch("measurement:finish");
+        },
+      });
+    }
+
+    if (
+      this.measurementTarget?.measurementId &&
+      this.measurementTarget.pointIndex !== null
+    ) {
+      items.push({
+        text: "Delete measurement point",
+        icon: "mdi-map-marker-remove",
+        action: () => {
+          eventBus.dispatch("measurement:delete_point", {
+            measurementId: this.measurementTarget.measurementId,
+            pointIndex: this.measurementTarget.pointIndex,
+          });
+        },
+      });
+    }
+
     if (window.measurementTools?.hasMeasurement?.()) {
       items.push({
         text: "Clear measurement",
         icon: "mdi-close",
         action: () => {
-          eventBus.dispatch("measurement:clear");
+          if (this.measurementTarget?.measurementId) {
+            eventBus.dispatch("measurement:delete", {
+              measurementId: this.measurementTarget.measurementId,
+            });
+          } else {
+            eventBus.dispatch("measurement:clear");
+          }
         },
       });
     }
@@ -95,8 +127,8 @@ export class ContextMenuTools {
     this.getMenuItems().forEach((item) => {
       const menuItem = document.createElement("div");
       menuItem.className =
-        "px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center cursor-pointer";
-      menuItem.innerHTML = `<span class="mdi ${item.icon} mr-2"></span> ${item.text}`;
+        "px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100 flex items-center cursor-pointer";
+      menuItem.innerHTML = `<span class="mdi ${item.icon} mr-1.5 text-[0.8rem]"></span> ${item.text}`;
       menuItem.addEventListener("click", () => {
         const lngLat = {
           lng: parseFloat(this.contextMenu.dataset.lng),
@@ -159,6 +191,7 @@ export class ContextMenuTools {
   }
 
   showMenu(e) {
+    this.measurementTarget = this.findMeasurementTarget(e.point);
     this.buildMenu();
     this.contextMenu.classList.add("block");
     this.contextMenu.style.left = `${e.point.x}px`;
@@ -167,6 +200,35 @@ export class ContextMenuTools {
     this.contextMenu.dataset.lng = e.lngLat.lng;
     this.contextMenu.dataset.lat = e.lngLat.lat;
     this.currentLngLat = e.lngLat; // Store the LngLat object directly
+  }
+
+  findMeasurementTarget(point) {
+    if (!this.map.queryRenderedFeatures) {
+      return null;
+    }
+
+    const layers = [
+      "measure-points-layer",
+      "measure-line-layer",
+      "measure-text-layer",
+    ].filter((layer) => this.map.getLayer?.(layer));
+
+    if (layers.length === 0) return null;
+
+    const features = this.map.queryRenderedFeatures(point, {
+      layers,
+    });
+    const feature = features.find((candidate) => candidate.properties?.measurementId);
+
+    if (!feature) return null;
+
+    return {
+      measurementId: feature.properties.measurementId,
+      pointIndex:
+        feature.properties.pointIndex === undefined
+          ? null
+          : Number(feature.properties.pointIndex),
+    };
   }
 
   hideMenu() {

@@ -10,8 +10,10 @@ export class MeasurementTools {
   constructor(map) {
     this.map = map;
     this.measurementMode = false;
-    this.measurementPoints = [];
+    this.measurements = [];
+    this.activeMeasurement = null;
     this.lastHoveredPoint = null;
+    this.nextMeasurementId = 1;
 
     this.onToggle = (e) => {
       const { lngLat, clean } = e.detail;
@@ -22,15 +24,34 @@ export class MeasurementTools {
       this.clearMeasurement();
     };
     eventBus.on("measurement:clear", this.onClear);
+    this.onFinish = () => {
+      this.finishMeasurement();
+    };
+    eventBus.on("measurement:finish", this.onFinish);
+    this.onDeletePoint = (e) => {
+      const { measurementId, pointIndex } = e.detail;
+      this.deletePoint(measurementId, pointIndex);
+    };
+    eventBus.on("measurement:delete_point", this.onDeletePoint);
+    this.onDelete = (e) => {
+      const { measurementId } = e.detail;
+      this.deleteMeasurement(measurementId);
+    };
+    eventBus.on("measurement:delete", this.onDelete);
 
     this.onClick = (e) => {
       if (this.measurementMode) {
         this.toggleMeasurement(e.lngLat);
-        this.measurementMode = false;
       }
     };
-    // Add click handler to map
     this.map.on("click", this.onClick);
+    this.onDoubleClick = (e) => {
+      if (this.measurementMode) {
+        e.preventDefault?.();
+        this.finishMeasurement();
+      }
+    };
+    this.map.on("dblclick", this.onDoubleClick);
 
     this.onMouseMove = this.updateTempMeasurement.bind(this);
     this.onStyleLoad = this.restoreMeasurement.bind(this);
@@ -46,8 +67,12 @@ export class MeasurementTools {
   destroy() {
     eventBus.off("measurement:toggle", this.onToggle);
     eventBus.off("measurement:clear", this.onClear);
+    eventBus.off("measurement:finish", this.onFinish);
+    eventBus.off("measurement:delete_point", this.onDeletePoint);
+    eventBus.off("measurement:delete", this.onDelete);
     if (this.map) {
       this.map.off("click", this.onClick);
+      this.map.off("dblclick", this.onDoubleClick);
       this.map.off("mousemove", this.onMouseMove);
       this.map.off("style.load", this.onStyleLoad);
     }
@@ -56,9 +81,22 @@ export class MeasurementTools {
 
   getDistanceText(distance, bearing = 0) {
     return (
-      distance.toFixed(1) + " km\n" +
-      (distance * 0.539957).toFixed(1) + " nm\n" +
-      bearing.toFixed(0) + "°"
+      distance.toFixed(1) +
+      " km\n" +
+      (distance * 0.539957).toFixed(1) +
+      " nm\n" +
+      bearing.toFixed(0) +
+      "°"
+    );
+  }
+
+  getTotalDistanceText(distance) {
+    return (
+      "Total:\n" +
+      distance.toFixed(1) +
+      " km\n" +
+      (distance * 0.539957).toFixed(1) +
+      " nm"
     );
   }
 
@@ -70,67 +108,34 @@ export class MeasurementTools {
     return getMeasurementStyles(getThemeIsDark());
   }
 
-  addMeasurePoint(lngLat) {
-    const paint = this.getMeasurementPaint();
-
-    // Initialize measurement points source if needed
-    if (!this.map.getSource("measure-points")) {
-      this.map.addSource("measure-points", {
-        type: "geojson",
-        data: {
-          type: "FeatureCollection",
-          features: [],
-        },
-      });
-
-      this.map.addLayer({
-        id: "measure-points-layer",
-        type: "circle",
-        source: "measure-points",
-        paint: paint.point,
-      });
-    }
-
-    // Add point to measurement source
-    const source = this.map.getSource("measure-points");
-    const data = source._data;
-    data.features.push({
-      type: "Feature",
-      properties: {},
-      geometry: {
-        type: "Point",
-        coordinates: [lngLat.lng, lngLat.lat],
-      },
-    });
-    source.setData(data);
+  createMeasurement(points = []) {
+    return {
+      id: `measurement-${this.nextMeasurementId++}`,
+      points,
+    };
   }
 
-  renderMeasurementLine(startPoint, endPoint) {
-    const paint = this.getMeasurementPaint();
-    const distance = this.calculateDistance(
-      startPoint.lat,
-      startPoint.lng,
-      endPoint.lat,
-      endPoint.lng
-    );
-    const bearing = calculateHeading(
-      startPoint.lat,
-      startPoint.lng,
-      endPoint.lat,
-      endPoint.lng
-    );
-
-    this.updateSource("measure-line", {
-      type: "Feature",
-      properties: {},
-      geometry: {
-        type: "LineString",
-        coordinates: [
-          [startPoint.lng, startPoint.lat],
-          [endPoint.lng, endPoint.lat],
-        ],
-      },
+  showMeasurementHelp() {
+    eventBus.dispatch("notification:show", {
+      message:
+        "Measurement started.<br>Click or tap to add points. <br>Double-click or long-press the map and choose 'Finish measurement' to close it.",
+      type: "info",
+      sticky: true,
+      id: "measurement-help",
+      allowHtml: true,
     });
+  }
+
+  hideMeasurementHelp() {
+    eventBus.dispatch("notification:hide", { id: "measurement-help" });
+  }
+
+  ensureMeasurementLayers() {
+    const paint = this.getMeasurementPaint();
+
+    this.ensureSource("measure-points");
+    this.ensureSource("measure-line");
+    this.ensureSource("measure-text");
 
     this.ensureLayer("measure-line-layer", {
       type: "line",
@@ -142,16 +147,17 @@ export class MeasurementTools {
       paint: paint.line,
     });
 
-    this.updateSource("measure-text", {
-      type: "Feature",
-      properties: {
-        distance: this.getDistanceText(distance, bearing),
-      },
-      geometry: {
-        type: "Point",
-        coordinates: [
-          (startPoint.lng + endPoint.lng) / 2,
-          (startPoint.lat + endPoint.lat) / 2,
+    this.ensureLayer("measure-points-layer", {
+      id: "measure-points-layer",
+      type: "circle",
+      source: "measure-points",
+      paint: {
+        ...paint.point,
+        "circle-radius": [
+          "case",
+          ["==", ["get", "pointRole"], "intermediate"],
+          4.5,
+          5.4,
         ],
       },
     });
@@ -172,13 +178,184 @@ export class MeasurementTools {
     });
   }
 
+  renderMeasurements() {
+    if (!this.hasMeasurement()) {
+      this.removeMeasurementLayers();
+      return;
+    }
+
+    this.ensureMeasurementLayers();
+
+    const pointFeatures = [];
+    const lineFeatures = [];
+    const textFeatures = [];
+    const measurements = this.getRenderableMeasurements();
+
+    measurements.forEach((measurement) => {
+      measurement.points.forEach((point, pointIndex) => {
+        pointFeatures.push({
+          type: "Feature",
+          properties: {
+            measurementId: measurement.id,
+            pointIndex,
+            pointRole: this.getPointRole(measurement.points, pointIndex),
+          },
+          geometry: {
+            type: "Point",
+            coordinates: [point.lng, point.lat],
+          },
+        });
+      });
+
+      if (measurement.points.length >= 2) {
+        lineFeatures.push({
+          type: "Feature",
+          properties: {
+            measurementId: measurement.id,
+          },
+          geometry: {
+            type: "LineString",
+            coordinates: measurement.points.map((point) => [
+              point.lng,
+              point.lat,
+            ]),
+          },
+        });
+
+        this.addSegmentLabels(textFeatures, measurement);
+        this.addTotalLabel(textFeatures, measurement);
+      }
+    });
+
+    this.map.getSource("measure-points").setData({
+      type: "FeatureCollection",
+      features: pointFeatures,
+    });
+    this.map.getSource("measure-line").setData({
+      type: "FeatureCollection",
+      features: lineFeatures,
+    });
+    this.map.getSource("measure-text").setData({
+      type: "FeatureCollection",
+      features: textFeatures,
+    });
+  }
+
+  getRenderableMeasurements() {
+    const measurements = [...this.measurements];
+
+    if (this.activeMeasurement) {
+      const points = [...this.activeMeasurement.points];
+      const lastPoint = points[points.length - 1];
+
+      if (
+        lastPoint &&
+        this.lastHoveredPoint &&
+        !this.samePoint(lastPoint, this.lastHoveredPoint)
+      ) {
+        points.push(this.lastHoveredPoint);
+      }
+
+      measurements.push({
+        ...this.activeMeasurement,
+        points,
+      });
+    }
+
+    return measurements;
+  }
+
+  getPointRole(points, pointIndex) {
+    if (pointIndex === 0 || pointIndex === points.length - 1) {
+      return "endpoint";
+    }
+
+    return "intermediate";
+  }
+
+  addSegmentLabels(textFeatures, measurement) {
+    measurement.points.slice(1).forEach((point, index) => {
+      const startPoint = measurement.points[index];
+      const endPoint = point;
+      const distance = this.calculateDistance(
+        startPoint.lat,
+        startPoint.lng,
+        endPoint.lat,
+        endPoint.lng,
+      );
+      const bearing = calculateHeading(
+        startPoint.lat,
+        startPoint.lng,
+        endPoint.lat,
+        endPoint.lng,
+      );
+
+      textFeatures.push({
+        type: "Feature",
+        properties: {
+          measurementId: measurement.id,
+          segmentIndex: index,
+          labelType: "segment",
+          distance: this.getDistanceText(distance, bearing),
+        },
+        geometry: {
+          type: "Point",
+          coordinates: [
+            (startPoint.lng + endPoint.lng) / 2,
+            (startPoint.lat + endPoint.lat) / 2,
+          ],
+        },
+      });
+    });
+  }
+
+  addTotalLabel(textFeatures, measurement) {
+    if (measurement.points.length < 3) return;
+
+    const totalDistance = measurement.points
+      .slice(1)
+      .reduce((total, point, index) => {
+        const startPoint = measurement.points[index];
+        return (
+          total +
+          this.calculateDistance(
+            startPoint.lat,
+            startPoint.lng,
+            point.lat,
+            point.lng,
+          )
+        );
+      }, 0);
+    const lastPoint = measurement.points[measurement.points.length - 1];
+
+    textFeatures.push({
+      type: "Feature",
+      properties: {
+        measurementId: measurement.id,
+        labelType: "total",
+        distance: this.getTotalDistanceText(totalDistance),
+      },
+      geometry: {
+        type: "Point",
+        coordinates: [lastPoint.lng, lastPoint.lat],
+      },
+    });
+  }
+
   hasMeasurement() {
-    return this.measurementMode || this.measurementPoints.length > 0;
+    return (
+      this.measurementMode ||
+      this.measurements.length > 0 ||
+      !!this.activeMeasurement
+    );
   }
 
   clearMeasurement() {
     this.removeMeasurementLayers();
     this.measurementMode = false;
+    this.measurements = [];
+    this.activeMeasurement = null;
+    this.lastHoveredPoint = null;
     this.map._canvasContainer.classList.remove("!cursor-crosshair");
   }
 
@@ -198,39 +375,97 @@ export class MeasurementTools {
 
     // Reset state
     this.map.off("mousemove", this.onMouseMove);
-    this.measurementPoints = [];
-    this.lastHoveredPoint = null;
   }
 
   toggleMeasurement(lngLat, clean = false) {
-    // Clean up any previous measurements
     if (clean) {
-      this.removeMeasurementLayers();
+      this.clearMeasurement();
     }
 
     if (!this.measurementMode) {
       this.measurementMode = true;
-      this.measurementPoints = [lngLat];
+      this.activeMeasurement = this.createMeasurement([lngLat]);
       this.lastHoveredPoint = null;
 
-      // Add first point marker
-      this.addMeasurePoint(lngLat);
-
-      // Add mouse move handler for dynamic line
       this.map.on("mousemove", this.onMouseMove);
       this.map._canvasContainer.classList.add("!cursor-crosshair");
+      this.showMeasurementHelp();
     } else {
-      // Second point - complete measurement
-      this.measurementPoints.push(lngLat);
+      this.activeMeasurement.points.push(lngLat);
       this.lastHoveredPoint = lngLat;
-      this.addMeasurePoint(lngLat);
-      this.renderMeasurementLine(this.measurementPoints[0], lngLat);
+    }
 
-      // Disable mouse move tracking
+    this.renderMeasurements();
+  }
+
+  finishMeasurement() {
+    if (!this.activeMeasurement) return;
+
+    this.removeTrailingDuplicatePoint(this.activeMeasurement.points);
+
+    if (this.activeMeasurement.points.length >= 2) {
+      this.measurements.push(this.activeMeasurement);
+    }
+
+    this.activeMeasurement = null;
+    this.lastHoveredPoint = null;
+    this.measurementMode = false;
+    this.map.off("mousemove", this.onMouseMove);
+    this.map._canvasContainer.classList.remove("!cursor-crosshair");
+    this.hideMeasurementHelp();
+    this.renderMeasurements();
+  }
+
+  deletePoint(measurementId, pointIndex) {
+    const index = this.measurements.findIndex(
+      (measurement) => measurement.id === measurementId,
+    );
+
+    if (index !== -1) {
+      const measurement = this.measurements[index];
+      measurement.points.splice(Number(pointIndex), 1);
+
+      if (measurement.points.length < 2) {
+        this.measurements.splice(index, 1);
+      }
+
+      this.renderMeasurements();
+      return;
+    }
+
+    if (this.activeMeasurement?.id === measurementId) {
+      this.activeMeasurement.points.splice(Number(pointIndex), 1);
+
+      if (this.activeMeasurement.points.length === 0) {
+        this.activeMeasurement = null;
+        this.measurementMode = false;
+        this.map.off("mousemove", this.onMouseMove);
+        this.map._canvasContainer.classList.remove("!cursor-crosshair");
+      }
+
+      this.renderMeasurements();
+    }
+  }
+
+  deleteMeasurement(measurementId) {
+    const index = this.measurements.findIndex(
+      (measurement) => measurement.id === measurementId,
+    );
+
+    if (index !== -1) {
+      this.measurements.splice(index, 1);
+      this.renderMeasurements();
+      return;
+    }
+
+    if (this.activeMeasurement?.id === measurementId) {
+      this.activeMeasurement = null;
+      this.lastHoveredPoint = null;
+      this.measurementMode = false;
       this.map.off("mousemove", this.onMouseMove);
       this.map._canvasContainer.classList.remove("!cursor-crosshair");
-      // Exit measurement mode after placing second marker
-      this.measurementMode = false;
+      this.hideMeasurementHelp();
+      this.renderMeasurements();
     }
   }
 
@@ -245,6 +480,15 @@ export class MeasurementTools {
     }
   }
 
+  ensureSource(name) {
+    if (!this.map.getSource(name)) {
+      this.map.addSource(name, {
+        type: "geojson",
+        data: this.emptyFeatureCollection(),
+      });
+    }
+  }
+
   ensureLayer(name, opts) {
     if (!this.map.getLayer(name)) {
       this.map.addLayer({
@@ -256,23 +500,35 @@ export class MeasurementTools {
 
   restoreMeasurement() {
     if (!this.hasMeasurement()) return;
-
-    this.measurementPoints.forEach((point) => this.addMeasurePoint(point));
-
-    const startPoint = this.measurementPoints[0];
-    const endPoint =
-      this.measurementPoints[1] || (this.measurementMode ? this.lastHoveredPoint : null);
-
-    if (startPoint && endPoint) {
-      this.renderMeasurementLine(startPoint, endPoint);
-    }
+    this.renderMeasurements();
   }
 
   updateTempMeasurement(e) {
     if (!this.measurementMode) return;
-    const startPoint = this.measurementPoints[0];
-    const endPoint = e.lngLat;
-    this.lastHoveredPoint = endPoint;
-    this.renderMeasurementLine(startPoint, endPoint);
+    this.lastHoveredPoint = e.lngLat;
+    this.renderMeasurements();
+  }
+
+  emptyFeatureCollection() {
+    return {
+      type: "FeatureCollection",
+      features: [],
+    };
+  }
+
+  removeTrailingDuplicatePoint(points) {
+    while (
+      points.length >= 2 &&
+      this.samePoint(points[points.length - 1], points[points.length - 2])
+    ) {
+      points.pop();
+    }
+  }
+
+  samePoint(a, b) {
+    if (!a || !b) return false;
+    return (
+      Math.abs(a.lng - b.lng) < 0.000001 && Math.abs(a.lat - b.lat) < 0.000001
+    );
   }
 }
