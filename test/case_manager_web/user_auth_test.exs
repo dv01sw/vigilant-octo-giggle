@@ -415,6 +415,7 @@ defmodule CaseManagerWeb.UserAuthTest do
   end
 
   describe "action_not_allowed/2" do
+    @tag capture_log: true
     test "logs warning and returns :noreply with flash" do
       socket = %Phoenix.LiveView.Socket{
         assigns: %{

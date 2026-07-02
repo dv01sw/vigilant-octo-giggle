@@ -586,6 +586,7 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert_raise Ecto.NoResultsError, fn -> Cases.get_case!(caseStruct.id) end
     end
 
+    @tag capture_log: true
     test "readonly user cannot edit even with shortcut", %{conn: conn, caseStruct: caseStruct} do
       %{conn: conn} = login_readonly(%{conn: conn})
       {:ok, show_live, _html} = live(conn, ~p"/cases/#{caseStruct}")
