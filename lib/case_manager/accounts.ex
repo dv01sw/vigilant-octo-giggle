@@ -75,6 +75,9 @@ defmodule CaseManager.Accounts do
     |> Repo.update()
   end
 
+  @doc """
+  Returns whether a user is active based on their last login date.
+  """
   def active?(%User{last_login_date: last_login_date}) do
     days =
       :case_manager
