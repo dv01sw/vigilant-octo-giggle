@@ -25,7 +25,9 @@ defmodule CaseManager.Positions.Position do
     field :course_type, Ecto.Enum,
       values: [
         :adrift,
-        :erratic
+        :erratic,
+        :stationary,
+        :underway
       ]
 
     field :short_code, :string, virtual: true

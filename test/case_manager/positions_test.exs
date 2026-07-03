@@ -45,6 +45,7 @@ defmodule CaseManager.PositionsTest do
         source: "some source",
         altitude: "120.5",
         course: "120.5",
+        course_type: "underway",
         heading: "120.5",
         short_code: "13 / 17",
         imported_from: "some imported_from",
@@ -57,6 +58,7 @@ defmodule CaseManager.PositionsTest do
       assert position.source == "some source"
       assert position.altitude == Decimal.new("120.5")
       assert position.course == Decimal.new("120.5")
+      assert position.course_type == :underway
       assert position.heading == Decimal.new("120.5")
       assert position.imported_from == "some imported_from"
     end
