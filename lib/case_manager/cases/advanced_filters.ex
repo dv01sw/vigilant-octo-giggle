@@ -1,6 +1,12 @@
 defmodule CaseManager.Cases.AdvancedFilters do
   import Ecto.Query
 
+  defmacro resolved_sar_zone(case_sar_zone, place_sar_zone) do
+    quote do
+      fragment("COALESCE(?, ?)", unquote(case_sar_zone), unquote(place_sar_zone))
+    end
+  end
+
   @doc """
   Turns a timestamp or other date like field into a date, so that the source field can then be filtered by date without a time component.
   """
@@ -46,11 +52,20 @@ defmodule CaseManager.Cases.AdvancedFilters do
   @doc """
   Filters by the resolved SAR zone, preferring the case value over the departure place value.
   """
+  def sar_zone_filter(query, %Flop.Filter{value: value, op: :==}, _opts)
+      when value in ["unknown", :unknown] do
+    where(
+      query,
+      [c, place: p],
+      is_nil(resolved_sar_zone(c.sar_zone, p.sar_zone))
+    )
+  end
+
   def sar_zone_filter(query, %Flop.Filter{value: value, op: :==}, _opts) do
     where(
       query,
       [c, place: p],
-      fragment("COALESCE(?, ?)", c.sar_zone, p.sar_zone) == ^to_string(value)
+      resolved_sar_zone(c.sar_zone, p.sar_zone) == ^to_string(value)
     )
   end
 end

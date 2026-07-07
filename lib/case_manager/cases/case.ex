@@ -11,6 +11,9 @@ defmodule CaseManager.Cases.Case do
   import CaseManager.SelectComponentHelpers
   import CaseManager.Cases.CaseNameTools
 
+  @sar_zone_values [:sar1, :sar2, :sar3]
+  @sar_zone_merged_values @sar_zone_values ++ [:unknown]
+
   def get_preload_keys do
     pos_query =
       from p in CaseManager.Positions.Position,
@@ -61,7 +64,7 @@ defmodule CaseManager.Cases.Case do
         ],
         sar_zone_merged: [
           filter: {CaseManager.Cases.AdvancedFilters, :sar_zone_filter, []},
-          ecto_type: {:from_schema, CaseManager.Cases.Case, :sar_zone},
+          ecto_type: Ecto.ParameterizedType.init(Ecto.Enum, values: @sar_zone_merged_values),
           operators: [:==],
           bindings: [:place]
         ]
@@ -108,12 +111,7 @@ defmodule CaseManager.Cases.Case do
     ## SAR Zone
     ### There are Postgres check constraints for this field
     ### You need to create a migration to update them if adding new values
-    field :sar_zone, Ecto.Enum,
-      values: [
-        :sar1,
-        :sar2,
-        :sar3
-      ]
+    field :sar_zone, Ecto.Enum, values: @sar_zone_values
 
     ## Involved parties
     field :phone_number, :string
