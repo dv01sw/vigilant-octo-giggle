@@ -270,7 +270,7 @@ defmodule CaseManagerWeb.CaseForm do
           }
           allow_custom={false}
           mode={:list}
-          color_function={&color_for_boat/1}
+          color_function={&boat_color/1}
         />
         <.input
           field={@form[:boat_condition]}
@@ -757,9 +757,6 @@ defmodule CaseManagerWeb.CaseForm do
   defp loaded_positions(_positions), do: []
 
   defp notify_parent(msg), do: send(self(), {__MODULE__, msg})
-
-  def color_for_boat(color) when is_atom(color), do: color
-  def color_for_boat(color) when is_binary(color), do: String.to_existing_atom(color)
 
   defp search_tag_names(query, all_tags) when is_binary(query) and is_list(all_tags) do
     query = String.downcase(query)

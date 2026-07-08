@@ -255,4 +255,21 @@ defmodule CaseManagerWeb.ExtendedComponents do
     </div>
     """
   end
+
+  def boat_color(color) when is_atom(color), do: color
+  def boat_color(color) when is_binary(color), do: String.to_existing_atom(color)
+
+  attr :colors, :list, default: []
+  attr :small, :boolean, default: true
+  attr :class, :string, default: ""
+
+  def boat_color_badges(assigns) do
+    ~H"""
+    <span class={["inline-flex flex-wrap items-center gap-1", @class]}>
+      <.tag_badge :for={color <- @colors} small={@small} color={boat_color(color)}>
+        {Phoenix.Naming.humanize(to_string(color))}
+      </.tag_badge>
+    </span>
+    """
+  end
 end

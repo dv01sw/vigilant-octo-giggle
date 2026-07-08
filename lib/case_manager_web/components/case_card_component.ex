@@ -21,9 +21,9 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
         </:title>
         <:tag>
           <%= if @size == :large do %>
-            <%= if @case.sar_zone do %>
+            <%= if resolved_sar_zone(@case) do %>
               <.tag_badge small={true} color={:blue}>
-                {@case.sar_zone}
+                {resolved_sar_zone(@case)}
               </.tag_badge>
             <% end %>
             <%= for tag <- @case.tags do %>
@@ -107,7 +107,20 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
   end
 
   defp get_lkp(case) do
-    Cases.get_lkp_of_case(case) |> CaseManager.Positions.add_shortcode()
+    position =
+      case case.positions do
+        positions when is_list(positions) ->
+          positions |> Enum.sort_by(& &1.timestamp) |> List.last()
+
+        _ ->
+          Cases.get_lkp_of_case(case)
+      end
+
+    CaseManager.Positions.add_shortcode(position)
+  end
+
+  defp resolved_sar_zone(case) do
+    case.sar_zone || (is_map(case.departure_place) && Map.get(case.departure_place, :sar_zone))
   end
 
   defp get_color_for_status(status) do
