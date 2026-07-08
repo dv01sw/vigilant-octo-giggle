@@ -3,6 +3,7 @@ defmodule CaseManagerWeb.Components.ActorSelectComponent do
 
   alias CaseManager.Actors
   alias CaseManagerWeb.Components.SelectComponent
+  import CaseManagerWeb.ActorHelpers
 
   def update(assigns, socket) do
     mode = Map.get(assigns, :mode, :assoc)
@@ -26,7 +27,7 @@ defmodule CaseManagerWeb.Components.ActorSelectComponent do
         label={@label}
         placeholder={@placeholder}
         search_function={&Actors.search_actors/1}
-        color_function={&get_color_for_actor/1}
+        color_function={&actor_badge_color/1}
         mode={@mode}
         allow_custom={@allow_custom}
         label_fn={&actor_label/1}
@@ -51,12 +52,4 @@ defmodule CaseManagerWeb.Components.ActorSelectComponent do
       _ -> nil
     end
   end
-
-  def get_color_for_actor(%{type: type}), do: get_color_for_actor(type)
-  def get_color_for_actor(:ngo), do: :emerald
-  def get_color_for_actor(:state), do: :orange
-  def get_color_for_actor(:frontex), do: :red
-  def get_color_for_actor(:merv), do: :yellow
-  def get_color_for_actor(:fishing), do: :blue
-  def get_color_for_actor(_type), do: :gray
 end
