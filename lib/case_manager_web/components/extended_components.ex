@@ -11,6 +11,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
   attr :on_change, :string, default: "update-filter"
   attr :target, :string, default: nil
   attr :class, :string, default: nil
+  slot :inner_block
 
   def filter_form(%{meta: meta} = assigns) do
     assigns = assign(assigns, form: Phoenix.Component.to_form(meta), meta: nil)
@@ -33,6 +34,7 @@ defmodule CaseManagerWeb.ExtendedComponents do
           {i.rest}
         />
       </.filter_fields>
+      {render_slot(@inner_block, @form)}
       <!--<button class="button hero-x-circle-solid" name="reset">reset</button>-->
     </.form>
     """

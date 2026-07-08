@@ -45,6 +45,7 @@ defmodule CaseManager.Cases.Case do
       :occurred_at,
       :outcome,
       :actors_involved_generated,
+      :actors_involved_generated_names,
       :occurred_at_day,
       :occurred_at_month,
       :boat_type,
@@ -67,6 +68,12 @@ defmodule CaseManager.Cases.Case do
           ecto_type: Ecto.ParameterizedType.init(Ecto.Enum, values: @sar_zone_merged_values),
           operators: [:==],
           bindings: [:place]
+        ],
+        actors_involved_generated_names: [
+          filter:
+            {CaseManager.Cases.AdvancedFilters, :actors_involved_generated_names_filter, []},
+          ecto_type: :string,
+          operators: [:in]
         ]
       ]
     ],

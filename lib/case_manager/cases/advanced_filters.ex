@@ -68,4 +68,33 @@ defmodule CaseManager.Cases.AdvancedFilters do
       resolved_sar_zone(c.sar_zone, p.sar_zone) == ^to_string(value)
     )
   end
+
+  @doc """
+  Filters cases where any selected actor name appears as an exact token in the generated
+  comma-separated actor involvement column.
+  """
+  def actors_involved_generated_names_filter(
+        query,
+        %Flop.Filter{value: actor_names, op: :in},
+        _opts
+      ) do
+    actor_names =
+      actor_names
+      |> List.wrap()
+      |> Enum.reject(&is_nil/1)
+
+    if actor_names == [] do
+      query
+    else
+      where(
+        query,
+        [c],
+        fragment(
+          "string_to_array(COALESCE(?, ''), ', ') && ?",
+          c.actors_involved_generated,
+          ^actor_names
+        )
+      )
+    end
+  end
 end

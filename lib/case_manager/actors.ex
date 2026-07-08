@@ -23,6 +23,21 @@ defmodule CaseManager.Actors do
     Repo.all(Actor)
   end
 
+  def list_actors_by_names(names) do
+    names =
+      names
+      |> List.wrap()
+      |> Enum.map(&to_string/1)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+
+    from(a in Actor,
+      where: a.name in ^names,
+      order_by: [asc: a.name]
+    )
+    |> Repo.all()
+  end
+
   @doc """
   Returns the list of actors using Flop
 
