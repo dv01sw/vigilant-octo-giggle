@@ -1,10 +1,15 @@
 <Layouts.fullscreen flash={@flash}>
-  <.full_map
+  <CaseManagerWeb.LiveMap.MapComponent.map
     width="w-full"
-    height="h-full"
+    height="h-dvh"
     padding="p-0"
     case_positions={@case_positions}
     live_action={@live_action}
+    tools={CaseManagerWeb.LiveMap.MapComponent.full_tools()}
+    controls={CaseManagerWeb.LiveMap.MapComponent.full_controls()}
+    zoom_to_cases={false}
+    map_class=""
+    control_position="fixed"
   />
 
   <.live_component

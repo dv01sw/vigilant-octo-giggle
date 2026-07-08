@@ -3,6 +3,57 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
   alias CaseManagerWeb.LiveMap.MapButtons
   alias CaseManagerWeb.LiveMap.EventBus
 
+  @full_tools [
+    :background_layers,
+    :vessel_layers,
+    :case_layers,
+    :fpl,
+    :live_tracks,
+    :case_popups,
+    :navigation,
+    :marker_tools,
+    :track_inspection,
+    :playback,
+    :keyboard_shortcuts,
+    :layer_toggles,
+    :context_menu,
+    :measurement
+  ]
+
+  @read_only_tools [
+    :background_layers,
+    :case_layers,
+    :case_popups,
+    :navigation,
+    :fit_cases,
+    :layer_toggles
+  ]
+
+  @preview_tools [
+    :case_layers,
+    :case_popups,
+    :navigation,
+    :fit_cases
+  ]
+
+  @full_controls [
+    :primary_tools,
+    :vessel_toggles,
+    :background_toggles,
+    :import_export,
+    :playback,
+    :coordinates,
+    :tracks_loading
+  ]
+
+  @read_only_controls [:background_toggles]
+
+  def full_tools, do: @full_tools
+  def read_only_tools, do: @read_only_tools
+  def preview_tools, do: @preview_tools
+  def full_controls, do: @full_controls
+  def read_only_controls, do: @read_only_controls
+
   defp main_layers do
     [
       %{
@@ -44,14 +95,44 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
   attr :height, :string, default: "h-[300px]"
   attr :padding, :string, default: "p-20"
   attr :live_action, :atom, default: nil
+  attr :id, :string, default: "case-map"
+  attr :tools, :list, default: @preview_tools
+  attr :controls, :list, default: []
+  attr :render_empty, :boolean, default: true
+  attr :zoom_to_cases, :boolean, default: true
+  attr :map_class, :string, default: "embedded"
+  attr :control_position, :string, default: "absolute"
 
-  def full_map(assigns) do
+  def map(assigns) do
+    assigns =
+      assigns
+      |> assign(:encoded_tools, encode_atoms(assigns.tools))
+      |> assign(:encoded_zoom_to_cases, to_string(assigns.zoom_to_cases))
+      |> assign(:show_primary_tools?, enabled?(assigns.controls, :primary_tools))
+      |> assign(:show_vessel_toggles?, enabled?(assigns.controls, :vessel_toggles))
+      |> assign(:show_background_toggles?, enabled?(assigns.controls, :background_toggles))
+      |> assign(:show_import_export?, enabled?(assigns.controls, :import_export))
+      |> assign(:show_playback?, enabled?(assigns.controls, :playback))
+      |> assign(:show_coordinates?, enabled?(assigns.controls, :coordinates))
+      |> assign(:show_tracks_loading?, enabled?(assigns.controls, :tracks_loading))
+      |> assign(:show_marker_tools?, enabled?(assigns.tools, :marker_tools))
+      |> assign(:left_controls_class, left_controls_class(assigns.control_position))
+      |> assign(:bottom_left_controls_class, bottom_left_controls_class(assigns.control_position))
+      |> assign(
+        :bottom_right_controls_class,
+        bottom_right_controls_class(assigns.control_position)
+      )
+
     ~H"""
-    <div class="relative flex flex-col flex-1">
-      <div class="hidden">
+    <div
+      :if={@render_empty || !Enum.empty?(@case_positions)}
+      class={"relative flex flex-col flex-1 #{@width} #{@height}"}
+    >
+      <div :if={@show_marker_tools?} class="hidden">
         <a id="edit-marker-link" phx-push="patch" href=""></a>
       </div>
       <div
+        :if={@show_tracks_loading?}
         id="tracks-loading-indicator"
         phx-update="ignore"
         class="pointer-events-none absolute top-1/2 left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-sky-200 bg-white/95 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-lg shadow-slate-900/10 transition duration-200 dark:border-sky-900/60 dark:bg-slate-950/90 dark:text-slate-100"
@@ -60,8 +141,9 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         <.icon name="hero-arrow-path" class="size-4 animate-spin text-sky-600 dark:text-sky-400" />
         <span>Loading tracks...</span>
       </div>
-      <div class="fixed top-20 left-4 z-2 flex flex-col">
+      <div :if={@show_primary_tools?} class={@left_controls_class}>
         <MapButtons.round_button
+          :if={@show_marker_tools?}
           id="add-marker-btn"
           action={:marker}
           current_live_action={@live_action}
@@ -71,6 +153,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           inactive_class="bg-lime-600 hover:bg-lime-500 dark:bg-lime-700 dark:hover:bg-lime-600"
         />
         <MapButtons.round_button
+          :if={@show_playback?}
           id="playback-toggle-btn"
           action={:playback}
           current_live_action={@live_action}
@@ -90,16 +173,18 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         />
       </div>
       <div
-        id="case-map"
-        class={"map flex-1 #{@width} #{@height} #{@padding}"}
+        id={@id}
+        class={"map flex-1 min-h-0 #{@map_class} #{@width} #{@height} #{@padding}"}
         phx-hook="Mapbox"
         phx-update="ignore"
         data-token={Application.get_env(:case_manager, :map_box_token, "")}
         data-case-positions={JSON.encode!(@case_positions)}
+        data-map-tools={@encoded_tools}
+        data-zoom-to-cases={@encoded_zoom_to_cases}
       >
       </div>
 
-      <div class="fixed bottom-4 left-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md z-10 flex flex-col gap-1">
+      <div :if={@show_vessel_toggles?} class={@bottom_left_controls_class}>
         <%= for layer <- main_layers() do %>
           <MapButtons.menu_button
             id={"toggle-#{layer.layer}"}
@@ -112,9 +197,10 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       </div>
 
       <div
+        :if={@show_background_toggles? || @show_import_export?}
         id="right-side-menu"
         phx-update="ignore"
-        class="fixed bottom-4 right-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md flex flex-col gap-1 z-10"
+        class={@bottom_right_controls_class}
       >
         <div id="base-layers-menu" class="hidden flex flex-col gap-1 mb-1">
           <%= for layer <- base_layers() do %>
@@ -127,7 +213,11 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
             />
           <% end %>
         </div>
-        <div id="import-export-menu" class="hidden flex flex-col gap-1 mb-1">
+        <div
+          :if={@show_import_export?}
+          id="import-export-menu"
+          class="hidden flex flex-col gap-1 mb-1"
+        >
           <MapButtons.menu_button
             id="import-btn"
             phx-click={EventBus.dispatch("markers:import")}
@@ -161,6 +251,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           />
         </div>
         <MapButtons.menu_button
+          :if={@show_import_export?}
           id="import-export-btn"
           phx-click={
             JS.toggle_class("hidden", to: "#import-export-menu")
@@ -170,6 +261,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           title="Import/Export"
         />
         <MapButtons.menu_button
+          :if={@show_background_toggles?}
           id="base-layers-btn"
           phx-click={
             JS.toggle_class("hidden", to: "#base-layers-menu")
@@ -179,8 +271,14 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           title="Base Layers"
         />
       </div>
-      <CaseManagerWeb.LiveMap.PlaybackComponent.render_playback assigns={assigns} />
-      <CaseManagerWeb.LiveMap.CoordinatesDisplay.render_coordinates assigns={assigns} />
+      <CaseManagerWeb.LiveMap.PlaybackComponent.render_playback
+        :if={@show_playback?}
+        assigns={assigns}
+      />
+      <CaseManagerWeb.LiveMap.CoordinatesDisplay.render_coordinates
+        :if={@show_coordinates?}
+        assigns={assigns}
+      />
     </div>
 
     <script :type={Phoenix.LiveView.ColocatedHook} name=".LayerToggle">
@@ -241,5 +339,32 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       }
     </script>
     """
+  end
+
+  defp enabled?(controls, control), do: control in controls
+
+  defp encode_atoms(values) do
+    values
+    |> Enum.map(&Atom.to_string/1)
+    |> JSON.encode!()
+  end
+
+  defp left_controls_class("fixed"), do: "fixed top-20 left-4 z-2 flex flex-col"
+  defp left_controls_class(_), do: "absolute top-4 left-4 z-10 flex flex-col"
+
+  defp bottom_left_controls_class("fixed") do
+    "fixed bottom-4 left-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md z-10 flex flex-col gap-1"
+  end
+
+  defp bottom_left_controls_class(_) do
+    "absolute bottom-4 left-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md z-10 flex flex-col gap-1"
+  end
+
+  defp bottom_right_controls_class("fixed") do
+    "fixed bottom-4 right-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md flex flex-col gap-1 z-10"
+  end
+
+  defp bottom_right_controls_class(_) do
+    "absolute bottom-4 right-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md flex flex-col gap-1 z-10"
   end
 end

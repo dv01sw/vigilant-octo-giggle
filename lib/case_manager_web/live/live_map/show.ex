@@ -28,7 +28,6 @@ defmodule CaseManagerWeb.LiveMap.Show do
       assigns the necessary data (e.g., form changesets) for rendering.
   """
   use CaseManagerWeb, :live_view
-  import CaseManagerWeb.LiveMap.MapComponent
   require Logger
 
   @impl true

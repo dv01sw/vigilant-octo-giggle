@@ -25,7 +25,8 @@ export const Mapbox = {
     const self = this;
     const el = this.el;
     this.fplManager = null;
-    this.isEmbeddedMap = el.classList.contains("embedded");
+    this.mapTools = new Set(JSON.parse(el.dataset.mapTools || "[]"));
+    this.hasTool = (tool) => this.mapTools.has(tool);
     this.tracksLoadingIndicator = el.parentElement.querySelector(
       "#tracks-loading-indicator",
     );
@@ -52,7 +53,7 @@ export const Mapbox = {
 
     this.loadedGrids = new Set();
 
-    if (!this.isEmbeddedMap) {
+    if (this.hasTool("live_tracks")) {
       this.onTracksRequested = () => {
         const bounds = self.map.getBounds();
         const { newGrids, currentGrids } = calculateVisibleGrids(
@@ -111,10 +112,12 @@ export const Mapbox = {
       zoom: 6,
       failIfMajorPerformanceCaveat: false,
     });
-    this.map.addControl(new mapboxgl.NavigationControl());
+    if (this.hasTool("navigation")) {
+      this.map.addControl(new mapboxgl.NavigationControl());
+    }
     this.map.getCanvas().style.cursor = "crosshair";
 
-    if (!this.isEmbeddedMap) {
+    if (this.hasTool("live_tracks")) {
       this.map.on("load", () => {
         this.onTracksRequested();
       });
@@ -125,7 +128,7 @@ export const Mapbox = {
     }
 
     this.dataManager = new MapDataManager(this, this.map);
-    this.setTracksLoading(!this.isEmbeddedMap);
+    this.setTracksLoading(this.hasTool("live_tracks"));
     this.interactionManager = new MapInteractionManager(
       this,
       this.map,
@@ -147,22 +150,30 @@ export const Mapbox = {
       console.log("MAP LOADED");
       const isDark = getThemeIsDark();
 
-      if (!this.fplManager) {
+      if (this.hasTool("fpl") && !this.fplManager) {
         this.fplManager = new FPLManager(this.map);
       }
 
-      addBackgroundLayers(this.map, isDark);
-      if (!this.isEmbeddedMap) {
+      if (this.hasTool("background_layers")) {
+        addBackgroundLayers(this.map, isDark);
+      }
+
+      if (this.hasTool("vessel_layers")) {
         addVesselLayers(this.map, isDark);
       }
 
-      const caseFeatures = casePositionsToFeatures(
-        this.dataManager.casePositions,
-      );
-      addCaseLayers(this.map, caseFeatures, isDark);
-      this.fplManager.initialize(isDark);
+      if (this.hasTool("case_layers")) {
+        const caseFeatures = casePositionsToFeatures(
+          this.dataManager.casePositions,
+        );
+        addCaseLayers(this.map, caseFeatures, isDark);
+      }
 
-      if (!this.isEmbeddedMap) {
+      if (this.fplManager) {
+        this.fplManager.initialize(isDark);
+      }
+
+      if (this.hasTool("live_tracks")) {
         if (this.dataManager.pendingTracks) {
           this.dataManager.updateTrackSources();
           this.dataManager.pendingTracks = null;
@@ -171,11 +182,22 @@ export const Mapbox = {
         }
       }
 
-      this.dataManager.updateCases();
-      this.interactionManager.fitBoundsToCases();
+      if (this.hasTool("case_layers")) {
+        this.dataManager.updateCases();
+      }
+
+      if (this.hasTool("fit_cases")) {
+        this.interactionManager.fitBoundsToCases();
+      }
     });
 
     this.dataManager.syncInitialData(el.dataset);
+  },
+
+  updated() {
+    if (this.dataManager) {
+      this.dataManager.syncInitialData(this.el.dataset);
+    }
   },
 
   destroyed() {

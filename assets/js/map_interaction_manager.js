@@ -22,7 +22,7 @@ export class MapInteractionManager {
     this.map = map;
     this.dataManager = dataManager;
     this.el = hook.el;
-    this.isEmbeddedMap = hook.isEmbeddedMap;
+    this.hasTool = hook.hasTool || (() => false);
     this.currentMarkerManager = null;
     this.playbackManager = null;
     this.trackInspection = null;
@@ -89,16 +89,31 @@ export class MapInteractionManager {
   setupMapHandlers() {
     if (!this.map) return;
 
-    const clickableLayers = [
-      "cases",
-      "aircrafts.state.point",
-      "aircrafts.ngo.point",
-      "aircrafts.other.point",
-      "ships.ngo.point",
-      "ships.other.point",
-      "temp-markers-layer",
-      "oilAndGasPlatforms",
-    ];
+    const clickableLayers = [];
+
+    if (this.hasTool("case_popups")) {
+      clickableLayers.push("cases");
+    }
+
+    if (this.hasTool("vessel_layers")) {
+      clickableLayers.push(
+        "aircrafts.state.point",
+        "aircrafts.ngo.point",
+        "aircrafts.other.point",
+        "ships.ngo.point",
+        "ships.other.point",
+      );
+    }
+
+    if (this.hasTool("marker_tools")) {
+      clickableLayers.push("temp-markers-layer");
+    }
+
+    if (this.hasTool("background_layers")) {
+      clickableLayers.push("oilAndGasPlatforms");
+    }
+
+    if (clickableLayers.length === 0) return;
 
     this.map.on("click", clickableLayers, (e) => {
       const coordinates = e.features[0].geometry.coordinates.slice();
@@ -183,27 +198,41 @@ export class MapInteractionManager {
   setupUIInteractivity() {
     new NotificationTools();
 
-    if (!this.isEmbeddedMap) {
+    if (this.hasTool("keyboard_shortcuts")) {
       window.addEventListener("keydown", this.onKeyDown);
+    }
 
+    if (this.hasTool("layer_toggles")) {
       initializeLayerTogglesUI();
+    }
 
+    if (this.hasTool("marker_tools")) {
       if (this.currentMarkerManager) {
         this.currentMarkerManager.destroy();
       }
       if (this.map) {
         this.currentMarkerManager = new MarkerManager(this.map);
         this.currentMarkerManager.loadMarkers();
+      }
+    }
 
+    if (this.map) {
+      if (this.hasTool("track_inspection")) {
         this.trackInspection = new TrackInspection(this.map, this.dataManager);
+      }
+
+      if (this.hasTool("playback")) {
         this.playbackManager = new PlaybackManager(this.map, this.dataManager);
 
         eventBus.on("settings:timezone_changed", this.onTimezoneChanged);
       }
     }
 
-    if (this.map) {
+    if (this.map && this.hasTool("context_menu")) {
       this.contextMenuTools = new ContextMenuTools(this.map);
+    }
+
+    if (this.map && this.hasTool("measurement")) {
       this.measurementTools = new MeasurementTools(this.map);
       window.measurementTools = this.measurementTools;
     }

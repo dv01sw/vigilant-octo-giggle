@@ -67,17 +67,18 @@ defmodule CaseManagerWeb.ExtendedComponents do
 
   def map(assigns) do
     ~H"""
-    <div
-      :if={@render_empty || !Enum.empty?(@case_positions)}
+    <CaseManagerWeb.LiveMap.MapComponent.map
       id="case-map"
-      class={"map embedded #{@width} #{@height} #{@padding}"}
-      phx-hook="Mapbox"
-      phx-update="ignore"
-      data-token={Application.get_env(:case_manager, :map_box_token, "")}
-      data-case-positions={JSON.encode!(@case_positions)}
-      data-zoom-to-cases="true"
-    >
-    </div>
+      case_positions={@case_positions}
+      width={@width}
+      height={@height}
+      padding={@padding}
+      render_empty={@render_empty}
+      tools={CaseManagerWeb.LiveMap.MapComponent.preview_tools()}
+      controls={[]}
+      zoom_to_cases={true}
+      map_class="embedded"
+    />
     """
   end
 

@@ -22,6 +22,7 @@ export class MapDataManager {
     this.pendingTracks = null;
     this.updateScheduled = false;
     this.awaitingInitialTracks = true;
+    this.hasTool = hook.hasTool || (() => false);
 
     this.setupEventListeners();
   }
@@ -50,97 +51,96 @@ export class MapDataManager {
   }
 
   setupEventListeners() {
-    this.hook.handlePositionUpdate = (payload) => {
-      this.processPositionUpdate(payload, this.hook.loadedGrids);
-      this.scheduleTrackUpdate();
-      eventBus.dispatch("data:position_updated", payload);
-    };
+    if (this.hasTool("live_tracks")) {
+      this.hook.handlePositionUpdate = (payload) => {
+        this.processPositionUpdate(payload, this.hook.loadedGrids);
+        this.scheduleTrackUpdate();
+        eventBus.dispatch("data:position_updated", payload);
+      };
 
-    this.hook.handlePositionsUpdate = ({ positions }) => {
-      positions.forEach((pos) =>
-        this.processPositionUpdate(pos, this.hook.loadedGrids),
-      );
-      this.scheduleTrackUpdate();
-      eventBus.dispatch("data:positions_updated", { positions });
-    };
+      this.hook.handlePositionsUpdate = ({ positions }) => {
+        positions.forEach((pos) =>
+          this.processPositionUpdate(pos, this.hook.loadedGrids),
+        );
+        this.scheduleTrackUpdate();
+        eventBus.dispatch("data:positions_updated", { positions });
+      };
 
-    this.hook.handleTrackUpdate = (payload) => {
-      const { track } = payload;
-      track.dirty = true;
-      this.tracksData[track.id] = track;
-      this.markInitialTracksReceived();
-      this.scheduleTrackUpdate();
-      eventBus.dispatch("data:track_updated", payload);
-    };
-
-    this.hook.handleTracksLoaded = ({ tracks }) => {
-      this.markInitialTracksReceived();
-
-      // Merge new tracks into existing data
-      tracks.forEach((track) => {
+      this.hook.handleTrackUpdate = (payload) => {
+        const { track } = payload;
         track.dirty = true;
         this.tracksData[track.id] = track;
-      });
+        this.markInitialTracksReceived();
+        this.scheduleTrackUpdate();
+        eventBus.dispatch("data:track_updated", payload);
+      };
 
-      if (!this.isPlaybackActive) {
-        if (this.map.isStyleLoaded()) {
-          this.scheduleTrackUpdate();
-        } else {
-          this.pendingTracks = this.tracksData;
-        }
-      }
-      eventBus.dispatch("data:tracks_loaded", { tracks });
-    };
+      this.hook.handleTracksLoaded = ({ tracks }) => {
+        this.markInitialTracksReceived();
+        tracks.forEach((track) => {
+          track.dirty = true;
+          this.tracksData[track.id] = track;
+        });
 
-    this.hook.cullTracks = (currentGrids) => {
-      let changed = false;
-      Object.keys(this.tracksData).forEach((id) => {
-        const track = this.tracksData[id];
-        if (track.positions && track.positions.length > 0) {
-          // Check if ANY part of the track is in visible grids
-          // We sample every 5 points to be efficient but still catch long tails
-          const isVisible = track.positions.some((pos, index) => {
-            if (index % 5 !== 0 && index !== track.positions.length - 1)
-              return false;
-
-            const [_ts, lat, lon] = pos;
-            const latIdx = Math.floor((lat + 90) / 4);
-            const lonIdx = Math.floor((lon + 180) / 4);
-            const gridKey = `${latIdx},${lonIdx}`;
-            return currentGrids.has(gridKey);
-          });
-
-          if (!isVisible) {
-            delete this.tracksData[id];
-            changed = true;
+        if (!this.isPlaybackActive) {
+          if (this.map.isStyleLoaded()) {
+            this.scheduleTrackUpdate();
+          } else {
+            this.pendingTracks = this.tracksData;
           }
         }
-      });
+        eventBus.dispatch("data:tracks_loaded", { tracks });
+      };
 
-      if (changed) {
-        this.scheduleTrackUpdate();
-      }
-    };
+      this.hook.cullTracks = (currentGrids) => {
+        let changed = false;
+        Object.keys(this.tracksData).forEach((id) => {
+          const track = this.tracksData[id];
+          if (track.positions && track.positions.length > 0) {
+            const isVisible = track.positions.some((pos, index) => {
+              if (index % 5 !== 0 && index !== track.positions.length - 1)
+                return false;
 
-    this.hook.handleCasesUpdated = ({ case_positions }) => {
-      this.casePositions = case_positions;
-      if (!this.isPlaybackActive) {
-        this.updateCases();
-        if (this.hook.interactionManager) {
-          this.hook.interactionManager.fitBoundsToCases();
+              const [_ts, lat, lon] = pos;
+              const latIdx = Math.floor((lat + 90) / 4);
+              const lonIdx = Math.floor((lon + 180) / 4);
+              return currentGrids.has(`${latIdx},${lonIdx}`);
+            });
+
+            if (!isVisible) {
+              delete this.tracksData[id];
+              changed = true;
+            }
+          }
+        });
+
+        if (changed) this.scheduleTrackUpdate();
+      };
+
+      this.hook.handleEvent("position_update", this.hook.handlePositionUpdate);
+      this.hook.handleEvent("positions_update", this.hook.handlePositionsUpdate);
+      this.hook.handleEvent("track_update", this.hook.handleTrackUpdate);
+      this.hook.handleEvent("load_tracks", this.hook.handleTracksLoaded);
+    }
+
+    if (this.hasTool("case_layers")) {
+      this.hook.handleCasesUpdated = ({ case_positions }) => {
+        this.casePositions = case_positions;
+        if (!this.isPlaybackActive) {
+          this.updateCases();
+          if (this.hasTool("fit_cases") && this.hook.interactionManager) {
+            this.hook.interactionManager.fitBoundsToCases();
+          }
         }
-      }
-      eventBus.dispatch("data:cases_updated", { case_positions });
-    };
+        eventBus.dispatch("data:cases_updated", { case_positions });
+      };
+      this.hook.handleEvent("case_update", this.hook.handleCasesUpdated);
+    }
 
-    this.hook.handleEvent("position_update", this.hook.handlePositionUpdate);
-    this.hook.handleEvent("positions_update", this.hook.handlePositionsUpdate);
-    this.hook.handleEvent("track_update", this.hook.handleTrackUpdate);
-    this.hook.handleEvent("load_tracks", this.hook.handleTracksLoaded);
-    this.hook.handleEvent("case_update", this.hook.handleCasesUpdated);
-
-    eventBus.on("map:playback_started", this.onPlaybackStarted);
-    eventBus.on("map:playback_stopped", this.onPlaybackStopped);
+    if (this.hasTool("playback")) {
+      eventBus.on("map:playback_started", this.onPlaybackStarted);
+      eventBus.on("map:playback_stopped", this.onPlaybackStopped);
+    }
   }
 
   onPlaybackStarted = () => {
@@ -149,13 +149,15 @@ export class MapDataManager {
 
   onPlaybackStopped = () => {
     this.isPlaybackActive = false;
-    this.updateTrackSources();
-    this.updateCases();
+    if (this.hasTool("live_tracks")) this.updateTrackSources();
+    if (this.hasTool("case_layers")) this.updateCases();
   };
 
   destroy() {
-    eventBus.off("map:playback_started", this.onPlaybackStarted);
-    eventBus.off("map:playback_stopped", this.onPlaybackStopped);
+    if (this.hasTool("playback")) {
+      eventBus.off("map:playback_started", this.onPlaybackStarted);
+      eventBus.off("map:playback_stopped", this.onPlaybackStopped);
+    }
   }
 
   processPositionUpdate(payload, loadedGrids) {
@@ -265,9 +267,12 @@ export class MapDataManager {
   }
 
   syncInitialData(dataset) {
-    if (dataset.casePositions) {
+    if (this.hasTool("case_layers") && dataset.casePositions) {
       this.casePositions = JSON.parse(dataset.casePositions);
       this.updateCases();
+      if (this.hasTool("fit_cases") && this.hook.interactionManager) {
+        this.hook.interactionManager.fitBoundsToCases();
+      }
     }
   }
 }

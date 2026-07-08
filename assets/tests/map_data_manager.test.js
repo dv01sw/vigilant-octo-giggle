@@ -15,9 +15,10 @@ const localStorageMock = (() => {
 
 Object.defineProperty(window, "localStorage", { value: localStorageMock });
 
-function buildHook() {
+function buildHook(tools = []) {
   return {
     handleEvent: jest.fn(),
+    hasTool: (tool) => tools.includes(tool),
     setTracksLoading: jest.fn(),
   };
 }
@@ -46,7 +47,7 @@ describe("MapDataManager.updateTrackSources", () => {
   });
 
   it("skips hidden aircraft tracks and positions before pushing source data", () => {
-    const hook = buildHook();
+    const hook = buildHook(["live_tracks"]);
     const map = buildMap();
     const manager = new MapDataManager(hook, map);
     const now = Math.floor(Date.now() / 1000);
@@ -97,7 +98,7 @@ describe("MapDataManager initial track loading state", () => {
   });
 
   it("clears the loading indicator when an empty initial track payload arrives", () => {
-    const hook = buildHook();
+    const hook = buildHook(["live_tracks"]);
     const map = buildMap();
     const manager = new MapDataManager(hook, map);
     const loadTracksHandler = hook.handleEvent.mock.calls.find(
