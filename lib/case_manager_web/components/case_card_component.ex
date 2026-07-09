@@ -6,6 +6,7 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
   alias Phoenix.LiveView.JS
 
   attr :size, :atom, default: :small, doc: "The size of the card, :small or :large"
+  attr :show_title_link, :boolean, default: true
 
   def render(assigns) do
     ~H"""
@@ -15,9 +16,10 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
           <.status_icon status={@case.status} class="w-4 h-4" />
         </:icon>
         <:title>
-          <.link patch={~p"/cases/#{@case}"} class="">
+          <.link :if={@show_title_link} patch={~p"/cases/#{@case}"} class="">
             {Cases.get_pretty_names(@case)}
           </.link>
+          <span :if={!@show_title_link}>{Cases.get_pretty_names(@case)}</span>
         </:title>
         <:tag>
           <%= if @size == :large do %>
