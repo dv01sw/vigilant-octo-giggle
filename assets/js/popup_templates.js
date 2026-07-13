@@ -15,9 +15,9 @@ export const popupTemplates = {
       <p>Name: ${escapeHtml(props.name)}</p>
       <p>ICAO: ${escapeHtml(props.id)}</p>
       <p>Last position: ${formatLatLonDMS(props.lat, props.lon)}</p>
-      <p>Last seen: <span data-timestamp="${
-        escapeHtml(props.timestamp)
-      }">${getFormattedTimestamp(props.timestamp)}</span></p>
+      <p>Last seen: <span data-timestamp="${escapeHtml(
+        props.timestamp,
+      )}">${getFormattedTimestamp(props.timestamp)}</span></p>
       ${
         props.speed !== null && props.speed !== undefined
           ? `<p>Speed: ${escapeHtml(props.speed)} kts</p>`
@@ -29,7 +29,7 @@ export const popupTemplates = {
           : ""
       }
       <button
-        class="mt-2 text-blue-500 hover:text-blue-700"
+        class="btn btn-xs btn-ghost mt-2 cursor-pointer text-blue-500 hover:text-blue-700"
         data-action="track:inspect"
         data-track-id="${escapeHtml(props.id)}"
       >
@@ -41,9 +41,9 @@ export const popupTemplates = {
     <div>
       <h3 class="font-bold">Ship</h3>
       <p>Name: ${escapeHtml(props.name || props.id)}</p>
-      <p>Last seen: <span data-timestamp="${
-        escapeHtml(props.timestamp)
-      }">${getFormattedTimestamp(props.timestamp)}</span></p>
+      <p>Last seen: <span data-timestamp="${escapeHtml(
+        props.timestamp,
+      )}">${getFormattedTimestamp(props.timestamp)}</span></p>
       <p>Last position: ${formatLatLonDMS(props.lat, props.lon)}</p>
       ${
         props.speed !== null && props.speed !== undefined
@@ -56,7 +56,7 @@ export const popupTemplates = {
           : ""
       }
       <button
-        class="mt-2 text-blue-500 hover:text-blue-700"
+        class="btn btn-xs btn-ghost mt-2  text-blue-500 hover:text-blue-700"
         data-action="track:inspect"
         data-track-id="${escapeHtml(props.id)}"
       >
@@ -68,13 +68,13 @@ export const popupTemplates = {
     <div>
       <h3 class="font-bold">Case</h3>
       <p>Name: ${escapeHtml(props.name)}</p>
-      <p><a href="/cases/${
-        encodeURIComponent(props.id)
-      }" class="text-blue-500 hover:text-blue-700">View Details</a></p>
+      <p><a href="/cases/${encodeURIComponent(
+        props.id,
+      )}" class="text-blue-500 hover:text-blue-700">View Details</a></p>
       <p>Last position: ${formatLatLonDMS(props.lat, props.lon)}</p>
-      <p>Last seen: <span data-timestamp="${
-        escapeHtml(props.timestamp)
-      }">${getFormattedTimestamp(props.timestamp)}</span></p>
+      <p>Last seen: <span data-timestamp="${escapeHtml(
+        props.timestamp,
+      )}">${getFormattedTimestamp(props.timestamp)}</span></p>
     </div>
   `,
   tempMarker: (props) => `
@@ -87,14 +87,14 @@ export const popupTemplates = {
           : ""
       }
       <div class="flex justify-between items-center mt-2">
-        <button class="btn btn-xs btn-ghost text-blue-500 hover:text-blue-700" data-action="marker:edit" data-id="${
-          escapeHtml(props.index)
-        }">
+        <button class="btn btn-xs btn-ghost text-blue-500 hover:text-blue-700" data-action="marker:edit" data-id="${escapeHtml(
+          props.index,
+        )}">
           Edit
         </button>
-        <button class="btn btn-xs btn-ghost text-red-500 hover:text-red-700" data-action="marker:remove" data-id="${
-          escapeHtml(props.index)
-        }">
+        <button class="btn btn-xs btn-ghost text-red-500 hover:text-red-700" data-action="marker:remove" data-id="${escapeHtml(
+          props.index,
+        )}">
           Remove
         </button>
       </div>

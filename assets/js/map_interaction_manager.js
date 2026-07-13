@@ -116,8 +116,9 @@ export class MapInteractionManager {
         .setHTML(getPopupContent(properties))
         .addClassName("dark:text-black")
         .addTo(this.map);
-      popup.on("open", () => {
-        const popupEl = popup.getElement();
+
+      const popupEl = popup.getElement();
+      if (popupEl) {
         popupEl.addEventListener("click", (event) => {
           const inspectButton = event.target.closest(
             "[data-action='track:inspect']",
@@ -129,7 +130,7 @@ export class MapInteractionManager {
           });
           popup.remove();
         });
-      });
+      }
 
       eventBus.dispatch("map:mousemove", { lngLat: e.lngLat });
     });

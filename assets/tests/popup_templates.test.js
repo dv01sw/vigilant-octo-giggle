@@ -17,9 +17,15 @@ describe("popup templates", () => {
 
     expect(html).not.toContain("<img");
     expect(html).not.toContain("<script>");
-    expect(html).not.toContain("<button class=\"mt-2 text-blue-500 hover:text-blue-700\" onclick=");
-    expect(html).toContain("&lt;img src=x onerror=&quot;alert(&#39;xss&#39;)&quot;&gt;");
-    expect(html).toContain("data-track-id=\"abc&#39;&quot;&gt;&lt;svg/onload=alert(1)&gt;\"");
+    expect(html).not.toContain(
+      '<button class="mt-2 text-blue-500 hover:text-blue-700" onclick=',
+    );
+    expect(html).toContain(
+      "&lt;img src=x onerror=&quot;alert(&#39;xss&#39;)&quot;&gt;",
+    );
+    expect(html).toContain(
+      'data-track-id="abc&#39;&quot;&gt;&lt;svg/onload=alert(1)&gt;"',
+    );
   });
 
   it("escapes imported marker text used in the temporary marker popup", () => {
@@ -46,7 +52,7 @@ describe("popup templates", () => {
     });
 
     expect(html).toContain(
-      '/cases/foo%2Fbar%3Fx%3D%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E',
+      "/cases/foo%2Fbar%3Fx%3D%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E",
     );
     expect(html).not.toContain("<script>");
   });
@@ -71,5 +77,30 @@ describe("popup templates", () => {
     });
 
     expect(unnamedShipHtml).toContain("Name: 244870877");
+  });
+
+  it("marks inspect track actions as pointer interactions", () => {
+    const aircraftHtml = popupTemplates.aircraft({
+      id: "AIRCRAFT-123",
+      name: "Test Aircraft",
+      lat: 1,
+      lon: 2,
+      timestamp: 123,
+    });
+
+    const shipHtml = popupTemplates.ship({
+      id: "SHIP-123",
+      name: "Test Vessel",
+      lat: 1,
+      lon: 2,
+      timestamp: 123,
+    });
+
+    expect(aircraftHtml).toContain(
+      'class="btn btn-xs btn-ghost mt-2 cursor-pointer text-blue-500 hover:text-blue-700"',
+    );
+    expect(shipHtml).toContain(
+      'class="btn btn-xs btn-ghost mt-2  text-blue-500 hover:text-blue-700"',
+    );
   });
 });
