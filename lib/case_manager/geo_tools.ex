@@ -413,16 +413,15 @@ defmodule CaseManager.GeoTools do
 
   # Haversine formula to calculate distance between two points
   def distance_in_km(lat1, lon1, lat2, lon2) do
-    rad_per_deg = :math.pi() / 180
     # Earth radius in km
     r = 6371
 
-    dlat_rad = (lat2 - lat1) * rad_per_deg
-    dlon_rad = (lon2 - lon1) * rad_per_deg
+    dlat_rad = degrees_to_radians(lat2 - lat1)
+    dlon_rad = degrees_to_radians(lon2 - lon1)
 
     a =
       :math.sin(dlat_rad / 2) * :math.sin(dlat_rad / 2) +
-        :math.cos(lat1 * rad_per_deg) * :math.cos(lat2 * rad_per_deg) *
+        :math.cos(degrees_to_radians(lat1)) * :math.cos(degrees_to_radians(lat2)) *
           :math.sin(dlon_rad / 2) * :math.sin(dlon_rad / 2)
 
     c = 2 * :math.atan2(:math.sqrt(a), :math.sqrt(1 - a))
@@ -430,11 +429,9 @@ defmodule CaseManager.GeoTools do
   end
 
   def calculate_bearing(lat1, lon1, lat2, lon2) do
-    rad_per_deg = :math.pi() / 180
-
-    lat1_rad = lat1 * rad_per_deg
-    lat2_rad = lat2 * rad_per_deg
-    dlon_rad = (lon2 - lon1) * rad_per_deg
+    lat1_rad = degrees_to_radians(lat1)
+    lat2_rad = degrees_to_radians(lat2)
+    dlon_rad = degrees_to_radians(lon2 - lon1)
 
     y = :math.sin(dlon_rad) * :math.cos(lat2_rad)
 
@@ -443,7 +440,7 @@ defmodule CaseManager.GeoTools do
         :math.sin(lat1_rad) * :math.cos(lat2_rad) * :math.cos(dlon_rad)
 
     bearing_rad = :math.atan2(y, x)
-    bearing_deg = bearing_rad * 180 / :math.pi()
+    bearing_deg = radians_to_degrees(bearing_rad)
 
     # Normalize to 0-360
     if bearing_deg < 0, do: bearing_deg + 360, else: bearing_deg
@@ -492,4 +489,7 @@ defmodule CaseManager.GeoTools do
   def get_distance_of_pair({[_, lat1, lon1 | _], [_, lat2, lon2 | _]}) do
     distance_in_km(lat1, lon1, lat2, lon2)
   end
+
+  defp degrees_to_radians(value), do: value * :math.pi() / 180.0
+  defp radians_to_degrees(value), do: value * 180.0 / :math.pi()
 end
