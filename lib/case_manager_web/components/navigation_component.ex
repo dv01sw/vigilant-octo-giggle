@@ -128,7 +128,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
             %{type: :link, label: "Users", to: ~p"/users"},
             %{type: :link, label: "Zones", to: ~p"/zones"},
             %{type: :link, label: "Mail Templates", to: ~p"/mail_templates"},
-            %{type: :link, label: "Tags", to: ~p"/tags"}
+            %{type: :link, label: "Tags", to: ~p"/tags"},
+            %{type: :link, label: "Help", to: ~p"/help"}
           ]
         }
       ]
@@ -145,7 +146,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
           items: [
             %{type: :link, label: "Zones", to: ~p"/zones"},
             %{type: :link, label: "Mail Templates", to: ~p"/mail_templates"},
-            %{type: :link, label: "Tags", to: ~p"/tags"}
+            %{type: :link, label: "Tags", to: ~p"/tags"},
+            %{type: :link, label: "Help", to: ~p"/help"}
           ]
         }
       ]
@@ -157,7 +159,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       all_cases() ++
       places_actors() ++
       [
-        %{type: :link, label: "Live Map", to: ~p"/live-map"}
+        %{type: :link, label: "Live Map", to: ~p"/live-map"},
+        %{type: :link, label: "Help", to: ~p"/help"}
       ]
   end
 
@@ -174,7 +177,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
             %{type: :link, label: "All Cases", to: ~p"/cases"},
             %{type: :link, label: "Zones", to: ~p"/zones"},
             %{type: :link, label: "Mail Templates", to: ~p"/mail_templates"},
-            %{type: :link, label: "Tags", to: ~p"/tags"}
+            %{type: :link, label: "Tags", to: ~p"/tags"},
+            %{type: :link, label: "Help", to: ~p"/help"}
           ]
         }
       ]
@@ -182,7 +186,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
 
   def nav_items(%User{role: :map_only}) do
     [
-      %{type: :link, label: "Live Map", to: ~p"/live-map"}
+      %{type: :link, label: "Live Map", to: ~p"/live-map"},
+      %{type: :link, label: "Help", to: ~p"/help"}
     ]
   end
 

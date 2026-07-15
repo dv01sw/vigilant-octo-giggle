@@ -50,7 +50,8 @@ defmodule CaseManager.MixProject do
         "CONTRIBUTING.md",
         "guides/OVERVIEW.md",
         "guides/LIVEMAP.md",
-        "guides/REST_API.md"
+        "guides/REST_API.md",
+        "guides/SCHEMAS.md"
       ]
     ]
   end
@@ -192,6 +193,7 @@ defmodule CaseManager.MixProject do
   end
 
   defp copy_images(_) do
-    File.cp_r("screenshots", "doc/screenshots")
+    File.rm_rf!("doc/screenshots")
+    File.cp_r!("priv/static/screenshots", "doc/screenshots")
   end
 end

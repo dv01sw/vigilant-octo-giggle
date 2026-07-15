@@ -49,6 +49,8 @@ RUN mix deps.compile
 
 COPY priv priv
 
+COPY guides guides
+
 COPY lib lib
 
 COPY assets assets

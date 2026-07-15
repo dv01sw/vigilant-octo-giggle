@@ -13,6 +13,7 @@ These fields correspond directly to columns in the `cases` schema.
 | **status**                         | _enum_         | `open`, `ready_for_documentation`, `closed`, `ready_for_review`, `queued`                                                                                                                                                                                               | The current workflow status of the case.                                                                                                |
 | **occurred_at**                    | _utc_datetime_ | ISO 8601 Timestamp                                                                                                                                                                                                                                                      | The date and time when the incident occurred.                                                                                           |
 | **departure_country**              | _string_       | Free text (ISO Code or Name)                                                                                                                                                                                                                                            | The country where the vessel departed from. Only used when there is no Place linked.                                                    |
+| **departure_id**                   | _string_       | Existing `places.id`                                                                                                                                                                                                                                                    | Optional linked departure place.                                                                                                        |
 | **departed_at**                    | _utc_datetime_ | ISO 8601 Timestamp                                                                                                                                                                                                                                                      | The date and time of departure.                                                                                                         |
 | **sar_zone**                       | _enum_         | `sar1`, `sar2`, `sar3`                                                                                                                                                                                                                                                  | The SAR zone where the incident took place.                                                                                             |
 | **phone_number**                   | _string_       | Free text                                                                                                                                                                                                                                                               | Contact phone numbers of POBs.                                                                                                          |
@@ -37,112 +38,24 @@ These fields correspond directly to columns in the `cases` schema.
 | **outcome**                        | _enum_         | `unknown`, `arrived`, `autonomous`, `rescue`, `rescue_ngo`, `rescue_mt`, `rescue_gr`, `rescue_it`, `rescue_merv`, `rescue_frontex`, `interception`, `interception_ly`, `interception_tn`, `interception_eg`, `interception_merv`, `returned`, `shipwreck`, `empty_boat` | The final outcome or classification of the incident.                                                                                    |
 | **arrived_at**                     | _utc_datetime_ | ISO 8601 Timestamp                                                                                                                                                                                                                                                      | The date and time the vessel arrived at its destination.                                                                                |
 | **place_of_arrival**               | _string_       | Free text (Deprecated)                                                                                                                                                                                                                                                  | Text description of arrival place (deprecated in favor of `arrival_id` join). Still used in cases of multiple disembarkation locations. |
+| **arrival_id**                     | _string_       | Existing `places.id`                                                                                                                                                                                                                                                    | Optional linked arrival place.                                                                                                          |
+| **arrival_country**                | _string_       | Free text                                                                                                                                                                                                                                                               | Arrival country when no arrival place is linked, or when extra reporting detail is needed.                                               |
 | **followup_needed**                | _boolean_      | `true`, `false`                                                                                                                                                                                                                                                         | Flag indicating if further action or follow-up is required.                                                                             |
 | **source**                         | _string_       | Free text                                                                                                                                                                                                                                                               | The origin source of the case data (e.g., "Alarmphone", "Manual Entry").                                                                |
 | **urls**                           | _string_       | Free text                                                                                                                                                                                                                                                               | Comma-separated list of external URLs related to the case.                                                                              |
 | **internal_url**                   | _string_       | Free text                                                                                                                                                                                                                                                               | URL for internal tracking or reference systems.                                                                                         |
 | **chat_date**                      | _utc_datetime_ | ISO 8601 Timestamp                                                                                                                                                                                                                                                      | Date associated with chat communications regarding this case.                                                                           |
 | **imported_from**                  | _string_       | Free text                                                                                                                                                                                                                                                               | System or source from which the data was imported.                                                                                      |
+| **created_at**                     | _utc_datetime_ | Set by application                                                                                                                                                                                                                                                      | Creation timestamp.                                                                                                                     |
+| **updated_at**                     | _utc_datetime_ | Set by application                                                                                                                                                                                                                                                      | Last update timestamp. Used by the API as the source for `base_updated_at`.                                                             |
 
----
+### Associated Case Data
 
-## 2. Generated / Aggregated Fields
+The case schema also owns or joins related records:
 
-For analytics purposes there is a flattened view that can be used to build superset graphs more easily. It adds the following fields are computed within the view via joins and aggregations.
-
-### Location & Coordinates
-
-| Column Name                   | Type             | Allowed Values         | Description                                                                 |
-| :---------------------------- | :--------------- | :--------------------- | :-------------------------------------------------------------------------- |
-| **sar_zone** (Joined)         | _string_         | `sar1`, `sar2`, `sar3` | The SAR zone, prioritizing the case record or derived from departure place. |
-| **departure_region**          | _string_         | Free text              | Country name/region derived from the `departure_place` join.                |
-| **arrival_country**           | _string_         | Free text              | Country name derived from the `arrival_place` join.                         |
-| **place_of_arrival** (Joined) | _string_         | Free text              | Specific place name at arrival, derived from `arrival_place`.               |
-| **place_of_departure**        | _string_         | Free text              | Specific place name at departure, derived from `departure_place`.           |
-| **first_known_timestamp**     | _utc_datetime_   | ISO 8601 Timestamp     | The earliest recorded timestamp for the case's GPS positions.               |
-| **first_known_lon**           | _float (double)_ | -180 to 180            | Longitude of the first known position point.                                |
-| **first_known_lat**           | _float (double)_ | -90 to 90              | Latitude of the first known position point.                                 |
-| **last_known_timestamp**      | _utc_datetime_   | ISO 8601 Timestamp     | The latest recorded timestamp for the case's GPS positions.                 |
-| **last_known_lon**            | _float (double)_ | -180 to 180            | Longitude of the last known position point.                                 |
-| **last_known_lat**            | _float (double)_ | -90 to 90              | Latitude of the last known position point.                                  |
-
-### Actor & Role Aggregations
-
-_Note: For all actor fields below, if no actors exist for that role, the name/type columns will be an empty string `''`, and boolean flags will be `false`._
-
-| Column Name              | Type      | Allowed Values                      | Description                                                |
-| :----------------------- | :-------- | :---------------------------------- | :--------------------------------------------------------- |
-| **alerted_actors_names** | _string_  | Comma-separated list of Actor Names | List of names of actors who raised the alert.              |
-| **alerted_actors_types** | _string_  | Comma-separated list of Actor Types | List of types (e.g., NGO, State) of alerted actors.        |
-| **alerted_by_state**     | _boolean_ | `true`, `false`                     | True if at least one alerting actor is a "state".          |
-| **alerted_by_ngo**       | _boolean_ | `true`, `false`                     | True if at least one alerting actor is an "NGO".           |
-| **alerted_by_frontex**   | _boolean_ | `true`, `false`                     | True if at least one alerting actor is "Frontex".          |
-| **alerted_by_merv**      | _boolean_ | `true`, `false`                     | True if at least one alerting actor is "MERV".             |
-| **alerted_by_fishing**   | _boolean_ | `true`, `false`                     | True if at least one alerting actor is a "Fishing" entity. |
-
-#### Assisted Actors
-
-| Column Name               | Type      | Allowed Values                      | Description                                      |
-| :------------------------ | :-------- | :---------------------------------- | :----------------------------------------------- |
-| **assisted_actors_names** | _string_  | Comma-separated list of Actor Names | List of names of actors who provided assistance. |
-| **assisted_actors_types** | _string_  | Comma-separated list of Actor Types | List of types of assisting actors.               |
-| **assisted_by_state**     | _boolean_ | `true`, `false`                     | True if a state assisted.                        |
-| **assisted_by_ngo**       | _boolean_ | `true`, `false`                     | True if an NGO assisted.                         |
-| **assisted_by_frontex**   | _boolean_ | `true`, `false`                     | True if Frontex assisted.                        |
-| **assisted_by_merv**      | _boolean_ | `true`, `false`                     | True if MERV assisted.                           |
-| **assisted_by_fishing**   | _boolean_ | `true`, `false`                     | True if a fishing entity assisted.               |
-
-#### Authorities Involved
-
-| Column Name                         | Type      | Allowed Values                      | Description                                                  |
-| :---------------------------------- | :-------- | :---------------------------------- | :----------------------------------------------------------- |
-| **alerted_authorities_names**       | _string_  | Comma-separated list of Actor Names | List of names of authorities involved in the alert/response. |
-| **alerted_authorities_types**       | _string_  | Comma-separated list of Actor Types | List of types of these authorities.                          |
-| **alerted_authorities_are_state**   | _boolean_ | `true`, `false`                     | True if an authority is a state entity.                      |
-| **alerted_authorities_are_ngo**     | _boolean_ | `true`, `false`                     | True if an authority is an NGO (rare but possible).          |
-| **alerted_authorities_are_frontex** | _boolean_ | `true`, `false`                     | True if Frontex is an authority here.                        |
-| **alerted_authorities_are_merv**    | _boolean_ | `true`, `false`                     | True if MERV is an authority here.                           |
-| **alerted_authorities_are_fishing** | _boolean_ | `true`, `false`                     | True if a fishing entity acted as an authority.              |
-
-#### Disembarkation Actors
-
-| Column Name                  | Type      | Allowed Values                      | Description                                         |
-| :--------------------------- | :-------- | :---------------------------------- | :-------------------------------------------------- |
-| **disembarked_actors_names** | _string_  | Comma-separated list of Actor Names | List of names of actors involved in disembarkation. |
-| **disembarked_actors_types** | _string_  | Comma-separated list of Actor Types | List of types of these actors.                      |
-| **disembarked_by_state**     | _boolean_ | `true`, `false`                     | True if a state handled disembarkation.             |
-| **disembarked_by_ngo**       | _boolean_ | `true`, `false`                     | True if an NGO handled it.                          |
-| **disembarked_by_frontex**   | _boolean_ | `true`, `false`                     | True if Frontex handled it.                         |
-| **disembarked_by_merv**      | _boolean_ | `true`, `false`                     | True if MERV handled it.                            |
-| **disembarked_by_fishing**   | _boolean_ | `true`, `false`                     | True if a fishing entity handled it.                |
-
-#### Other Actors
-
-| Column Name                  | Type      | Allowed Values                      | Description                                      |
-| :--------------------------- | :-------- | :---------------------------------- | :----------------------------------------------- |
-| **other_actors_names**       | _string_  | Comma-separated list of Actor Names | List of names for actors categorized as "Other". |
-| **other_actors_types**       | _string_  | Comma-separated list of Actor Types | List of types for these actors.                  |
-| **other_actors_are_state**   | _boolean_ | `true`, `false`                     | True if an "Other" actor is a state.             |
-| **other_actors_are_ngo**     | _boolean_ | `true`, `false`                     | True if an "Other" actor is an NGO.              |
-| **other_actors_are_frontex** | _boolean_ | `true`, `false`                     | True if Frontex is in the "Other" category.      |
-| **other_actors_are_merv**    | _boolean_ | `true`, `false`                     | True if MERV is in the "Other" category.         |
-| **other_actors_are_fishing** | _boolean_ | `true`, `false`                     | True if a fishing entity is in "Other".          |
-
-#### Outcome Actors
-
-| Column Name                    | Type      | Allowed Values                      | Description                                            |
-| :----------------------------- | :-------- | :---------------------------------- | :----------------------------------------------------- |
-| **outcome_actors_names**       | _string_  | Comma-separated list of Actor Names | List of names of actors involved in the final outcome. |
-| **outcome_actors_types**       | _string_  | Comma-separated list of Actor Types | List of types for these actors.                        |
-| **outcome_actors_are_state**   | _boolean_ | `true`, `false`                     | True if a state was involved in the outcome.           |
-| **outcome_actors_are_ngo**     | _boolean_ | `true`, `false`                     | True if an NGO was involved in the outcome.            |
-| **outcome_actors_are_frontex** | _boolean_ | `true`, `false`                     | True if Frontex was involved in the outcome.           |
-| **outcome_actors_are_merv**    | _boolean_ | `true`, `false`                     | True if MERV was involved in the outcome.              |
-| **outcome_actors_are_fishing** | _boolean_ | `true`, `false`                     | True if a fishing entity was involved in the outcome.  |
-
-### Events & Tags
-
-| Column Name      | Type     | Allowed Values                    | Description                                                                        |
-| :--------------- | :------- | :-------------------------------- | :--------------------------------------------------------------------------------- |
-| **events_texts** | _string_ | Free text (semicolon separated)   | Concatenated body text of all events associated with the case, separated by `;`.   |
-| **tags**         | _string_ | Comma-separated list of Tag Names | List of tag names associated with the case. Returns empty string if no tags exist. |
+- `positions`: has many `case_positions`.
+- `events`: many-to-many through `cases_events`.
+- `passengers`: has many passengers.
+- `nationalities`: has many case nationality rows.
+- `tags`: many-to-many through `cases_tags`.
+- Actor groups: `actors_alerted`, `actors_authorities`, `actors_assisted`, `actors_disembarked`, `actors_outcome`, and `actors_other`.

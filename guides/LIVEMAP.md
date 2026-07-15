@@ -1,10 +1,10 @@
-![Livemap Overview](screenshots/livemap_overview.png)
-This is a brief overview of the tools and features available on the Livemap. Here you will find realtime positions of ships as well as of aircraft of interest in different areas of operations. You can place markers, share them with colleagues, measure distances and course and many more.
+![Livemap Overview](../screenshots/livemap_overview.png)
+This is a brief overview of the tools and features available on the Livemap. Here you will find realtime positions of ships as well as aircraft of interest in different areas of operations. You can place markers, share them with colleagues, measure distances and courses, and inspect historical tracks.
 
 ## Map Layers
 
-![Map Layers](screenshots/map_layers.png)
-The map several different layers, which can be toggled using the buttons on the bottom left and right.
+![Map Layers](../screenshots/map_layers.png)
+The map has several different layers, which can be toggled using the buttons on the bottom left and right.
 
 ### Vessel Layers
 
@@ -79,11 +79,11 @@ When adding or editing a marker, you can input coordinates in various formats. T
 - Compact DMS (seconds): N3029271 E01219010
 - Compact DM (decimal minutes): N302927.1 E0121901.0
 
-If a added coordinate is ambigous, you will see a choice which parser to use.
+If an added coordinate is ambiguous, you will see a choice of which parser to use.
 
 ## Measurement Tool
 
-![Measurement Tool](screenshots/measurement_tool.png)
+![Measurement Tool](../screenshots/measurement_tool.png)
 To measure the distance and bearing between two points:
 
 1. Right-click on the map and select "Measure distance".
@@ -104,7 +104,7 @@ You can replay vessel movements from the last 24 hours to analyze situations:
 
 ## Track Inspection
 
-![Track Inspection](screenshots/track_inspection.png)
+![Track Inspection](../screenshots/track_inspection.png)
 
 You can scroll through the history of the track of a chosen vessel to find out where it was at a certain time:
 

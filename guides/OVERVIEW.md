@@ -2,16 +2,18 @@
 
 _Civil Case Manager_ is a real-time case management platform designed for the humanitarian sector to manage cases, track vessel and aircraft movements, and process and log incoming events. Built with Elixir, Phoenix, and LiveView, it provides a robust solution for situational awareness and data management.
 
-<div style="display: flex; justify-content: space-between;">
-  <img src="../screenshots/Map.png" width="48%" />
-  <img src="../screenshots/Form.png" width="48%" />
-</div>
+<table>
+  <tr>
+    <td><img src="../screenshots/Map.png" alt="Case Manager live map" /></td>
+    <td><img src="../screenshots/Form.png" alt="Case Manager case form" /></td>
+  </tr>
+</table>
 
 ## Key Features
 
 - **Case Management**: Tracking of cases, including a variety of metadata fields, linking involved assets (vessels, aircraft, etc) to specific cases, adding log entries to cases to document case history as it develops.
 - **Geospatial Intelligence**: Show cases with surrounding assets on a map in real-time. Define operational zones, create geofenced alerts and manage places of interest.
-- **Event Automation**: Configurable worker services (currently connectors to E-Mail (IMAP), Slack, Mattermost, Positions providers) that automatically ingest information and match it to relevant cases, to reduce workload and repetitive tasks when documenting.
+- **Event Automation**: Configurable background workers can ingest information from external services and match it to relevant cases.
 - **Real-time Collaboration**: Changes done by any user are pushed immediately to all other connected clients. Vessels and aircraft are updated in real time on the map.
 
 ## Components
@@ -22,7 +24,7 @@ Users can add cases using a variety of metadata fields. Forms include validation
 
 Cases can be quickly filtered by common parameters, such as involved actors, outcome, dates, etc. A dashboard provides an overview of current open cases, while the index page allows looking at all cases ever entered into the system. If needed it's possible to document into the level of individual passengers (useful for shipwrecks). Users can defined tags (including icons if desired) to allow for quick categorization of different scenarios.
 
-Permalinking to individual cases allows for easy sharing and reference. A queue concept is available to facilitate a workflow with a first pass of documentation and a second review pass.
+Permalinking to individual cases allows for easy sharing and reference.
 
 ### Places, Actors and Zones
 
@@ -44,31 +46,7 @@ Different user groups can be created with fine-grained permissions: Who can read
 
 ### API
 
-A REST JSON API can be enabled for all resources, using Bearer Token Auth. API access can be limited to specific accounts. See the [REST API Documentation](REST_API.md) for more details.
-
-## Integrations
-
-CaseManager is not an isolated App, but has a number of built-in and production tested integrations. This allows it to share data with a whole ecosystem of other apps and tools that can be mixed and matched by the users.
-
-### BoatReportApp
-
-Boat Report is an iOS/Android app that allows for quick classification of distress cases. Users are led through a number of sections to assess key information about a case with a minimum need for typing. Boat Report works fully offline and can submit and receive information about distress cases over HTTPS or over Iridium satellite network.
-
-Cases submitted through BoatReport show up directly both in the Case Management section as well as on the live map.
-
-### Mails
-
-Case Manager can create IMAP Idle (Push message) connections to an arbitrary number of email servers. Filters and pattern matchers can be defined to trigger actions like attaching incoming messages to specific cases, create new cases as needed, etc.
-
-Additionally E-Mails can be pre-populated with the structured data from the Case Manager, to enable users to quickly share key points with other actors or alert authorities about cases. Templates can be completely customized by users, including the possibility to automatically assign recipients based on the last known position of the case.
-
-### Mattermost/Slack
-
-Case Manager can listen and post into Slack or Mattermost channels, to notify about new cases, new incoming information or to listen to specific threads and log posts on these threads onto specific cases. Batch import of threads is possible as well.
-
-### SARchive
-
-Case Manager speaks the same Database "language" as the SARchive and the Reporting tool. This means that if wanted it can be directly connected to an analytics platform which can provide aggregated statistics on user-specified time periods as they come in.
+A REST JSON API can be enabled for cases and related events and positions, using Bearer Token Auth. API access can be limited to specific accounts with the `api_access` permission. See the [REST API Documentation](REST_API.md) for more details.
 
 ### Accessibility
 
