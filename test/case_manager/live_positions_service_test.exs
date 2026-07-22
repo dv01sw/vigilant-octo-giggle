@@ -209,6 +209,48 @@ defmodule CaseManager.LivePositionsServiceTest do
     assert Enum.any?(tracks, &(&1.id == "RESTART"))
   end
 
+  test "loads the configured AIS history windows into the track cache", %{
+    ngo_ship: ngo_ship,
+    non_ngo_ship: non_ngo_ship
+  } do
+    now = DateTime.truncate(DateTime.utc_now(), :second)
+    ten_hours_ago = DateTime.add(now, -10, :hour)
+    thirty_hours_ago = DateTime.add(now, -30, :hour)
+
+    for {ship, timestamp, coordinates} <- [
+          {non_ngo_ship, now, {12.0, 34.0}},
+          {non_ngo_ship, ten_hours_ago, {13.0, 35.0}},
+          {ngo_ship, now, {14.0, 36.0}},
+          {ngo_ship, thirty_hours_ago, {15.0, 37.0}}
+        ] do
+      %AISPosition{
+        mmsi: ship.mmsi,
+        timestamp: timestamp,
+        source_id: ship.source_id,
+        source: ship.source,
+        pos_geo: %Geo.Point{coordinates: coordinates, srid: 4326},
+        inside_target_area: 1,
+        course: 90
+      }
+      |> LivePositionsRepo.insert!()
+    end
+
+    restart_service()
+    Process.sleep(200)
+
+    tracks = Map.new(LivePositionsService.get_ais_tracks(), &{&1.id, &1})
+
+    assert Enum.map(tracks[non_ngo_ship.source_id].positions, &hd/1) == [
+             DateTime.to_unix(now),
+             DateTime.to_unix(ten_hours_ago)
+           ]
+
+    assert Enum.map(tracks[ngo_ship.source_id].positions, &hd/1) == [
+             DateTime.to_unix(now),
+             DateTime.to_unix(thirty_hours_ago)
+           ]
+  end
+
   test "ignores positions with source_id 0" do
     %ADSBPosition{
       icao: "IGNORED0",

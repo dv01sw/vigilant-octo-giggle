@@ -501,7 +501,7 @@ defmodule CaseManager.LivePositionsService do
         db_tracks = Map.new(db_tracklist, &{&1.id, &1})
 
         # Merge regular tracks and remove old tracks
-        merge_and_insert_tracks(db_tracks, history_cutoff, :aircraft)
+        merge_and_insert_tracks(db_tracks, fn _track -> history_cutoff end, :aircraft)
         exclude_inactive_tracks(cutoffs)
 
         Logger.info("Loaded #{length(Map.keys(db_tracks))} ADSB tracks")
@@ -514,13 +514,22 @@ defmodule CaseManager.LivePositionsService do
   end
 
   defp load_and_insert_ais(state) do
-    history_cutoff = LivePositions.active_cutoff_ais() |> DateTime.to_unix()
+    history_cutoffs = %{
+      ngo: LivePositions.history_cutoff_ais_ngo() |> DateTime.to_unix(),
+      other: LivePositions.history_cutoff_ais() |> DateTime.to_unix()
+    }
 
     case load_ais_from_db() do
       {:ok, {ais_tracks_list, _ships_cache}} ->
         db_tracks = Map.new(ais_tracks_list, &{&1.id, &1})
 
-        merge_and_insert_tracks(db_tracks, history_cutoff, :ship)
+        merge_and_insert_tracks(
+          db_tracks,
+          fn track ->
+            if track.favourite, do: history_cutoffs.ngo, else: history_cutoffs.other
+          end,
+          :ship
+        )
 
         Logger.info("Loaded #{length(ais_tracks_list)} AIS tracks")
 
@@ -717,7 +726,7 @@ defmodule CaseManager.LivePositionsService do
   # filtering out positions older than cutoff, removing duplicate timestamps,
   # and sorting by timestamp (latest on top).
   # Careful: Expensive operation. Don't call too frequently
-  defp merge_and_insert_tracks(db_tracks, history_cutoff, type) do
+  defp merge_and_insert_tracks(db_tracks, history_cutoff_for_track, type) do
     # Fetch track IDs currently in memory that match the specified type
     match_spec = [{{:"$1", %{type: type}}, [], [:"$1"]}]
     mem_ids = :ets.select(live_tracks_table(), match_spec)
@@ -743,7 +752,7 @@ defmodule CaseManager.LivePositionsService do
 
       filter_and_store_positions(
         positions,
-        history_cutoff,
+        history_cutoff_for_track.(new_map),
         new_map
       )
     end
