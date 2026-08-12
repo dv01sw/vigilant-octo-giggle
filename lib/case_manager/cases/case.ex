@@ -47,6 +47,7 @@ defmodule CaseManager.Cases.Case do
       :actors_involved_generated,
       :actors_involved_generated_names,
       :actors_outcome_names,
+      :departure_id,
       :departure_country_resolved,
       :occurred_at_day,
       :occurred_at_month,
