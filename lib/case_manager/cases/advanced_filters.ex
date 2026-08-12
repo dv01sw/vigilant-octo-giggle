@@ -7,6 +7,12 @@ defmodule CaseManager.Cases.AdvancedFilters do
     end
   end
 
+  defmacro resolved_departure_country(case_country, place_country) do
+    quote do
+      fragment("COALESCE(?, ?)", unquote(case_country), unquote(place_country))
+    end
+  end
+
   @doc """
   Turns a timestamp or other date like field into a date, so that the source field can then be filtered by date without a time component.
   """
@@ -66,6 +72,31 @@ defmodule CaseManager.Cases.AdvancedFilters do
       query,
       [c, place: p],
       resolved_sar_zone(c.sar_zone, p.sar_zone) == ^to_string(value)
+    )
+  end
+
+  @doc """
+  Filters by departure country, preferring the case field over the departure place.
+  """
+  def departure_country_filter(query, %Flop.Filter{value: value, op: :==}, _opts)
+      when value in ["unknown", :unknown] do
+    where(
+      query,
+      [c, place: p],
+      is_nil(resolved_departure_country(c.departure_country, p.country)) or
+        fragment("lower(?)", resolved_departure_country(c.departure_country, p.country)) ==
+          "unknown"
+    )
+  end
+
+  def departure_country_filter(query, %Flop.Filter{value: value, op: :==}, _opts) do
+    country = value |> to_string() |> String.downcase()
+
+    where(
+      query,
+      [c, place: p],
+      fragment("lower(?)", resolved_departure_country(c.departure_country, p.country)) ==
+        ^country
     )
   end
 

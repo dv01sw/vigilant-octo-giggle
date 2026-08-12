@@ -47,6 +47,7 @@ defmodule CaseManager.Cases.Case do
       :actors_involved_generated,
       :actors_involved_generated_names,
       :actors_outcome_names,
+      :departure_country_resolved,
       :occurred_at_day,
       :occurred_at_month,
       :boat_type,
@@ -67,6 +68,12 @@ defmodule CaseManager.Cases.Case do
         sar_zone_merged: [
           filter: {CaseManager.Cases.AdvancedFilters, :sar_zone_filter, []},
           ecto_type: Ecto.ParameterizedType.init(Ecto.Enum, values: @sar_zone_merged_values),
+          operators: [:==],
+          bindings: [:place]
+        ],
+        departure_country_resolved: [
+          filter: {CaseManager.Cases.AdvancedFilters, :departure_country_filter, []},
+          ecto_type: :string,
           operators: [:==],
           bindings: [:place]
         ],
