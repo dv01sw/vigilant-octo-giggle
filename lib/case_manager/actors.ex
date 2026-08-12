@@ -23,6 +23,12 @@ defmodule CaseManager.Actors do
     Repo.all(Actor)
   end
 
+  def list_outcome_actors do
+    outcome_actor_query()
+    |> order_by([a], asc: fragment("lower(?)", a.name), asc: a.name)
+    |> Repo.all()
+  end
+
   def list_actors_by_names(names) do
     names =
       names
@@ -174,7 +180,19 @@ defmodule CaseManager.Actors do
 
   """
   def search_actors(query) do
-    from(a in Actor,
+    Actor
+    |> search_actors_query(query)
+    |> Repo.all()
+  end
+
+  def search_outcome_actors(query) do
+    outcome_actor_query()
+    |> search_actors_query(query)
+    |> Repo.all()
+  end
+
+  defp search_actors_query(queryable, query) do
+    from(a in queryable,
       where: ilike(a.name, ^"%#{query}%"),
       order_by: [
         desc: a.favorite,
@@ -185,7 +203,11 @@ defmodule CaseManager.Actors do
       ],
       limit: 10
     )
-    |> Repo.all()
+  end
+
+  defp outcome_actor_query do
+    outcome_actor_ids = from(case_actor in "cases_actors_outcome", select: case_actor.actor_id)
+    from(a in Actor, where: a.id in subquery(outcome_actor_ids))
   end
 
   @doc """

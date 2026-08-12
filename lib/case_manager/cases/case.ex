@@ -46,6 +46,7 @@ defmodule CaseManager.Cases.Case do
       :outcome,
       :actors_involved_generated,
       :actors_involved_generated_names,
+      :actors_outcome_names,
       :occurred_at_day,
       :occurred_at_month,
       :boat_type,
@@ -72,6 +73,11 @@ defmodule CaseManager.Cases.Case do
         actors_involved_generated_names: [
           filter:
             {CaseManager.Cases.AdvancedFilters, :actors_involved_generated_names_filter, []},
+          ecto_type: :string,
+          operators: [:in]
+        ],
+        actors_outcome_names: [
+          filter: {CaseManager.Cases.AdvancedFilters, :actors_outcome_names_filter, []},
           ecto_type: :string,
           operators: [:in]
         ]

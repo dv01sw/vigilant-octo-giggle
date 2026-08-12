@@ -97,4 +97,37 @@ defmodule CaseManager.Cases.AdvancedFilters do
       )
     end
   end
+
+  @doc """
+  Filters cases where any selected actor is associated through `actors_outcome`.
+  """
+  def actors_outcome_names_filter(
+        query,
+        %Flop.Filter{value: actor_names, op: :in},
+        _opts
+      ) do
+    actor_names = actor_names |> List.wrap() |> Enum.reject(&is_nil/1)
+
+    if actor_names == [] do
+      query
+    else
+      where(
+        query,
+        [c],
+        fragment(
+          """
+          EXISTS (
+            SELECT 1
+            FROM cases_actors_outcome AS case_actor
+            JOIN actors AS actor ON actor.id = case_actor.actor_id
+            WHERE case_actor.case_id = ?
+              AND actor.name = ANY(?::text[])
+          )
+          """,
+          c.id,
+          ^actor_names
+        )
+      )
+    end
+  end
 end
