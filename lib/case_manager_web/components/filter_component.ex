@@ -18,7 +18,7 @@ defmodule CaseManagerWeb.Components.FilterComponent do
      |> assign(:selected_value_set, MapSet.new(selected_values))
      |> assign(:selected_items, selected_items)
      |> assign(:suggestions, suggestions)
-     |> assign(:options, options(assigns, selected_items, suggestions))}
+     |> assign(:options, options(assigns, selected_items, suggestions, search_term))}
   end
 
   @impl true
@@ -29,7 +29,10 @@ defmodule CaseManagerWeb.Components.FilterComponent do
      socket
      |> assign(:search_term, search_term)
      |> assign(:suggestions, suggestions)
-     |> assign(:options, options(socket.assigns, socket.assigns.selected_items, suggestions))}
+     |> assign(
+       :options,
+       options(socket.assigns, socket.assigns.selected_items, suggestions, search_term)
+     )}
   end
 
   @impl true
@@ -39,7 +42,10 @@ defmodule CaseManagerWeb.Components.FilterComponent do
      |> assign(:selected_values, [])
      |> assign(:selected_value_set, MapSet.new())
      |> assign(:selected_items, [])
-     |> assign(:options, options(socket.assigns, [], socket.assigns.suggestions))
+     |> assign(
+       :options,
+       options(socket.assigns, [], socket.assigns.suggestions, socket.assigns.search_term)
+     )
      |> push_event("dispatch_change", %{id: socket.assigns.form.id})}
   end
 
@@ -118,11 +124,17 @@ defmodule CaseManagerWeb.Components.FilterComponent do
     """
   end
 
-  defp options(assigns, selected_items, suggestions) do
-    selected_items
-    |> Kernel.++(suggestions)
-    |> Enum.uniq_by(assigns.option_id_fn)
-    |> Enum.sort_by(assigns.options_sort_fn)
+  defp options(assigns, selected_items, suggestions, search_term) do
+    options =
+      selected_items
+      |> Kernel.++(suggestions)
+      |> Enum.uniq_by(assigns.option_id_fn)
+
+    if String.trim(search_term) == "" do
+      Enum.sort_by(options, assigns.options_sort_fn)
+    else
+      options
+    end
   end
 
   defp selected_summary(%{selected_items: []} = assigns), do: assigns.all_label
