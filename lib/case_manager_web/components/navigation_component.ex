@@ -165,7 +165,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
   end
 
   def nav_items(%User{role: role})
-      when role in [:ops, :ops_admin] do
+      when role in [:ops_admin] do
     open_cases() ++
       places_actors() ++
       [
@@ -178,6 +178,23 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
             %{type: :link, label: "Zones", to: ~p"/zones"},
             %{type: :link, label: "Mail Templates", to: ~p"/mail_templates"},
             %{type: :link, label: "Tags", to: ~p"/tags"},
+            %{type: :link, label: "Help", to: ~p"/help"}
+          ]
+        }
+      ]
+  end
+
+  def nav_items(%User{role: role})
+      when role in [:ops] do
+    open_cases() ++
+      places_actors() ++
+      [
+        %{type: :link, label: "Live Map", to: ~p"/live-map"},
+        %{
+          type: :group,
+          label: "Advanced",
+          items: [
+            %{type: :link, label: "All Cases", to: ~p"/cases"},
             %{type: :link, label: "Help", to: ~p"/help"}
           ]
         }

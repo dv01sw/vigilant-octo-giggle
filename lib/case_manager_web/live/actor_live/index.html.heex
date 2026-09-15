@@ -2,7 +2,10 @@
   <.header class="mb-4">
     Actors
     <:actions>
-      <.link patch={~p"/actors/new"}>
+      <.link
+        :if={can(@current_scope.user) |> create?(Actor)}
+        patch={~p"/actors/new"}
+      >
         <.button>New Actor</.button>
       </.link>
     </:actions>
@@ -74,10 +77,16 @@
       <div class="sr-only">
         <.link navigate={~p"/actors/#{actor}"}>Show</.link>
       </div>
-      <.link patch={~p"/actors/#{actor}/edit"}>Edit</.link>
+      <.link
+        :if={can(@current_scope.user) |> update?(Actor)}
+        patch={~p"/actors/#{actor}/edit"}
+      >
+        Edit
+      </.link>
     </:action>
     <:action :let={{id, actor}}>
       <.link
+        :if={can(@current_scope.user) |> update?(Actor)}
         phx-click={JS.push("delete", value: %{id: actor.id}) |> hide("##{id}")}
         data-confirm="Are you sure?"
       >
