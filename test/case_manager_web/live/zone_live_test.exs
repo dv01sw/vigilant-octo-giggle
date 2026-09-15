@@ -53,7 +53,7 @@ defmodule CaseManagerWeb.ZoneLiveTest do
   describe "Read-only zone access" do
     setup [:create_zone]
 
-    for role <- [:documentation, :user, :ops, :commenter] do
+    for role <- [:documentation, :user, :commenter] do
       @role role
 
       test "#{role} cannot open the new zone modal via live patch", %{conn: conn} do
@@ -81,6 +81,18 @@ defmodule CaseManagerWeb.ZoneLiveTest do
 
         assert CaseManager.Zones.get_zone!(zone.id)
       end
+    end
+  end
+
+  describe "Ops authorization" do
+    setup [:create_zone, :login_ops]
+
+    test "cannot list zones", %{conn: conn} do
+      assert {:error, {:live_redirect, %{to: "/"}}} = live(conn, ~p"/zones")
+    end
+
+    test "cannot show a zone", %{conn: conn, zone: zone} do
+      assert {:error, {:live_redirect, %{to: "/"}}} = live(conn, ~p"/zones/#{zone}")
     end
   end
 

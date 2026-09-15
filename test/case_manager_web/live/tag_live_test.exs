@@ -140,7 +140,7 @@ defmodule CaseManagerWeb.TagLiveTest do
   describe "Delete authorization" do
     setup [:create_tag]
 
-    for role <- [:readonly, :user, :ops, :commenter] do
+    for role <- [:readonly, :user, :commenter] do
       @role role
 
       test "#{role} cannot delete tag via direct event", %{conn: conn, tag: tag} do
@@ -165,6 +165,18 @@ defmodule CaseManagerWeb.TagLiveTest do
 
         assert_raise Ecto.NoResultsError, fn -> CaseManager.Tags.get_tag!(tag.id) end
       end
+    end
+  end
+
+  describe "Ops authorization" do
+    setup [:create_tag, :login_ops]
+
+    test "cannot list tags", %{conn: conn} do
+      assert {:error, {:live_redirect, %{to: "/"}}} = live(conn, ~p"/tags")
+    end
+
+    test "cannot show a tag", %{conn: conn, tag: tag} do
+      assert {:error, {:live_redirect, %{to: "/"}}} = live(conn, ~p"/tags/#{tag}")
     end
   end
 

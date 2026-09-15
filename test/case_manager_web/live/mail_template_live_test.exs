@@ -39,7 +39,7 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
   describe "Read-only mail template access" do
     setup [:create_mail_template]
 
-    for role <- [:documentation, :user, :ops, :commenter] do
+    for role <- [:documentation, :user, :commenter] do
       @role role
 
       test "#{role} cannot open the new mail template modal via live patch", %{conn: conn} do
@@ -75,6 +75,19 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
 
         assert CaseManager.MailTemplates.get_mail_template!(mail_template.id)
       end
+    end
+  end
+
+  describe "Ops authorization" do
+    setup [:create_mail_template, :login_ops]
+
+    test "cannot list mail templates", %{conn: conn} do
+      assert {:error, {:live_redirect, %{to: "/"}}} = live(conn, ~p"/mail_templates")
+    end
+
+    test "cannot show a mail template", %{conn: conn, mail_template: mail_template} do
+      assert {:error, {:live_redirect, %{to: "/"}}} =
+               live(conn, ~p"/mail_templates/#{mail_template}")
     end
   end
 
