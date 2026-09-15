@@ -54,9 +54,14 @@ defmodule CaseManagerWeb.ActorLive.Index do
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
     actor = Actors.get_actor!(id)
-    {:ok, _} = Actors.delete_actor(actor)
 
-    {:noreply, stream_delete(socket, :loaded_resources, actor)}
+    if can(socket.assigns.current_scope.user) |> delete?(actor) do
+      {:ok, _} = Actors.delete_actor(actor)
+
+      {:noreply, stream_delete(socket, :loaded_resources, actor)}
+    else
+      action_not_allowed(socket, "tried unauthorized delete action on Actor")
+    end
   end
 
   @impl true

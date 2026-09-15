@@ -78,7 +78,7 @@
         <.link navigate={~p"/actors/#{actor}"}>Show</.link>
       </div>
       <.link
-        :if={can(@current_scope.user) |> update?(Actor)}
+        :if={can(@current_scope.user) |> update?(actor)}
         patch={~p"/actors/#{actor}/edit"}
       >
         Edit
@@ -86,7 +86,7 @@
     </:action>
     <:action :let={{id, actor}}>
       <.link
-        :if={can(@current_scope.user) |> update?(Actor)}
+        :if={can(@current_scope.user) |> delete?(actor)}
         phx-click={JS.push("delete", value: %{id: actor.id}) |> hide("##{id}")}
         data-confirm="Are you sure?"
       >
@@ -113,6 +113,7 @@
       title={@page_title}
       action={@live_action}
       actor={@actor}
+      current_scope={@current_scope}
       patch={~p"/actors"}
     />
   </.modal>

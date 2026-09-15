@@ -77,7 +77,16 @@ defmodule CaseManagerWeb.ActorLive.FormComponent do
   end
 
   def handle_event("save", %{"actor" => actor_params}, socket) do
-    save_actor(socket, socket.assigns.action, actor_params)
+    if can_save?(
+         socket.assigns.current_scope.user,
+         socket.assigns.action,
+         CaseManager.Actors.Actor,
+         socket.assigns.actor
+       ) do
+      save_actor(socket, socket.assigns.action, actor_params)
+    else
+      action_not_allowed(socket, "tried unauthorized save action on Actor")
+    end
   end
 
   defp save_actor(socket, :edit, actor_params) do

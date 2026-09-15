@@ -52,7 +52,14 @@ defmodule CaseManagerWeb.ActorLive.MergeComponent do
   end
 
   def handle_event("merge", %{"actor_ids" => actor_ids}, socket) do
-    # Handle case where actor_ids is a single string instead of a list
+    if can(socket.assigns.current_scope.user) |> merge?(socket.assigns.actor) do
+      merge_actors(socket, actor_ids)
+    else
+      action_not_allowed(socket, "tried unauthorized merge action on Actor")
+    end
+  end
+
+  defp merge_actors(socket, actor_ids) do
     actor_ids = if is_binary(actor_ids), do: [actor_ids], else: actor_ids
 
     results =

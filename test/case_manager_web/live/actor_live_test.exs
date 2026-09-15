@@ -135,4 +135,27 @@ defmodule CaseManagerWeb.ActorLiveTest do
       assert html =~ "some updated name"
     end
   end
+
+  describe "ops permissions" do
+    setup [:create_actor, :login_ops]
+
+    test "show page does not offer actor mutations", %{conn: conn, actor: actor} do
+      {:ok, show_live, _html} = live(conn, ~p"/actors/#{actor}")
+
+      refute has_element?(show_live, "#actor-edit-link")
+      refute has_element?(show_live, "#actor-merge-link")
+    end
+
+    test "forged edit submission does not update an actor", %{conn: conn, actor: actor} do
+      {:ok, show_live, _html} = live(conn, ~p"/actors/#{actor}")
+
+      render_patch(show_live, ~p"/actors/#{actor}/show/edit")
+
+      show_live
+      |> form("#actor-form", actor: @update_attrs)
+      |> render_submit()
+
+      assert CaseManager.Actors.get_actor!(actor.id).name == actor.name
+    end
+  end
 end
