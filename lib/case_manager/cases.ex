@@ -6,6 +6,7 @@ defmodule CaseManager.Cases do
   import Ecto.Query, warn: false
   alias CaseManager.Repo
 
+  alias CaseManager.Accounts.Scope
   alias CaseManager.Cases.Case
   alias CaseManager.Events.Event
   alias CaseManager.DeletedCases.DeletedCase
@@ -340,9 +341,23 @@ defmodule CaseManager.Cases do
     |> broadcast(:case_created)
   end
 
+  def create_case(%Scope{user: user}, attrs) do
+    %Case{}
+    |> Case.changeset(attrs, user)
+    |> Repo.insert()
+    |> broadcast(:case_created)
+  end
+
   def api_create_case(attrs \\ %{}) do
     %Case{}
     |> Case.api_changeset(attrs)
+    |> Repo.insert()
+    |> broadcast(:case_created)
+  end
+
+  def api_create_case(%Scope{user: user}, attrs) do
+    %Case{}
+    |> Case.api_changeset(attrs, user)
     |> Repo.insert()
     |> broadcast(:case_created)
   end
@@ -362,6 +377,13 @@ defmodule CaseManager.Cases do
   def update_case(%Case{} = case, attrs) do
     case
     |> Case.changeset(attrs)
+    |> Repo.update()
+    |> broadcast(:case_updated)
+  end
+
+  def update_case(%Scope{user: user}, %Case{} = case, attrs) do
+    case
+    |> Case.changeset(attrs, user)
     |> Repo.update()
     |> broadcast(:case_updated)
   end
@@ -398,6 +420,13 @@ defmodule CaseManager.Cases do
   def api_update_case(%Case{} = case, attrs) do
     case
     |> Case.api_update_changeset(attrs)
+    |> Repo.update()
+    |> broadcast(:case_updated)
+  end
+
+  def api_update_case(%Scope{user: user}, %Case{} = case, attrs) do
+    case
+    |> Case.api_update_changeset(attrs, user)
     |> Repo.update()
     |> broadcast(:case_updated)
   end
@@ -458,6 +487,10 @@ defmodule CaseManager.Cases do
   """
   def change_case(%Case{} = case, attrs \\ %{}) do
     Case.changeset(case, attrs)
+  end
+
+  def change_case(%Scope{user: user}, %Case{} = case, attrs) do
+    Case.changeset(case, attrs, user)
   end
 
   def get_pretty_names(case) do

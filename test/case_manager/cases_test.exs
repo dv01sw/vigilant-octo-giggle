@@ -2,11 +2,13 @@ defmodule CaseManager.CasesTest do
   use CaseManager.DataCase, async: true
 
   alias CaseManager.Cases
+  alias CaseManager.Accounts.Scope
   alias CaseManager.Positions
   alias CaseManager.CaseNationalities
   alias CaseManager.Cases.Case
   alias CaseManager.DeletedCases.DeletedCase
   import CaseManager.CasesFixtures
+  import CaseManager.AccountsFixtures
   import CaseManager.PositionsFixtures
   import CaseManager.CaseNationalitiesFixtures
 
@@ -761,6 +763,63 @@ defmodule CaseManager.CasesTest do
     #   assert Cases.get_next_case(case2, :documentation, 2024, 3) == case3
     #   assert Cases.get_next_case(case3, :documentation, 2024, 3) == nil
     # end
+  end
+
+  describe "role-aware status changes" do
+    test "ops, ops_admin, and user roles cannot set restricted statuses" do
+      case = case_fixture(%{status: :open})
+
+      for role <- [:ops, :ops_admin, :user],
+          status <- [:closed, :queued, :ready_for_review] do
+        scope = %{role: role} |> user_fixture() |> Scope.for_user()
+
+        assert {:error, changeset} = Cases.update_case(scope, case, %{status: status})
+        assert "is not allowed for your role" in errors_on(changeset).status
+        assert Cases.get_case!(case.id).status == :open
+      end
+    end
+
+    test "restricted roles can use the normal statuses and retain the current status" do
+      scope = %{role: :ops_admin} |> user_fixture() |> Scope.for_user()
+      case = case_fixture(%{status: :closed})
+
+      assert {:ok, retained_case} =
+               Cases.update_case(scope, case, %{status: :closed, notes: "Retained status"})
+
+      assert retained_case.status == :closed
+      assert retained_case.notes == "Retained status"
+
+      assert {:ok, open_case} = Cases.update_case(scope, retained_case, %{status: :open})
+      assert open_case.status == :open
+
+      assert {:ok, documentation_case} =
+               Cases.update_case(scope, open_case, %{status: :ready_for_documentation})
+
+      assert documentation_case.status == :ready_for_documentation
+    end
+
+    test "admin and documentation roles can set every status" do
+      for role <- [:admin, :documentation],
+          status <- Ecto.Enum.values(Case, :status) do
+        scope = %{role: role} |> user_fixture() |> Scope.for_user()
+        case = case_fixture(%{status: :open})
+
+        assert {:ok, updated_case} = Cases.update_case(scope, case, %{status: status})
+        assert updated_case.status == status
+      end
+    end
+
+    test "role-aware create rejects a restricted status" do
+      scope = %{role: :ops} |> user_fixture() |> Scope.for_user()
+
+      assert {:error, changeset} = Cases.create_case(scope, %{@valid_attrs | status: :queued})
+      assert "is not allowed for your role" in errors_on(changeset).status
+    end
+
+    test "trusted create remains able to set a restricted status" do
+      assert {:ok, case} = Cases.create_case(%{@valid_attrs | status: :queued})
+      assert case.status == :queued
+    end
   end
 
   describe "get_lkp_of_case/1" do

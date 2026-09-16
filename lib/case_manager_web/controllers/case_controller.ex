@@ -13,7 +13,8 @@ defmodule CaseManagerWeb.CaseController do
   end
 
   def create(conn, %{"case" => case_params}) do
-    with {:ok, %Case{} = case} <- Cases.api_create_case(case_params) do
+    with {:ok, %Case{} = case} <-
+           Cases.api_create_case(conn.assigns.current_scope, case_params) do
       conn
       |> put_status(:created)
       |> put_resp_header("location", ~p"/api/cases/#{case}")
@@ -29,7 +30,8 @@ defmodule CaseManagerWeb.CaseController do
   def update(conn, %{"id" => id, "case" => case_params}) do
     case = Cases.get_case!(id)
 
-    with {:ok, %Case{} = case} <- Cases.api_update_case(case, case_params) do
+    with {:ok, %Case{} = case} <-
+           Cases.api_update_case(conn.assigns.current_scope, case, case_params) do
       render(conn, :show, case: case)
     end
   end

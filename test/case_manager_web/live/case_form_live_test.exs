@@ -140,6 +140,40 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
     end
   end
 
+  describe "CaseForm with ops role" do
+    setup [:login_ops]
+
+    test "rejects a crafted restricted status", %{conn: conn} do
+      case = case_fixture(%{status: :open})
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      html =
+        view
+        |> element("#case-form")
+        |> render_submit(%{"case" => %{"status" => "closed"}})
+
+      assert html =~ "is not allowed for your role"
+      assert Cases.get_case!(case.id).status == :open
+    end
+  end
+
+  describe "CaseForm with ops_admin role" do
+    setup [:login_ops_admin]
+
+    test "rejects a crafted restricted status", %{conn: conn} do
+      case = case_fixture(%{status: :open})
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
+
+      html =
+        view
+        |> element("#case-form")
+        |> render_submit(%{"case" => %{"status" => "ready_for_review"}})
+
+      assert html =~ "is not allowed for your role"
+      assert Cases.get_case!(case.id).status == :open
+    end
+  end
+
   describe "passengers" do
     setup [:login_docs]
 

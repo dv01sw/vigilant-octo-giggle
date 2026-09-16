@@ -383,8 +383,19 @@ defmodule CaseManager.Cases.Case do
     |> put_assoc_from_form(:tags, attrs, Tag)
   end
 
+  def changeset(case, attrs, user) do
+    case
+    |> changeset(attrs)
+    |> validate_status_by_role(user, case)
+  end
+
   def api_changeset(case, attrs) do
     changeset(case, attrs)
+    |> cast_assoc(:events)
+  end
+
+  def api_changeset(case, attrs, user) do
+    changeset(case, attrs, user)
     |> cast_assoc(:events)
   end
 
@@ -393,6 +404,19 @@ defmodule CaseManager.Cases.Case do
     |> cast_assoc(:events)
     |> validate_required([:base_updated_at])
     |> validate_base_updated_at()
+  end
+
+  def api_update_changeset(case, attrs, user) do
+    changeset(case, attrs, user)
+    |> cast_assoc(:events)
+    |> validate_required([:base_updated_at])
+    |> validate_base_updated_at()
+  end
+
+  defp validate_status_by_role(changeset, user, case) do
+    validate_inclusion(changeset, :status, allowed_case_status_by_role(user, case),
+      message: "is not allowed for your role"
+    )
   end
 
   defp validate_date(field, date) do

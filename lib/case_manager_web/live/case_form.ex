@@ -602,14 +602,14 @@ defmodule CaseManagerWeb.CaseForm do
 
   @impl true
   def update(%{case: case} = assigns, socket) do
-    changeset = Cases.change_case(case)
+    changeset = Cases.change_case(assigns.current_scope, case, %{})
 
     # If there are already changes and put another user has published other changes,
     # reapply the current changeset on to the new case.
     changeset =
       if socket.assigns[:form] do
         existing_changes = socket.assigns.form.source.changes
-        Cases.change_case(case, existing_changes)
+        Cases.change_case(assigns.current_scope, case, existing_changes)
       else
         changeset
       end
@@ -631,7 +631,7 @@ defmodule CaseManagerWeb.CaseForm do
   @impl true
   def handle_event("validate", %{"case" => case_params}, socket) do
     changeset =
-      Cases.change_case(socket.assigns.case, case_params)
+      Cases.change_case(socket.assigns.current_scope, socket.assigns.case, case_params)
 
     {:noreply,
      socket
@@ -673,7 +673,11 @@ defmodule CaseManagerWeb.CaseForm do
   end
 
   defp save_case(socket, :edit, case_params) do
-    case Cases.update_case(socket.assigns.case, case_params) do
+    case Cases.update_case(
+           socket.assigns.current_scope,
+           socket.assigns.case,
+           case_params
+         ) do
       {:ok, case} ->
         notify_parent({:saved, case})
 
@@ -692,7 +696,7 @@ defmodule CaseManagerWeb.CaseForm do
   end
 
   defp save_case(socket, :new, case_params) do
-    case Cases.create_case(case_params) do
+    case Cases.create_case(socket.assigns.current_scope, case_params) do
       {:ok, case} ->
         notify_parent({:saved, case})
 
@@ -707,7 +711,11 @@ defmodule CaseManagerWeb.CaseForm do
   end
 
   defp save_case(socket, :check, case_params) do
-    case Cases.update_case(socket.assigns.case, case_params) do
+    case Cases.update_case(
+           socket.assigns.current_scope,
+           socket.assigns.case,
+           case_params
+         ) do
       {:ok, case} ->
         notify_parent({:saved, case})
 

@@ -3,6 +3,7 @@ defmodule CaseManagerWeb.CaseControllerTest do
 
   import CaseManager.CasesFixtures
 
+  alias CaseManager.Cases
   alias CaseManager.Cases.Case
   import CaseManagerWeb.LoginUtils
 
@@ -13,7 +14,7 @@ defmodule CaseManagerWeb.CaseControllerTest do
   }
   @update_attrs %{
     name: "AP2001-2024",
-    status: :closed,
+    status: :ready_for_documentation,
     occurred_at: ~U[2024-11-23 07:05:00Z]
   }
   @invalid_attrs %{name: nil, status: nil, occurred_at: nil}
@@ -63,6 +64,17 @@ defmodule CaseManagerWeb.CaseControllerTest do
       conn = post(conn, ~p"/api/cases", case: @invalid_attrs)
       assert json_response(conn, 422)["errors"] != %{}
     end
+
+    test "rejects a status that is not allowed for the API user's role", %{conn: conn} do
+      attrs = %{@create_attrs | name: "AP0402-2024", status: :queued}
+      conn = post(conn, ~p"/api/cases", case: attrs)
+
+      assert json_response(conn, 422)["errors"]["status"] == [
+               "is not allowed for your role"
+             ]
+
+      assert Cases.get_cases_by_name(attrs.name) == []
+    end
   end
 
   describe "update case" do
@@ -83,7 +95,7 @@ defmodule CaseManagerWeb.CaseControllerTest do
                "id" => ^id,
                "name" => "AP2001-2024",
                "occurred_at" => "2024-11-23T07:05:00Z",
-               "status" => "closed"
+               "status" => "ready_for_documentation"
              } = json_response(conn, 200)["data"]
     end
 
@@ -142,7 +154,7 @@ defmodule CaseManagerWeb.CaseControllerTest do
       attrs = %{
         base_updated_at: case_struct.updated_at,
         name: "AP2001-2024",
-        status: :closed,
+        status: :ready_for_documentation,
         occurred_at: ~U[2024-11-23 07:05:00Z],
         events: [
           %{
@@ -165,7 +177,7 @@ defmodule CaseManagerWeb.CaseControllerTest do
 
       # Verify case data was updated
       assert case_with_events.name == "AP2001-2024"
-      assert case_with_events.status == :closed
+      assert case_with_events.status == :ready_for_documentation
 
       # Verify events were created
       assert length(case_with_events.events) == 1
@@ -212,6 +224,24 @@ defmodule CaseManagerWeb.CaseControllerTest do
     test "renders errors when data is invalid", %{conn: conn, case_struct: case_struct} do
       conn = put(conn, ~p"/api/cases/#{case_struct}", case: @invalid_attrs)
       assert json_response(conn, 422)["errors"] != %{}
+    end
+
+    test "rejects a status that is not allowed for the API user's role", %{
+      conn: conn,
+      case_struct: case_struct
+    } do
+      attrs = %{
+        status: :closed,
+        base_updated_at: case_struct.updated_at
+      }
+
+      conn = put(conn, ~p"/api/cases/#{case_struct}", case: attrs)
+
+      assert json_response(conn, 422)["errors"]["status"] == [
+               "is not allowed for your role"
+             ]
+
+      assert CaseManager.Cases.get_case!(case_struct.id).status == :open
     end
 
     test "renders errors when base_updated_at is older than current updated at", %{
