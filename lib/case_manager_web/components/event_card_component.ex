@@ -48,9 +48,9 @@ defmodule CaseManagerWeb.EventCardComponent do
         <span :if={@event.from} class="text-gray-100 dark:text-gray-900 font-bold text-sm">
           {@event.from}
         </span>
-        <.email_header_row label="To" value={Map.get(@metadata, "to")} />
-        <.email_header_row label="CC" value={Map.get(@metadata, "cc")} />
-        <.email_header_row label="BCC" value={Map.get(@metadata, "bcc")} />
+        <.email_header_row label="To" value={Map.get(@metadata, "to") |> format_email_addr_list()} />
+        <.email_header_row label="CC" value={Map.get(@metadata, "cc") |> format_email_addr_list()} />
+        <.email_header_row label="BCC" value={Map.get(@metadata, "bcc") |> format_email_addr_list()} />
         <div :if={Map.get(@metadata, "subject")} class="flex items-start">
           <span class="text-gray-100 dark:text-gray-900 font-bold text-sm">
             {Map.get(@metadata, "subject")}
@@ -80,5 +80,23 @@ defmodule CaseManagerWeb.EventCardComponent do
       <span class="text-gray-100 dark:text-gray-900">{@value}</span>
     </div>
     """
+  end
+
+  def format_email_addr_list(nil), do: nil
+
+  def format_email_addr_list(list) do
+    list
+    |> String.split(",")
+    |> Enum.map(&String.trim/1)
+    |> shorten_list_to_three()
+    |> Enum.join(", ")
+  end
+
+  def shorten_list_to_three(list) do
+    if Enum.count(list) > 3 do
+      Enum.take(list, 3) |> Enum.concat(["..."])
+    else
+      list
+    end
   end
 end

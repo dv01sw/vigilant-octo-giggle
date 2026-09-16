@@ -95,4 +95,23 @@ defmodule CaseManagerWeb.EventCardComponentTest do
     assert rendered =~ "<p>\nThis is the email body.</p>"
     assert rendered =~ "email"
   end
+
+  test "limits email address headers to three recipients" do
+    event =
+      email_event_fixture()
+      |> put_in(
+        [:metadata, "to"],
+        "one@example.com, two@example.com, three@example.com, four@example.com"
+      )
+
+    assigns = %{event: event}
+
+    rendered =
+      rendered_to_string(~H"""
+      <.event_card event={@event} />
+      """)
+
+    assert rendered =~ "one@example.com, two@example.com, three@example.com, ..."
+    refute rendered =~ "four@example.com"
+  end
 end
