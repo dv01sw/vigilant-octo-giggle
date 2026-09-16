@@ -168,7 +168,7 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
     """
   end
 
-  # %{type: :setting, label: "Other", category: "aircrafts", sub: "other"}, when general aviation is ready
+  # FRONTEX aircraft share the State visibility setting; all other actor types use Other.
   defp settings_config do
     [
       %{type: :header, label: "Aircraft", category: "aircrafts"},

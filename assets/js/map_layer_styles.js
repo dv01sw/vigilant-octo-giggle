@@ -73,8 +73,7 @@ export const getLayerStyles = (isDark) => {
   const vis = settingsProvider.get().visibility;
   const visibility = (isVisible) => (isVisible ? "visible" : "none");
 
-  // NGO aircraft: actor == 'ngo'
-  // State aircraft: actor != 'ngo'
+  // Aircraft are grouped as NGO, State/FRONTEX, and Other.
   const ngoAircraftPosVisibility = visibility(vis.aircrafts.ngo.point);
   const ngoAircraftTrackVisibility = visibility(vis.aircrafts.ngo.track);
   const stateAircraftPosVisibility = visibility(vis.aircrafts.state.point);
@@ -249,8 +248,7 @@ export const getLayerStyles = (isDark) => {
         filter: [
           "all",
           ["==", ["get", "type"], "aircraft"],
-          ["!=", ["get", "actor"], "ngo"],
-          ["!=", ["get", "actor"], "other"],
+          ["in", ["get", "actor"], ["literal", ["state", "frontex"]]],
         ],
         layout: { visibility: stateAircraftTrackVisibility },
         paint: {
@@ -267,8 +265,7 @@ export const getLayerStyles = (isDark) => {
         filter: [
           "all",
           ["==", ["get", "type"], "aircraft"],
-          ["!=", ["get", "actor"], "ngo"],
-          ["!=", ["get", "actor"], "other"],
+          ["in", ["get", "actor"], ["literal", ["state", "frontex"]]],
         ],
         minzoom: 8,
         layout: { visibility: stateAircraftTrackVisibility },
@@ -286,7 +283,7 @@ export const getLayerStyles = (isDark) => {
         filter: [
           "all",
           ["==", ["get", "type"], "aircraft"],
-          ["==", ["get", "actor"], "other"],
+          ["!", ["in", ["get", "actor"], ["literal", ["ngo", "state", "frontex"]]]],
         ],
         layout: { visibility: otherAircraftTrackVisibility },
         paint: {
@@ -338,8 +335,7 @@ export const getLayerStyles = (isDark) => {
         filter: [
           "all",
           ["==", ["get", "type"], "aircraft"],
-          ["!=", ["get", "actor"], "ngo"],
-          ["!=", ["get", "actor"], "other"],
+          ["in", ["get", "actor"], ["literal", ["state", "frontex"]]],
         ],
         minzoom: 0,
         layout: {
@@ -370,7 +366,7 @@ export const getLayerStyles = (isDark) => {
         filter: [
           "all",
           ["==", ["get", "type"], "aircraft"],
-          ["==", ["get", "actor"], "other"],
+          ["!", ["in", ["get", "actor"], ["literal", ["ngo", "state", "frontex"]]]],
         ],
         minzoom: 0,
         layout: {

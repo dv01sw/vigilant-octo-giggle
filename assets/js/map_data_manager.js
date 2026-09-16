@@ -218,7 +218,14 @@ export class MapDataManager {
     const visibilitySettings = settingsProvider.get()[VISIBILITY];
 
     if (track.type === "aircraft") {
-      return visibilitySettings[AIRCRAFTS][track.actor] || visibilitySettings[AIRCRAFTS].other;
+      const category =
+        track.actor === "ngo"
+          ? "ngo"
+          : ["state", "frontex"].includes(track.actor)
+            ? "state"
+            : "other";
+
+      return visibilitySettings[AIRCRAFTS][category];
     }
 
     if (track.type === "ship") {
