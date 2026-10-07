@@ -31,36 +31,28 @@ defmodule CaseManager.Attachments.Attachment do
   end
 
   defp normalize_local_paths(changeset) do
-    storage = get_field(changeset, :storage)
-
-    if storage == :local do
+    if get_field(changeset, :storage) == :local do
       changeset
-      |> normalize_local_path_field(:path)
+      |> normalize_local_path()
       |> normalize_local_variants()
     else
       changeset
     end
   end
 
-  defp normalize_local_path_field(changeset, field) do
-    case get_field(changeset, field) do
-      nil ->
-        changeset
-
-      path ->
-        case Uploads.normalize_local_attachment_path(path) do
-          {:ok, normalized_path} -> put_change(changeset, field, normalized_path)
-          :error -> add_error(changeset, field, "must stay within uploads storage")
-        end
+  defp normalize_local_path(changeset) do
+    with path when not is_nil(path) <- get_field(changeset, :path),
+         {:ok, normalized_path} <- Uploads.normalize_local_attachment_path(path) do
+      put_change(changeset, :path, normalized_path)
+    else
+      nil -> changeset
+      :error -> add_error(changeset, :path, "must stay within uploads storage")
     end
   end
 
   defp normalize_local_variants(changeset) do
     case get_field(changeset, :variants) do
-      nil ->
-        changeset
-
-      variants when variants == %{} ->
+      variants when variants in [nil, %{}] ->
         changeset
 
       variants when is_map(variants) ->
@@ -83,21 +75,12 @@ defmodule CaseManager.Attachments.Attachment do
     end)
   end
 
-  defp normalize_variant_data(%{} = data) do
-    case Map.fetch(data, "path") do
-      {:ok, nil} ->
-        {:ok, data}
-
-      {:ok, path} ->
-        case Uploads.normalize_local_attachment_path(path) do
-          {:ok, normalized_path} -> {:ok, Map.put(data, "path", normalized_path)}
-          :error -> :error
-        end
-
-      :error ->
-        {:ok, data}
+  defp normalize_variant_data(%{"path" => path} = data) when not is_nil(path) do
+    with {:ok, normalized_path} <- Uploads.normalize_local_attachment_path(path) do
+      {:ok, Map.put(data, "path", normalized_path)}
     end
   end
 
+  defp normalize_variant_data(%{} = data), do: {:ok, data}
   defp normalize_variant_data(_data), do: :error
 end
