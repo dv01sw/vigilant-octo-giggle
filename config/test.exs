@@ -23,8 +23,8 @@ config :case_manager, CaseManager.Repo,
 
 # We use the dev db for testing the position schemes
 config :case_manager, CaseManager.LivePositionsRepo,
-  username: System.get_env("POSTGRES_USER") || "casemanager",
-  password: System.get_env("POSTGRES_PASSWORD") || "casemanager",
+  username: System.get_env("POSTGRES_USER") || System.get_env("PGUSER") || "casemanager",
+  password: System.get_env("POSTGRES_PASSWORD") || System.get_env("PGPASSWORD") || "casemanager",
   database:
     System.get_env("POSTGRES_DB") || "sarchive_pos_test#{System.get_env("MIX_TEST_PARTITION")}",
   hostname: System.get_env("POSTGRES_HOST") || "localhost",

@@ -16,8 +16,8 @@ config :case_manager, CaseManager.Repo,
   log: :debug
 
 config :case_manager, CaseManager.LivePositionsRepo,
-  username: "casemanager",
-  password: "casemanager",
+  username: System.get_env("PGUSER") || "casemanager",
+  password: System.get_env("PGPASSWORD") || "casemanager",
   hostname: "localhost",
   port: System.get_env("POSTGRES_PORT") || 5432,
   database: "sarchive",
