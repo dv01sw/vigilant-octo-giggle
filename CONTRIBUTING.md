@@ -152,13 +152,18 @@ To build the Docker container, make sure you have Docker installed on your syste
 
    This command will start both the Civil Case Manager and a PostgreSQL database.
 
-5. The default configuration will have no workers defined. To set up workers to listen to incoming events, edit `config/overlay/runtime.exs` and update the compose mount so that file is mounted into the container at the path below:
+5. The default configuration starts no optional services or datasource workers.
+   Edit `config/overlay/runtime.exs` to set `:service_configs` for application
+   services and `:worker_configs` for datasource workers. Add
+   `CaseManager.AttachmentVariantGenerator` to `:service_configs` if image attachments
+   should generate variants. Existing deployments need this entry to continue
+   generating variants. Mount the file into the container at the path below:
 
 ```
  volumes:
    - /path/to/config/overlay/runtime.exs:/app/runtime.exs:ro
 ```
 
-See `INSTALL.md` for an example worker configuration.
+Refer to `config/overlay/runtime.exs.EXAMPLE` for examples of both lists. See `ADMINISTRATION.md` for details.
 
 CaseManager should now be running in a Docker container along with a PostgreSQL database, and accessible on port 4000.

@@ -1,12 +1,14 @@
 # Administering CaseManager
 
-This guide covers user administration for production containers and local
+This guide covers administration tasks for production containers and local
 development environments.
 
 ## Running Admin Commands
 
 The release contains an admin CLI at `/app/bin/admin`. In development or
 non-Docker deployments, the same commands are available through `mix admin`.
+
+Currently there are only commands available for user administration.
 
 With Docker Compose:
 
@@ -20,7 +22,7 @@ With Docker directly:
 docker exec -it <container> /app/bin/admin --help
 ```
 
-In a local development checkout:
+In a local development checkout or non-Docker installs:
 
 ```sh
 mix admin --help
@@ -77,15 +79,21 @@ Reactivate a user:
 docker compose exec core /app/bin/admin user reactivate --email user@example.org
 ```
 
-Accounts become inactive when their `last_login_date` is older than the
-configured threshold. Reactivation sets it to the current UTC timestamp.
+Accounts are automatically treated as inactive when their `last_login_date` is
+older than the configured inactivity threshold. Reactivation resets
+`last_login_date` to the current UTC timestamp.
 
 ## First Admin Account
 
-For a fresh database, run migrations before creating the first admin:
+For the first admin account on a fresh database, run migrations first:
 
 ```sh
 docker compose run --rm core sh /app/bin/migrate
+```
+
+Then create an admin user:
+
+```sh
 docker compose run --rm core sh /app/bin/admin user create \
   --email admin@example.org \
   --name "Admin User"
@@ -108,18 +116,48 @@ The provided Compose setup mounts it from `config/overlay/runtime.exs`. Keep
 credentials in deployment secrets and keep deployment-specific runtime files
 out of source control.
 
-The core supports configuration for allowed case ID prefixes and account
-inactivity. See the example runtime configuration for the available core
-settings.
+Example:
+
+```elixir
+import Config
+
+config :case_manager, :security,
+  deactivate_accounts_inactivity: 90
+
+config :case_manager, :valid_case_prefixes, ["MYNGO","DC", "AP", "3SC", "EB"]
+
+config :case_manager, :worker_configs, [
+  {Datasources.LivePositionsSupervisor, [name: :LivePositionSupervisor]}
+]
+
+config :case_manager, :service_configs, [
+  CaseManager.AttachmentVariantGenerator
+]
+```
+
+Available dynamic config keys:
+
+- `config :case_manager, :worker_configs, [...]` starts configured datasource
+  supervisors. See `config/overlay/runtime.exs.EXAMPLE`.
+- `config :case_manager, :service_configs, [...]` starts optional application
+  services. Add `CaseManager.AttachmentVariantGenerator` to generate image attachment
+  variants after uploads. Without it, original attachments remain available but
+  image variants are not generated. The default is `[]`; existing deployments
+  must add the service explicitly to continue generating variants.
+- `config :case_manager, :valid_case_prefixes, [...]` controls allowed case ID
+  prefixes.
+- `config :case_manager, :security, deactivate_accounts_inactivity: days`
+  controls automatic account inactivity. The default is `90`.
 
 ## Environment Parameters
 
-These environment variables are read by release runtime configuration or the
-provided Compose file:
+These environment variables are read by release runtime config or the provided
+Compose file:
 
-- `SECRET_KEY_BASE`: required in production for signing and encrypting web secrets.
-- `DATABASE_URL`: required in production for the PostgreSQL database.
-- `POOL_SIZE`: optional database pool size. Defaults to `10`.
+- `SECRET_KEY_BASE`: required in production for signing/encrypting web secrets.
+- `DATABASE_URL`: required in production for the main PostgreSQL database.
+- `POS_DATABASE_URL`: optional PostgreSQL/PostGIS database for live positions.
+- `POOL_SIZE`: optional main database pool size. Defaults to `10`.
 - `ECTO_IPV6`: set to `true` or `1` to enable IPv6 socket options.
 - `PHX_HOST`: public host name used in endpoint URL generation.
 - `PORT`: HTTP port inside the container. Defaults to `4000`.

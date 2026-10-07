@@ -103,18 +103,15 @@ config :appsignal, :config,
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
 
-# Import workers config in dev or prod only
+# Import optional service and datasource worker config in dev or prod only
 if config_env() in [:dev, :prod] do
   if File.exists?("config/overlay/runtime.exs") do
     import_config "overlay/runtime.exs"
   else
     IO.puts(:stderr, """
-    No worker configuration found.
-    CaseManager has a number of service workers you can enable to
-    process incoming data. Some are required to show for example
-    positions on the map.
-    If you like to use this functionality create a config/overlay/runtime.exs
-    file. (There is an example in the directory)
+    No optional service or datasource worker configuration found.
+    Create config/overlay/runtime.exs to enable upload variant generation
+    or datasource workers. See config/overlay/runtime.exs.EXAMPLE.
     """)
   end
 end
