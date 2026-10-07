@@ -4,8 +4,8 @@ config :case_manager, :local_uploads_dir, Path.expand("../priv/static/uploads", 
 
 # Configure your database
 config :case_manager, CaseManager.Repo,
-  username: "casemanager",
-  password: "casemanager",
+  username: System.get_env("PGUSER") || "casemanager",
+  password: System.get_env("PGPASSWORD") || "casemanager",
   hostname: "localhost",
   database: "casemanager",
   port: System.get_env("POSTGRES_PORT") || 5432,

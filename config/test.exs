@@ -11,8 +11,8 @@ config :bcrypt_elixir, :log_rounds, 1
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
 config :case_manager, CaseManager.Repo,
-  username: System.get_env("POSTGRES_USER") || "casemanager",
-  password: System.get_env("POSTGRES_PASSWORD") || "casemanager",
+  username: System.get_env("POSTGRES_USER") || System.get_env("PGUSER") || "casemanager",
+  password: System.get_env("POSTGRES_PASSWORD") || System.get_env("PGPASSWORD") || "casemanager",
   database:
     System.get_env("POSTGRES_DB") || "casemanager_test#{System.get_env("MIX_TEST_PARTITION")}",
   hostname: System.get_env("POSTGRES_HOST") || "localhost",
