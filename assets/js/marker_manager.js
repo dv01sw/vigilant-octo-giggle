@@ -2,6 +2,7 @@ import "./mapbox_marker_element.js";
 import mapboxgl from "mapbox-gl";
 import { popupTemplates } from "./popup_templates.js";
 import { eventBus } from "./event_bus.js";
+import { loadFile } from "./file_tools.js";
 
 const STORAGE_KEY = "tempMarkers";
 
@@ -10,11 +11,10 @@ export class MarkerManager {
     this.map = map;
     this.tempMarkers = [];
 
-    eventBus.on("marker:remove", (e) => this.removeMarker(e.detail.index));
-    eventBus.on("marker:update", (e) =>
-      this.updateMarker(e.detail.index, e.detail.payload),
-    );
-    eventBus.on("marker:add_temporary", (e) => {
+    this._onRemoveMarker = (e) => this.removeMarker(e.detail.index);
+    this._onUpdateMarker = (e) =>
+      this.updateMarker(e.detail.index, e.detail.payload);
+    this._onAddTemporaryMarker = (e) => {
       const { lngLat, color, label, coordinatesString, parserIndex } = e.detail;
       this.addTemporaryMarker(
         lngLat,
@@ -23,7 +23,27 @@ export class MarkerManager {
         coordinatesString,
         parserIndex,
       );
-    });
+    };
+    this._onImportMarkers = () =>
+      loadFile((content) => this.importPositions(content), "application/json");
+    this._onExportMarkers = () => this.downloadExportFile();
+    this._onRemoveAllMarkers = () => this.removeAllMarkers();
+
+    eventBus.on("marker:remove", this._onRemoveMarker);
+    eventBus.on("marker:update", this._onUpdateMarker);
+    eventBus.on("marker:add_temporary", this._onAddTemporaryMarker);
+    eventBus.on("markers:import", this._onImportMarkers);
+    eventBus.on("markers:export", this._onExportMarkers);
+    eventBus.on("markers:remove_all", this._onRemoveAllMarkers);
+  }
+
+  destroy() {
+    eventBus.off("marker:remove", this._onRemoveMarker);
+    eventBus.off("marker:update", this._onUpdateMarker);
+    eventBus.off("marker:add_temporary", this._onAddTemporaryMarker);
+    eventBus.off("markers:import", this._onImportMarkers);
+    eventBus.off("markers:export", this._onExportMarkers);
+    eventBus.off("markers:remove_all", this._onRemoveAllMarkers);
   }
 
   _saveMarkers() {
@@ -66,27 +86,33 @@ export class MarkerManager {
       closeButton: true,
       closeOnClick: false,
       offset: [0, -30],
-    }).setHTML(
-      popupTemplates.tempMarker({
-        lat: lngLat.lat,
-        lng: lngLat.lng,
-        index,
-        label,
-        color: color,
-        coordinatesString,
-      }),
-    );
+    })
+      .setHTML(
+        popupTemplates.tempMarker({
+          lat: lngLat.lat,
+          lng: lngLat.lng,
+          index,
+          label,
+          color: color,
+          coordinatesString,
+        }),
+      )
+      .addClassName("dark:text-black");
 
-    // Re-bind hooks for newly created popup content. Defer execution to ensure the
-    // popup element is available in the DOM.
-    setTimeout(() => {
-      if (popup.isOpen()) {
-        const popupEl = popup.getElement();
-        if (popupEl) {
-          window.liveSocket.execJS(popupEl, popupEl.dataset.phxUpdate);
+    popup.on("open", () => {
+      const popupEl = popup.getElement();
+      popupEl.addEventListener("click", (e) => {
+        const action = e.target.dataset.action;
+        if (action) {
+          const id = e.target.dataset.id;
+          eventBus.dispatch(action, { index: parseInt(id, 10) });
+          // Manually close the popup for actions that will remove/replace it
+          if (action === "marker:edit") {
+            popup.remove();
+          }
         }
-      }
-    }, 0);
+      });
+    });
 
     marker.setPopup(popup);
     return marker;
@@ -221,27 +247,13 @@ export class MarkerManager {
             item.label || "",
             item.coordinatesString,
             item.parserIndex,
-            true
+            true,
           );
         });
       });
     } catch (e) {
       console.error("Import failed", e);
     }
-  }
-
-  // Open file picker and import JSON
-  importFromFile() {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "application/json";
-    input.onchange = (e) => {
-      const file = e.target.files[0];
-      const reader = new FileReader();
-      reader.onload = () => this.importPositions(reader.result);
-      reader.readAsText(file);
-    };
-    input.click();
   }
 
   // Export positions to JSON format

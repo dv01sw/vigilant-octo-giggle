@@ -74,6 +74,7 @@ export class TrackInspection {
         "circle-color": "#ffffff",
         "circle-stroke-color": "#000000",
         "circle-stroke-width": 1,
+        "circle-emissive-strength": 0.95,
       },
     });
     this.map.on("mousemove", this.mouseMoveHandler);

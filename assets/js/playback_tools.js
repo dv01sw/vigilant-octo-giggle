@@ -42,7 +42,7 @@ export class PlaybackManager {
   }
 
   setupEventListeners() {
-    this.playbackToggleBtn.addEventListener("click", () => this.toggle());
+    eventBus.on("playback:toggle", () => this.toggle());
 
     this.playPauseBtn.addEventListener("click", () => {
       if (this.playing) {

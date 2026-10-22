@@ -14,14 +14,18 @@ defmodule CaseManagerWeb.LiveMapLive do
       <!-- Layer controls -->
       <div class="fixed top-20 left-4 z-2 flex flex-col">
         <button
+          phx-update="ignore"
           id="add-marker-btn"
+          phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "marker:open"})}
           class="btn btn-circle  btn-xl bg-lime-600 text-white text-2xl hover:bg-lime-500 dark:bg-lime-700 dark:hover:bg-lime-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
         >
           <span class="mdi mdi-map-marker-plus"></span>
           <span class="sr-only">Add marker</span>
         </button>
         <button
+          phx-update="ignore"
           id="playback-toggle-btn"
+          phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "playback:toggle"})}
           class="btn btn-circle btn-lg mt-2 bg-gray-600 text-white text-xl hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
         >
           <span class="mdi mdi-history"></span>
@@ -126,7 +130,11 @@ defmodule CaseManagerWeb.LiveMapLive do
         </button>
       </div>
 
-      <div class="fixed bottom-4 right-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md flex flex-col gap-1 z-10">
+      <div
+        id="right-side-menu"
+        phx-update="ignore"
+        class="fixed bottom-4 right-4 bg-base-200 dark:bg-gray-800 p-2 rounded-box shadow-md flex flex-col gap-1 z-10"
+      >
         <div id="base-layers-menu" class="hidden flex flex-col gap-1 mb-1">
           <button
             id="toggle-oil-gas"
@@ -177,6 +185,7 @@ defmodule CaseManagerWeb.LiveMapLive do
         <div id="import-export-menu" class="hidden flex flex-col gap-1 mb-1">
           <button
             id="import-btn"
+            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "markers:import"})}
             class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-file-import"></span>
@@ -184,6 +193,7 @@ defmodule CaseManagerWeb.LiveMapLive do
           </button>
           <button
             id="import-fpl-btn"
+            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "fpl:import"})}
             class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-file-import"></span>
@@ -191,6 +201,7 @@ defmodule CaseManagerWeb.LiveMapLive do
           </button>
           <button
             id="export-btn"
+            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "markers:export"})}
             class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi-file-export"></span>
@@ -198,6 +209,7 @@ defmodule CaseManagerWeb.LiveMapLive do
           </button>
           <button
             id="remove-all-markers-btn"
+            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "markers:remove_all"})}
             class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi mdi-delete-sweep"></span>
@@ -205,6 +217,7 @@ defmodule CaseManagerWeb.LiveMapLive do
           </button>
           <button
             id="clear-fpl-btn"
+            phx-click={JS.dispatch("eventbus", to: "body", detail: %{type: "fpl:clear"})}
             class="hidden btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
           >
             <span class="mdi mdi-delete"></span>
@@ -213,6 +226,10 @@ defmodule CaseManagerWeb.LiveMapLive do
         </div>
         <button
           id="import-export-btn"
+          phx-click={
+            JS.toggle_class("hidden", to: "#import-export-menu")
+            |> JS.add_class("hidden", to: "#base-layers-menu")
+          }
           class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
         >
           <span class="mdi-swap-vertical"></span>
@@ -220,6 +237,10 @@ defmodule CaseManagerWeb.LiveMapLive do
         </button>
         <button
           id="base-layers-btn"
+          phx-click={
+            JS.toggle_class("hidden", to: "#base-layers-menu")
+            |> JS.add_class("hidden", to: "#import-export-menu")
+          }
           class="btn flex justify-start w-full bg-blue-100 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white px-3"
         >
           <span class="mdi-layers"></span>

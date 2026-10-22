@@ -37,6 +37,8 @@ jest.mock("mapbox-gl", () => ({
     setHTML: jest.fn().mockReturnThis(),
     setLngLat: jest.fn().mockReturnThis(),
     addTo: jest.fn().mockReturnThis(),
+    addClassName: jest.fn().mockReturnThis(),
+    on: jest.fn(),
   })),
 }));
 

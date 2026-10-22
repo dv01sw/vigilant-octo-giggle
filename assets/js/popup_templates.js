@@ -76,14 +76,14 @@ export const popupTemplates = {
       <p>Position: ${formatLatLonDMS(props.lat, props.lng)}</p>
       ${props.coordinatesString ? `<p>Received text: ${props.coordinatesString}</p>` : ""}
       <div class="flex justify-between items-center mt-2">
-        <button class="text-blue-500 hover:text-blue-700" onclick="eventBus.dispatch('marker:edit', { index: ${
+        <button class="text-blue-500 hover:text-blue-700" data-action="marker:edit" data-id="${
           props.index
-        } }); document.querySelector('.mapboxgl-popup').remove()">
+        }">
           Edit
         </button>
-        <button class="text-red-500 hover:text-red-700" onclick="eventBus.dispatch('marker:remove', { index: ${
+        <button class="text-red-500 hover:text-red-700" data-action="marker:remove" data-id="${
           props.index
-        } })">
+        }">
           Remove
         </button>
       </div>

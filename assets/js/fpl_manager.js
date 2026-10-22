@@ -1,4 +1,7 @@
 import { getLayerStyles } from "./map_layer_styles.js";
+import { eventBus } from "./event_bus.js";
+import { parseFPL } from "./fpl_parser.js";
+import { loadFile } from "./file_tools.js";
 
 const FPL_STORAGE_KEY = "fpl_data";
 
@@ -6,6 +9,18 @@ export class FPLManager {
   constructor(map) {
     this.map = map;
     this.feature = null;
+
+    eventBus.on("fpl:import", () => {
+      loadFile((content) => {
+        const feature = parseFPL(content);
+        if (feature) {
+          this.updateFplLayer(feature);
+        } else {
+          alert("Could not parse FPL file.");
+        }
+      }, ".fpl, .xml");
+    });
+    eventBus.on("fpl:clear", () => this.clearFplLayer());
   }
 
   initialize(isDark) {

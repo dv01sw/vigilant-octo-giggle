@@ -32,7 +32,6 @@ import {
   SHIPS,
 } from "./settings_provider.js";
 import { getThemeIsDark } from "./theme.js";
-import { parseFPL } from "./fpl_parser.js";
 import { FPLManager } from "./fpl_manager.js";
 import { VESSEL_LAYER_STATES } from "./constants.js";
 
@@ -45,6 +44,9 @@ export const Mapbox = {
       cases: [],
     };
     let isPlaybackActive = false;
+    let mapInitialized = false;
+    let fplManager = null;
+    let currentMarkerManager = null;
 
     this.handleEvent("position_update", (payload) =>
       eventBus.dispatch("position:update", payload),
@@ -127,6 +129,8 @@ export const Mapbox = {
 
     map.getCanvas().style.cursor = "crosshair";
 
+    setupUIInteractivity();
+
     window.addEventListener("phx:set-theme", (_e) => {
       const isDark = getThemeIsDark();
       const currentStyle = map.getStyle().name;
@@ -142,15 +146,18 @@ export const Mapbox = {
 
     eventBus.on("playback:stopped", () => {
       isPlaybackActive = false;
-      updateTrackSources(tracksData);
-      updateCases(casePositions);
+      if (mapInitialized) {
+        updateTrackSources(tracksData, map);
+        updateCases(casePositions, map);
+      }
     });
 
     eventBus.on("position:update", (e) => {
       const payload = e.detail;
       console.log("POSITION UPDATE:", payload.id);
       processPositionUpdate(payload, tracksData);
-      if (!isPlaybackActive) updateTrackSources(tracksData);
+      if (!isPlaybackActive && mapInitialized)
+        updateTrackSources(tracksData, map);
     });
 
     eventBus.on("track:update", (e) => {
@@ -161,7 +168,8 @@ export const Mapbox = {
         new Date().toISOString(),
       );
       processTrackUpdate(payload, tracksData);
-      if (!isPlaybackActive) updateTrackSources(tracksData);
+      if (!isPlaybackActive && mapInitialized)
+        updateTrackSources(tracksData, map);
     });
 
     eventBus.on("tracks:load", (e) => {
@@ -174,9 +182,9 @@ export const Mapbox = {
       }, {});
       positionData.tracks = tracksData;
 
-      if (window.map) {
+      if (mapInitialized) {
         console.log("APPLYING NOW");
-        updateTrackSources(tracksData);
+        updateTrackSources(tracksData, map);
       } else {
         pendingTracks = tracksData;
       }
@@ -191,8 +199,8 @@ export const Mapbox = {
       );
       casePositions = case_positions;
       positionData.cases = case_positions;
-      if (window.map) {
-        updateCases(case_positions);
+      if (mapInitialized) {
+        updateCases(case_positions, map);
       }
     });
 
@@ -219,8 +227,8 @@ export const Mapbox = {
       });
     }
 
-    function updateTrackSources(tracks) {
-      if (!window.map) return;
+    function updateTrackSources(tracks, map) {
+      if (!map) return;
       // Update tracks and positions sources
       if (map.getSource("all-tracks")) {
         map.getSource("all-tracks").setData({
@@ -240,7 +248,8 @@ export const Mapbox = {
       }
     }
 
-    function updateCases(cases) {
+    function updateCases(cases, map) {
+      if (!map) return;
       console.log("Updating cases");
       const caseFeatures = casePositionsToFeatures(cases);
       // Update the cases source data
@@ -253,7 +262,7 @@ export const Mapbox = {
       console.log("HERE");
     }
 
-    function updateBounds() {
+    function updateBounds(map, bounds, zoomToCases) {
       if (zoomToCases && !bounds.isEmpty()) {
         map.fitBounds(bounds, {
           maxZoom: 7,
@@ -263,29 +272,14 @@ export const Mapbox = {
       }
     }
 
-    function loadFile(callback, accept) {
-      const input = document.createElement("input");
-      input.type = "file";
-      if (accept) input.accept = accept;
-      input.onchange = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          callback(event.target.result);
-        };
-        reader.readAsText(file);
-      };
-      input.click();
-    }
-
     function initializeMap() {
       console.log("MAP LOADED");
-      window.map = map; // Assign map to window for global access
 
-      const isEmbedded = el.classList.contains("embedded");
       const isDark = getThemeIsDark();
-      const fplManager = new FPLManager(map);
+
+      if (!fplManager) {
+        fplManager = new FPLManager(map);
+      }
 
       addBackgroundLayers(map, isDark);
       addVesselLayers(map, isDark);
@@ -295,20 +289,18 @@ export const Mapbox = {
 
       if (pendingTracks) {
         console.log("Has pending tracks");
-        updateTrackSources(pendingTracks);
+        updateTrackSources(pendingTracks, map);
         tracksData = pendingTracks;
         pendingTracks = null;
       } else {
-        updateTrackSources(tracksData);
+        updateTrackSources(tracksData, map);
       }
 
       // Update cases with initial positions
-      updateCases(casePositions);
+      updateCases(casePositions, map);
+    }
 
-      /////////////////////////////////
-      // INTERACTIVITY   //////////////
-      /////////////////////////////////
-
+    function setupMapHandlers() {
       const clickableLayers = [
         "cases",
         "aircrafts.state.point",
@@ -364,98 +356,99 @@ export const Mapbox = {
           caseData.positions.forEach((pos) => bounds.extend([pos[2], pos[1]]));
         }
       });
-      updateBounds();
 
-      // Initialize notification and context menu tools
-      new NotificationTools();
-      new ContextMenuTools(map);
-
-      eventBus.on("settings:changed", (e) => {
-        const { keys, value } = e.detail;
-        const visibility = value ? "visible" : "none";
-        const map = window.map;
-        if (!map) return;
-
-        if (keys.includes("trackWindow")) {
-          updateTrackSources(tracksData);
-        }
-
-        // background layers
-        if (
-          keys.length === 3 &&
-          keys[0] === VISIBILITY &&
-          keys[1] === BACKGROUND
-        ) {
-          const layerKey = keys[2];
-          const backgroundLayerMapping = {
-            sarAndMilitary: ["sarZone", "tunisiaMilArea"],
-            grid: ["grid-lines", "grid-points"],
-          };
-          const layerIds = backgroundLayerMapping[layerKey] || [layerKey];
-          layerIds.forEach((id) => {
-            if (map.getLayer(id))
-              map.setLayoutProperty(id, "visibility", visibility);
-          });
-          return;
-        }
-
-        // Map settings to vessel layers (aircraft tracks are shown using two layers)
-        const vesselMapping = { visibility: {} };
-        const settings = settingsProvider.get();
-        for (const category in settings.visibility) {
-          if (category === BACKGROUND) continue;
-          vesselMapping.visibility[category] = {};
-          for (const subCategory in settings.visibility[category]) {
-            vesselMapping.visibility[category][subCategory] = {
-              point: [`${category}.${subCategory}.point`],
-              track: [`${category}.${subCategory}.track`],
-            };
-            if (category === AIRCRAFTS) {
-              vesselMapping.visibility[category][subCategory].track.push(
-                `${category}.${subCategory}.trackpoints`,
-              );
-            }
-          }
-        }
-
-        let layerIds = vesselMapping;
-        for (const key of keys) {
-          if (layerIds && typeof layerIds === "object") {
-            layerIds = layerIds[key];
-          } else {
-            layerIds = undefined;
-            break;
-          }
-        }
-
-        if (layerIds && Array.isArray(layerIds)) {
-          layerIds.forEach((id) => {
-            if (map.getLayer(id))
-              map.setLayoutProperty(id, "visibility", visibility);
-          });
-        }
-      });
-
-      new MeasurementTools(map);
+      updateBounds(map, bounds, zoomToCases);
 
       // Add mouse move coordinates display
       map.on("mousemove", (e) => {
         updateCoordinatesDisplay(e.lngLat);
       });
 
-      // Only initialize fullscreen features if the map is not embedded
+      const isEmbedded = el.classList.contains("embedded");
       if (!isEmbedded) {
-        const markerManager = new MarkerManager(map);
+        if (currentMarkerManager) {
+          currentMarkerManager.destroy();
+        }
+        currentMarkerManager = new MarkerManager(map);
+        currentMarkerManager.loadMarkers();
 
         // Make showTrack available to popups
         new TrackInspection(map, positionData);
-        markerManager.loadMarkers();
+      }
+    }
 
-        // Initialize marker window
-        new MarkerWindow(markerManager);
+    function handleSettingsChanged(e, tracksData, currentMap) {
+      const { keys, value } = e.detail;
+      const visibility = value ? "visible" : "none";
+      if (!currentMap) return;
 
-        // Initialize playback tools
-        const playbackManager = new PlaybackManager(map, positionData);
+      if (keys.includes("trackWindow")) {
+        updateTrackSources(tracksData, currentMap);
+      }
+
+      // background layers
+      if (
+        keys.length === 3 &&
+        keys[0] === VISIBILITY &&
+        keys[1] === BACKGROUND
+      ) {
+        const layerKey = keys[2];
+        const backgroundLayerMapping = {
+          sarAndMilitary: ["sarZone", "tunisiaMilArea"],
+          grid: ["grid-lines", "grid-points"],
+        };
+        const layerIds = backgroundLayerMapping[layerKey] || [layerKey];
+        layerIds.forEach((id) => {
+          if (currentMap.getLayer(id))
+            currentMap.setLayoutProperty(id, "visibility", visibility);
+        });
+        return;
+      }
+
+      // Map settings to vessel layers (aircraft tracks are shown using two layers)
+      const vesselMapping = { visibility: {} };
+      const settings = settingsProvider.get();
+      for (const category in settings.visibility) {
+        if (category === BACKGROUND) continue;
+        vesselMapping.visibility[category] = {};
+        for (const subCategory in settings.visibility[category]) {
+          vesselMapping.visibility[category][subCategory] = {
+            point: [`${category}.${subCategory}.point`],
+            track: [`${category}.${subCategory}.track`],
+          };
+          if (category === AIRCRAFTS) {
+            vesselMapping.visibility[category][subCategory].track.push(
+              `${category}.${subCategory}.trackpoints`,
+            );
+          }
+        }
+      }
+
+      let layerIds = vesselMapping;
+      for (const key of keys) {
+        if (layerIds && typeof layerIds === "object") {
+          layerIds = layerIds[key];
+        } else {
+          layerIds = undefined;
+          break;
+        }
+      }
+
+      if (layerIds && Array.isArray(layerIds)) {
+        layerIds.forEach((id) => {
+          if (currentMap.getLayer(id))
+            currentMap.setLayoutProperty(id, "visibility", visibility);
+        });
+      }
+    }
+
+    function setupUIInteractivity() {
+      const isEmbedded = el.classList.contains("embedded");
+
+      new NotificationTools();
+
+      if (!isEmbedded) {
+        new MarkerWindow(() => currentMarkerManager);
 
         window.addEventListener("keydown", (e) => {
           if (
@@ -475,78 +468,44 @@ export const Mapbox = {
           }
         });
 
-        eventBus.on("timezone:changed", () => {
-          // Track inspection popup is transient, so no re-render needed.
-          // Playback time display needs update.
-          playbackManager.updateTimeDisplay();
+        console.log("UI Initialized");
+
+        window.addEventListener("eventbus", (e) => {
+          if (e.detail.type) {
+            eventBus.dispatch(e.detail.type, e.detail);
+          }
         });
 
-        console.log("MAP FINISHED");
-
-        // Setup import/export buttons
-        const importBtn = document.getElementById("import-btn");
-        if (importBtn)
-          importBtn.addEventListener("click", () =>
-            markerManager.importFromFile(),
-          );
-        const exportBtn = document.getElementById("export-btn");
-        if (exportBtn)
-          exportBtn.addEventListener("click", () =>
-            markerManager.downloadExportFile(),
-          );
-        const removeAllBtn = document.getElementById("remove-all-markers-btn");
-        if (removeAllBtn)
-          removeAllBtn.addEventListener("click", () =>
-            markerManager.removeAllMarkers(),
-          );
-
-        // Setup FPL buttons
-        const importFplBtn = document.getElementById("import-fpl-btn");
-        if (importFplBtn) {
-          importFplBtn.addEventListener("click", () => {
-            loadFile((content) => {
-              const feature = parseFPL(content);
-              if (feature) {
-                fplManager.updateFplLayer(feature);
-              } else {
-                alert("Could not parse FPL file.");
-              }
-            }, ".fpl, .xml");
-          });
-        }
-
-        const clearFplBtn = document.getElementById("clear-fpl-btn");
-        if (clearFplBtn) {
-          clearFplBtn.addEventListener("click", () =>
-            fplManager.clearFplLayer(),
-          );
-        }
-        const baseLayersBtn = document.getElementById("base-layers-btn");
-        const baseLayersMenu = document.getElementById("base-layers-menu");
-        const importExportBtn = document.getElementById("import-export-btn");
-        const importExportMenu = document.getElementById("import-export-menu");
-
-        if (baseLayersBtn && baseLayersMenu && importExportMenu) {
-          baseLayersBtn.addEventListener("click", () => {
-            baseLayersMenu.classList.toggle("hidden");
-            importExportMenu.classList.add("hidden");
-          });
-        }
-
-        if (importExportBtn && importExportMenu && baseLayersMenu) {
-          importExportBtn.addEventListener("click", () => {
-            importExportMenu.classList.toggle("hidden");
-            baseLayersMenu.classList.add("hidden");
-          });
-        }
-
-        // Initialize layer toggles
         initializeLayerTogglesUI();
+        // Make showTrack available to popups
+        new TrackInspection(map, positionData);
+      }
+
+      new ContextMenuTools(map);
+      eventBus.on("settings:changed", (e) =>
+        handleSettingsChanged(e, tracksData, map),
+      );
+      new MeasurementTools(map);
+
+      if (!isEmbedded) {
+        const playbackManager = new PlaybackManager(map, positionData);
+        eventBus.on("timezone:changed", () => {
+          playbackManager.updateTimeDisplay();
+        });
+        console.log("Map-dependent UI initialized");
       } else {
-        console.log("MAP FINISHED (embedded mode)");
+        console.log("Map-dependent UI initialized (embedded mode)");
       }
     }
-    map.on("style.load", initializeMap);
+
+    map.on("style.load", () => {
+      initializeMap();
+      setupMapHandlers();
+
+      if (!mapInitialized) {
+        mapInitialized = true;
+      }
+    });
   },
 };
 

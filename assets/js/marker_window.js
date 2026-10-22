@@ -118,8 +118,8 @@ class ParserResults extends HTMLElement {
 customElements.define("parser-results", ParserResults);
 
 export class MarkerWindow {
-  constructor(markerManager) {
-    this.markerManager = markerManager;
+  constructor(getMarkerManager) {
+    this.getMarkerManager = getMarkerManager;
     this.addMarkerBtn = document.getElementById("add-marker-btn");
     this.placeMarkerWindow = document.getElementById("place-marker-window");
     this.cancelPlaceMarkerBtn = document.getElementById("cancel-place-marker");
@@ -156,12 +156,8 @@ export class MarkerWindow {
   }
 
   setupEventListeners() {
-    this.addMarkerBtn.addEventListener("click", () => {
-      this.openMarkerWindow();
-    });
-
     this.cancelPlaceMarkerBtn.addEventListener("click", () => {
-      this.close();
+      this.closeMarkerWindow();
     });
 
     this.markerCoordsInput.addEventListener("input", (e) => {
@@ -230,7 +226,7 @@ export class MarkerWindow {
     this.userEditedCoords = false;
 
     if (options.index !== undefined) {
-      const markerData = this.markerManager.getMarker(options.index);
+      const markerData = this.getMarkerManager().getMarker(options.index);
       if (!markerData) return;
       this.markerWindowTitle.textContent = "Edit Marker";
       this.markerFormSubmitBtn.textContent = "Save Changes";
