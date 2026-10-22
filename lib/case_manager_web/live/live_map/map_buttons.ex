@@ -24,6 +24,7 @@ defmodule CaseManagerWeb.LiveMap.MapButtons do
     <.link patch={@patch_path} phx-click={@click} {@rest}>
       <button
         id={@id}
+        phx-update="ignore"
         class={[
           "btn btn-circle text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
           @class,
@@ -31,6 +32,8 @@ defmodule CaseManagerWeb.LiveMap.MapButtons do
           if(@current_live_action == @action, do: @active_class, else: @inactive_class)
         ]}
         title={@title}
+        data-active-class={@active_class}
+        data-inactive-class={@inactive_class}
       >
         <span class={"mdi " <> @icon}></span>
         <span class="sr-only">{@title}</span>
@@ -44,6 +47,7 @@ defmodule CaseManagerWeb.LiveMap.MapButtons do
     <div phx-click={@click} class="cursor-pointer" {@rest}>
       <button
         id={@id}
+        phx-update="ignore"
         class={[
           "btn btn-circle text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
           @class,
@@ -51,6 +55,8 @@ defmodule CaseManagerWeb.LiveMap.MapButtons do
           if(@current_live_action == @action, do: @active_class, else: @inactive_class)
         ]}
         title={@title}
+        data-active-class={@active_class}
+        data-inactive-class={@inactive_class}
       >
         <span class={"mdi " <> @icon}></span>
         <span class="sr-only">{@title}</span>

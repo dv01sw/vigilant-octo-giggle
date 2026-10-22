@@ -146,8 +146,7 @@ defmodule CaseManagerWeb.Router do
       on_mount: [{CaseManagerWeb.UserLive.Auth, :ensure_authenticated}] do
       live "/live-map", LiveMap.Show, :show
       live "/live-map/settings", LiveMap.Show, :settings
-      live "/live-map/add_marker", LiveMap.Show, :add_marker
-      live "/live-map/edit_marker/:id", LiveMap.Show, :edit_marker
+      live "/live-map/marker", LiveMap.Show, :marker
       live "/live-map/playback", LiveMap.Show, :playback
     end
   end

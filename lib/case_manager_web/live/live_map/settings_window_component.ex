@@ -10,6 +10,7 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
       phx-hook=".Settings"
       phx-update="ignore"
       data-hide={Phoenix.LiveView.JS.hide()}
+      data-tool-id="settings"
     >
       <div class="card-body">
         <h3 class="text-lg font-bold mb-4">Settings</h3>
@@ -48,7 +49,8 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
           <button
             phx-click={
               Phoenix.LiveView.JS.hide(to: "#settings-window-container")
-              |> Phoenix.LiveView.JS.patch(~p"/live-map")
+              |> CaseManagerWeb.LiveMap.EventBus.dispatch("window:close", %{id: "settings"})
+              |> CaseManagerWeb.LiveMap.EventBus.push_local_state(~p"/live-map")
             }
             class="btn btn-primary btn-soft"
           >
@@ -69,12 +71,16 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
             })
 
             window.eventBus.on("window:open", (e) => {
-              if (e.detail.id !== "settings") {
-                if (window.liveSocket && this.el.getAttribute("data-hide")) {
-                  window.liveSocket.execJS(this.el, this.el.getAttribute("data-hide"))
-                } else {
-                  this.el.style.display = "none"
-                }
+              if (e.detail.id === "settings") {
+                this.el.style.display = "block";
+              } else {
+                this.el.style.display = "none";
+              }
+            })
+
+            window.eventBus.on("window:close", (e) => {
+              if (e.detail.id === "settings") {
+                this.el.style.display = "none";
               }
             })
 
@@ -178,12 +184,12 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
     """
   end
 
+  # %{type: :setting, label: "Other", category: "aircrafts", sub: "other"}, when general aviation is ready
   defp settings_config do
     [
       %{type: :header, label: "Aircrafts", category: "aircrafts"},
       %{type: :setting, label: "NGO", category: "aircrafts", sub: "ngo"},
       %{type: :setting, label: "State", category: "aircrafts", sub: "state"},
-      %{type: :setting, label: "Other", category: "aircrafts", sub: "other"},
       %{type: :spacer},
       %{type: :header, label: "Ships", category: "ships"},
       %{type: :setting, label: "NGO", category: "ships", sub: "ngo"},

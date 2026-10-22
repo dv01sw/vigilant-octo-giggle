@@ -10,15 +10,14 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
       id="place-marker-window"
       class="card w-100 bg-base-100 shadow-xl fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50"
       phx-hook=".MarkerWindowHook"
-      data-live-action={@live_action}
-      data-marker-id={@marker_id_to_edit}
+      style={if @live_action != :marker, do: "display: none;", else: "display: block;"}
     >
       <div class="card-body">
         <h3 id="marker-window-title" class="card-title">
-          {if @live_action == :edit_marker, do: "Edit Marker", else: "Place Marker"}
+          Place Marker
         </h3>
         <form id="place-marker-form">
-          <input type="hidden" id="marker-edit-index" value={@marker_id_to_edit} />
+          <input type="hidden" id="marker-edit-index" value="" />
           <div class="form-control w-full mb-3">
             <label for="marker-name" class="label">
               <span class="label-text">Name</span>
@@ -58,7 +57,7 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
               type="submit"
               class="btn btn-primary"
             >
-              {if @live_action == :edit_marker, do: "Save Changes", else: "Place Marker"}
+              Place Marker
             </button>
           </div>
         </form>
@@ -83,11 +82,33 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
 
             this.userEditedCoords = false;
 
-            this.initForm();
+            this.initForm("add");
+
+            eventBus.on("window:open", (e) => {
+              if (e.detail.id === "marker") {
+                this.initForm(e.detail.action, e.detail.index);
+                this.el.style.display = "block";
+              } else {
+                this.el.style.display = "none";
+              }
+            });
+
+            eventBus.on("window:close", (e) => {
+              if (e.detail.id === "marker") {
+                this.el.style.display = "none";
+              }
+            });
 
             this.coordsInput.addEventListener("input", (e) => {
               this.userEditedCoords = true;
               this.updateParserSuggestions(e.target.value);
+            });
+
+            this.cancelBtn = this.el.querySelector("#cancel-place-marker");
+            this.cancelBtn.addEventListener("click", (e) => {
+              e.preventDefault();
+              this.el.style.display = "none";
+              window.history.pushState(null, "", "/live-map");
             });
 
             this.form.addEventListener("submit", (e) => {
@@ -96,8 +117,8 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
             });
 
             this.keydownHandler = (e) => {
-              if (e.key === "Escape") {
-                this.el.querySelector("#cancel-place-marker").click();
+              if (e.key === "Escape" && this.el.style.display === "block") {
+                this.cancelBtn.click();
               }
             };
             window.addEventListener("keydown", this.keydownHandler);
@@ -107,17 +128,17 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
             window.removeEventListener("keydown", this.keydownHandler);
           },
 
-          initForm() {
-            const liveAction = this.el.dataset.liveAction;
-            const markerId = this.el.dataset.markerId;
+          initForm(action, index) {
+            this.titleEl = this.el.querySelector("#marker-window-title");
+            this.submitBtn = this.el.querySelector("#marker-form-submit-btn");
 
-            if (liveAction === "edit_marker" && markerId !== undefined) {
-              // We need to get the marker data. Since MarkerManager is in another hook,
-              // we can use the event bus to request it or assume it's available globally if we must,
-              // but better to use a request/response pattern via eventBus if MarkerManager supports it.
-              // For now, let's trigger an event that MarkerManager can respond to.
+            if (action === "edit" && index !== undefined) {
+              this.titleEl.textContent = "Edit Marker";
+              this.submitBtn.textContent = "Save Changes";
+              this.editIndexInput.value = index;
+
               eventBus.dispatch("marker:get_data", {
-                index: parseInt(markerId, 10),
+                index: parseInt(index, 10),
                 callback: (markerData) => {
                   if (markerData) {
                     this.nameInput.value = markerData.label || "";
@@ -130,6 +151,15 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
                   }
                 }
               });
+            } else {
+              this.titleEl.textContent = "Place Marker";
+              this.submitBtn.textContent = "Place Marker";
+              this.editIndexInput.value = "";
+              this.nameInput.value = "";
+              this.coordsInput.value = "";
+              this.parserSuggestions.parsers = [];
+              this.colorPicker.setColor("#FF0000");
+              this.userEditedCoords = false;
             }
           },
 
@@ -168,6 +198,7 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
                   index: parseInt(editIndex, 10),
                   payload,
                 });
+                this.editIndexInput.value = "";
               } else {
                 eventBus.dispatch("marker:add_temporary", {
                   lngLat: coords,
@@ -177,7 +208,8 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
                   parserIndex,
                 });
               }
-              this.el.querySelector("#cancel-place-marker").click();
+              this.el.style.display = "none";
+              this.cancelBtn.click();
             }
           }
         }

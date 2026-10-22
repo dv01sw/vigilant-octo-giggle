@@ -41,4 +41,16 @@ defmodule CaseManagerWeb.LiveMap.EventBus do
   def dispatch(type) when is_binary(type) do
     dispatch(%JS{}, type, %{}, [])
   end
+
+  @doc """
+  Pushes a local history state without triggering a LiveView patch.
+  Useful for offline-friendly UI changes.
+  """
+  def push_local_state(%JS{} = js, url) do
+    dispatch(js, "history:push_state", %{url: url})
+  end
+
+  def push_local_state(url) when is_binary(url) do
+    push_local_state(%JS{}, url)
+  end
 end

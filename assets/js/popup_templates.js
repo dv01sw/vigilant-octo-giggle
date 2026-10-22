@@ -76,12 +76,12 @@ export const popupTemplates = {
       <p>Position: ${formatLatLonDMS(props.lat, props.lng)}</p>
       ${props.coordinatesString ? `<p>Received text: ${props.coordinatesString}</p>` : ""}
       <div class="flex justify-between items-center mt-2">
-        <button class="text-blue-500 hover:text-blue-700" data-action="marker:edit" data-id="${
+        <button class="btn btn-xs btn-ghost text-blue-500 hover:text-blue-700" data-action="marker:edit" data-id="${
           props.index
         }">
           Edit
         </button>
-        <button class="text-red-500 hover:text-red-700" data-action="marker:remove" data-id="${
+        <button class="btn btn-xs btn-ghost text-red-500 hover:text-red-700" data-action="marker:remove" data-id="${
           props.index
         }">
           Remove

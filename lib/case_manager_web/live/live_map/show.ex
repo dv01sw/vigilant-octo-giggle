@@ -1,4 +1,39 @@
 defmodule CaseManagerWeb.LiveMap.Show do
+  @moduledoc """
+  The Live Map view.
+
+  ## Component Presentation Patterns
+
+  There are two main ways components are presented in the Live Map:
+
+  1. **Server-Side Rendered and Triggered (SSR-Triggered):**
+     Components are rendered conditionally based on `@live_action`.
+     The server controls the visibility and lifecycle of these components.
+
+  2. **Server-Side Rendered and JS-Activated (SSR-JS):**
+     Components like `SettingsWindowComponent` and `MarkerWindowComponent` are
+     always rendered as hidden by the server but managed on the client side via JavaScript.
+     This approach provides lower latency and better "offline" responsiveness for
+     UI elements that don't strictly require server round-trips for every interaction.
+
+  ## Communication
+
+  All communication between the map and its overlay components should flow through
+  the client-side `eventBus` (see `assets/js/event_bus.js`). This decoupled pattern
+  allows components (both JS and LiveView Hooks) to interact without direct dependencies.
+
+  ### Common Event Types:
+  - `window:open`: Opens a specific window (e.g., `%{id: "marker", action: "edit", index: 0}`)
+  - `window:close`: Closes a specific window
+  - `marker:add_temporary`: Places a new temporary marker on the map
+  - `marker:edit`: Triggers the edit flow for a specific marker
+  - `marker:update`: Updates an existing marker's data
+  - `marker:remove`: Removes a specific marker
+  - `marker:get_data`: Requests data for a specific marker (typically used by the edit window)
+  - `playback:started` / `playback:stopped`: Notifies that history replay state changed
+  - `settings:changed`: Broadcasts updates to user preferences
+  - `notification:show` / `notification:hide`: Manages the display of UI notifications
+  """
   use CaseManagerWeb, :live_view
   import CaseManagerWeb.LiveMap.MapComponent
   require Logger
@@ -11,10 +46,9 @@ defmodule CaseManagerWeb.LiveMap.Show do
     socket =
       socket
       |> assign(
-        case_positions: case_positions,
+        case_positions: get_case_positions(),
         page_title: "Live Map",
-        show_all_tracks: true,
-        marker_id_to_edit: nil
+        show_all_tracks: true
       )
 
     if connected?(socket) do

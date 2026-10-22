@@ -35,6 +35,26 @@ import { getThemeIsDark } from "./theme.js";
 import { FPLManager } from "./fpl_manager.js";
 import { VESSEL_LAYER_STATES } from "./constants.js";
 
+export const WindowTool = {
+  mounted() {
+    this.toolId = this.el.dataset.toolId;
+
+    eventBus.on("window:open", (e) => {
+      if (e.detail.id === this.toolId) {
+        this.el.style.display = "block";
+      } else {
+        this.el.style.display = "none";
+      }
+    });
+
+    eventBus.on("window:close", (e) => {
+      if (e.detail.id === this.toolId) {
+        this.el.style.display = "none";
+      }
+    });
+  },
+};
+
 export const Mapbox = {
   mounted() {
     const self = this;
@@ -470,8 +490,92 @@ export const Mapbox = {
 
         // Proxy Phoenix JS.dispatch("eventbus") events into our custom EventBus class
         document.body.addEventListener("eventbus", (e) => {
+          console.log("forwarding event", e);
           if (e.detail && e.detail.type) {
             eventBus.dispatch(e.detail.type, e.detail, "phoenix_js");
+          }
+        });
+
+        eventBus.on("history:push_state", (e) => {
+          window.history.pushState(null, "", e.detail.url);
+        });
+
+        eventBus.on("window:toggle", (e) => {
+          const { id, action, url } = e.detail;
+          const btnMap = {
+            marker: "add-marker-btn",
+            playback: "playback-toggle-btn",
+            settings: "settings-btn",
+          };
+          const btnId = btnMap[id];
+          const btn = document.getElementById(btnId);
+          if (!btn) return;
+
+          const activeClasses = btn.dataset.activeClass
+            ? btn.dataset.activeClass.split(" ").filter((c) => c)
+            : [];
+          const isActive =
+            activeClasses.length > 0 &&
+            activeClasses.every((c) => btn.classList.contains(c));
+
+          if (isActive) {
+            eventBus.dispatch("window:close", { id });
+            window.history.pushState(null, "", "/live-map");
+          } else {
+            eventBus.dispatch("window:open", { id, action });
+            if (url) window.history.pushState(null, "", url);
+          }
+        });
+
+        eventBus.on("window:open", (e) => {
+          const btnMap = {
+            marker: "add-marker-btn",
+            playback: "playback-toggle-btn",
+            settings: "settings-btn",
+          };
+          Object.entries(btnMap).forEach(([id, btnId]) => {
+            const btn = document.getElementById(btnId);
+            if (btn && btn.dataset.activeClass && btn.dataset.inactiveClass) {
+              const activeClasses = btn.dataset.activeClass
+                .split(" ")
+                .filter((c) => c);
+              const inactiveClasses = btn.dataset.inactiveClass
+                .split(" ")
+                .filter((c) => c);
+
+              if (id === e.detail.id) {
+                if (inactiveClasses.length)
+                  btn.classList.remove(...inactiveClasses);
+                if (activeClasses.length) btn.classList.add(...activeClasses);
+              } else {
+                if (activeClasses.length)
+                  btn.classList.remove(...activeClasses);
+                if (inactiveClasses.length)
+                  btn.classList.add(...inactiveClasses);
+              }
+            }
+          });
+        });
+
+        eventBus.on("window:close", (e) => {
+          const btnMap = {
+            marker: "add-marker-btn",
+            playback: "playback-toggle-btn",
+            settings: "settings-btn",
+          };
+          const btnId = btnMap[e.detail.id];
+          if (btnId) {
+            const btn = document.getElementById(btnId);
+            if (btn && btn.dataset.activeClass && btn.dataset.inactiveClass) {
+              const activeClasses = btn.dataset.activeClass
+                .split(" ")
+                .filter((c) => c);
+              const inactiveClasses = btn.dataset.inactiveClass
+                .split(" ")
+                .filter((c) => c);
+              if (activeClasses.length) btn.classList.remove(...activeClasses);
+              if (inactiveClasses.length) btn.classList.add(...inactiveClasses);
+            }
           }
         });
 

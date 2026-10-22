@@ -12,6 +12,14 @@ export class MarkerManager {
     this.tempMarkers = [];
 
     this._onRemoveMarker = (e) => this.removeMarker(e.detail.index);
+    this._onEditMarker = (e) => {
+      window.history.pushState(null, "", "/live-map/marker");
+      eventBus.dispatch("window:open", {
+        id: "marker",
+        action: "edit",
+        index: e.detail.index,
+      });
+    };
     this._onUpdateMarker = (e) =>
       this.updateMarker(e.detail.index, e.detail.payload);
     this._onAddTemporaryMarker = (e) => {
@@ -34,6 +42,7 @@ export class MarkerManager {
     };
 
     eventBus.on("marker:remove", this._onRemoveMarker);
+    eventBus.on("marker:edit", this._onEditMarker);
     eventBus.on("marker:update", this._onUpdateMarker);
     eventBus.on("marker:get_data", this._onGetMarkerData);
     eventBus.on("marker:add_temporary", this._onAddTemporaryMarker);
@@ -51,6 +60,7 @@ export class MarkerManager {
     this.tempMarkers = [];
 
     eventBus.off("marker:remove", this._onRemoveMarker);
+    eventBus.off("marker:edit", this._onEditMarker);
     eventBus.off("marker:update", this._onUpdateMarker);
     eventBus.off("marker:get_data", this._onGetMarkerData);
     eventBus.off("marker:add_temporary", this._onAddTemporaryMarker);

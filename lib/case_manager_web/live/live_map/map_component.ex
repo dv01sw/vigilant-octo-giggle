@@ -8,7 +8,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       ~p"/live-map"
     else
       case action do
-        :add_marker -> ~p"/live-map/add_marker"
+        :marker -> ~p"/live-map/marker"
         :playback -> ~p"/live-map/playback"
         _ -> ~p"/live-map"
       end
@@ -67,9 +67,14 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       <div class="fixed top-20 left-4 z-2 flex flex-col">
         <MapButtons.round_button
           id="add-marker-btn"
-          patch_path={round_button_patch_path(@live_action, :add_marker)}
-          click={EventBus.dispatch("window:open", %{id: "add_marker"})}
-          action={:add_marker}
+          click={
+            EventBus.dispatch("window:toggle", %{
+              id: "marker",
+              action: "add",
+              url: ~p"/live-map/marker"
+            })
+          }
+          action={:marker}
           current_live_action={@live_action}
           icon="mdi-map-marker-plus"
           title="Add marker"
@@ -78,8 +83,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         />
         <MapButtons.round_button
           id="playback-toggle-btn"
-          patch_path={round_button_patch_path(@live_action, :playback)}
-          click={EventBus.dispatch("window:open", %{id: "playback"})}
+          click={EventBus.dispatch("window:toggle", %{id: "playback", url: ~p"/live-map/playback"})}
           action={:playback}
           current_live_action={@live_action}
           icon="mdi-history"
@@ -87,20 +91,9 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           class="mt-2"
           inactive_class="bg-gray-600 hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600"
         />
-
         <MapButtons.round_button
           id="settings-btn"
-          click={
-            if @live_action == :settings do
-              Phoenix.LiveView.JS.hide(to: "#settings-window-container")
-              |> EventBus.dispatch("window:close", %{id: "settings"})
-              |> Phoenix.LiveView.JS.patch(~p"/live-map")
-            else
-              Phoenix.LiveView.JS.show(to: "#settings-window-container")
-              |> EventBus.dispatch("window:open", %{id: "settings"})
-              |> Phoenix.LiveView.JS.patch(~p"/live-map/settings")
-            end
-          }
+          click={EventBus.dispatch("window:toggle", %{id: "settings", url: ~p"/live-map/settings"})}
           action={:settings}
           current_live_action={@live_action}
           icon="mdi-cog"
