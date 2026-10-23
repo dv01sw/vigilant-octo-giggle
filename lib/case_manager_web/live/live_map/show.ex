@@ -2,37 +2,30 @@ defmodule CaseManagerWeb.LiveMap.Show do
   @moduledoc """
   The Live Map view.
 
-  ## Component Presentation Patterns
+  ## State Management
 
-  There are two main ways components are presented in the Live Map:
+  The Live Map employs a **client-centric** state management model to ensure a responsive
+  UI that can function even in offline or high-latency scenarios.
 
-  1. **Server-Side Rendered and Triggered (SSR-Triggered):**
-     Components are rendered conditionally based on `@live_action`.
-     The server controls the visibility and lifecycle of these components.
+  - **Single Source of Truth:** A JavaScript `ToolStateManager` singleton
+    (`assets/js/tool_state_manager.js`) is the definitive source of truth for
+    which tool window (e.g., marker editor, settings) is currently active.
 
-  2. **Server-Side Rendered and JS-Activated (SSR-JS):**
-     Components like `SettingsWindowComponent` and `MarkerWindowComponent` are
-     always rendered as hidden by the server but managed on the client side via JavaScript.
-     This approach provides lower latency and better "offline" responsiveness for
-     UI elements that don't strictly require server round-trips for every interaction.
+  - **State Changes:** All actions that open or close a tool window (e.g., button clicks,
+    popup actions) call the `window.toolStateManager.setActiveTool(toolId, payload)` function.
+    This function updates the client's state, changes the URL using `history.pushState`,
+    and dispatches a `tool:state_changed` event on the client-side `eventBus`.
 
-  ## Communication
+  - **UI Updates:** All components, including LiveView hooks and standard JS components,
+    listen for the `tool:state_changed` event and update their visibility and internal
+    state accordingly. This ensures only one tool is visible at a time.
 
-  All communication between the map and its overlay components should flow through
-  the client-side `eventBus` (see `assets/js/event_bus.js`). This decoupled pattern
-  allows components (both JS and LiveView Hooks) to interact without direct dependencies.
-
-  ### Common Event Types:
-  - `window:open`: Opens a specific window (e.g., `%{id: "marker", action: "edit", index: 0}`)
-  - `window:close`: Closes a specific window
-  - `marker:add_temporary`: Places a new temporary marker on the map
-  - `marker:edit`: Triggers the edit flow for a specific marker
-  - `marker:update`: Updates an existing marker's data
-  - `marker:remove`: Removes a specific marker
-  - `marker:get_data`: Requests data for a specific marker (typically used by the edit window)
-  - `playback:started` / `playback:stopped`: Notifies that history replay state changed
-  - `settings:changed`: Broadcasts updates to user preferences
-  - `notification:show` / `notification:hide`: Manages the display of UI notifications
+  - **Server Synchronization:**
+    - On initial page load, `mount` and `handle_params` determine the active tool from
+      the URL and push a `set_initial_tool` event to the client to synchronize its state.
+    - For tools that require server-side data, the client
+      state manager pushes an `activate_tool` event to the LiveView, which then
+      assigns the necessary data (e.g., form changesets) for rendering.
   """
   use CaseManagerWeb, :live_view
   import CaseManagerWeb.LiveMap.MapComponent
@@ -41,7 +34,6 @@ defmodule CaseManagerWeb.LiveMap.Show do
   @impl true
   def mount(_params, _session, socket) do
     Logger.info("[#{DateTime.utc_now()}] Starting mount")
-    case_positions = get_case_positions()
 
     socket =
       socket
@@ -60,6 +52,26 @@ defmodule CaseManagerWeb.LiveMap.Show do
     end
 
     {:ok, socket}
+  end
+
+  @impl true
+  def handle_params(_params, _url, socket) do
+    # On every patch, re-sync the client's tool state with the server's live_action.
+    # This handles browser back/forward navigation that triggers a patch.
+    if connected?(socket) do
+      tool =
+        case socket.assigns.live_action do
+          :marker -> "marker"
+          :settings -> "settings"
+          :playback -> "playback"
+          _ -> nil
+        end
+
+      push_event(socket, "set_initial_tool", %{tool: tool, payload: %{}})
+    else
+      socket
+    end
+    |> then(&{:noreply, &1})
   end
 
   @impl true
@@ -132,6 +144,11 @@ defmodule CaseManagerWeb.LiveMap.Show do
     }
 
     {:noreply, socket |> push_event("load_tracks", data)}
+  end
+
+  def handle_event("activate_tool", %{"tool" => _tool}, socket) do
+    # For other tools that might be server-backed in the future.
+    {:noreply, socket}
   end
 
   defp get_case_positions do

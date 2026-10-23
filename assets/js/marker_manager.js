@@ -13,9 +13,7 @@ export class MarkerManager {
 
     this._onRemoveMarker = (e) => this.removeMarker(e.detail.index);
     this._onEditMarker = (e) => {
-      window.history.pushState(null, "", "/live-map/marker");
-      eventBus.dispatch("window:open", {
-        id: "marker",
+      window.toolStateManager.setActiveTool("marker", {
         action: "edit",
         index: e.detail.index,
       });

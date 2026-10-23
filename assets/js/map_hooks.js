@@ -24,6 +24,7 @@ import "./marker_window.js";
 import { TrackInspection } from "./track_inspection_tools.js";
 import { PlaybackManager } from "./playback_tools.js";
 import { eventBus } from "./event_bus.js";
+import { toolStateManager } from "./tool_state_manager.js";
 import {
   settingsProvider,
   VISIBILITY,
@@ -35,23 +36,51 @@ import { getThemeIsDark } from "./theme.js";
 import { FPLManager } from "./fpl_manager.js";
 import { VESSEL_LAYER_STATES } from "./constants.js";
 
+/**
+ * Reusable logic for tool windows to react to the centralized ToolStateManager.
+ * Toggles the 'hidden' class and optionally calls a callback when opened.
+ */
+export const registerToolVisibility = (hook, toolId, onOpened) => {
+  hook.toolId = toolId;
+  hook.handleToolStateChange = ({ detail: { activeTool, payload } }) => {
+    if (activeTool === toolId) {
+      console.log(`[ToolVisibility:${toolId}] Opening tool`);
+      hook.el.classList.remove("hidden");
+      if (onOpened) onOpened(payload);
+    } else {
+      hook.el.classList.add("hidden");
+    }
+  };
+  eventBus.on("tool:state_changed", hook.handleToolStateChange);
+
+  // Instantly sync state on mount to prevent race conditions
+  const currentTool = toolStateManager.getActiveTool();
+  if (currentTool === toolId) {
+    hook.el.classList.remove("hidden");
+    if (onOpened) onOpened(toolStateManager.getActiveToolPayload());
+  }
+};
+
+export const unregisterToolVisibility = (hook) => {
+  if (hook.handleToolStateChange) {
+    eventBus.off("tool:state_changed", hook.handleToolStateChange);
+  }
+};
+
 export const WindowTool = {
   mounted() {
-    this.toolId = this.el.dataset.toolId;
-
-    eventBus.on("window:open", (e) => {
-      if (e.detail.id === this.toolId) {
-        this.el.style.display = "block";
-      } else {
-        this.el.style.display = "none";
-      }
-    });
-
-    eventBus.on("window:close", (e) => {
-      if (e.detail.id === this.toolId) {
-        this.el.style.display = "none";
-      }
-    });
+    const toolId = this.el.dataset.toolId;
+    if (!toolId) {
+      console.error(
+        "WindowTool hook requires a data-tool-id attribute",
+        this.el,
+      );
+      return;
+    }
+    registerToolVisibility(this, toolId);
+  },
+  destroyed() {
+    unregisterToolVisibility(this);
   },
 };
 
@@ -67,6 +96,18 @@ export const Mapbox = {
     let mapInitialized = false;
     let fplManager = null;
     let currentMarkerManager = null;
+
+    // Sync state with server on initial load
+    this.handleEvent("set_initial_tool", ({ tool, payload }) => {
+      if (tool) {
+        toolStateManager.setActiveTool(
+          tool,
+          payload,
+          "server",
+          self.pushEvent.bind(self),
+        );
+      }
+    });
 
     this.handleEvent("position_update", (payload) =>
       eventBus.dispatch("position:update", payload),
@@ -149,7 +190,7 @@ export const Mapbox = {
 
     map.getCanvas().style.cursor = "crosshair";
 
-    setupUIInteractivity();
+    setupUIInteractivity.call(this);
 
     window.addEventListener("phx:set-theme", (_e) => {
       const isDark = getThemeIsDark();
@@ -464,10 +505,65 @@ export const Mapbox = {
 
     function setupUIInteractivity() {
       const isEmbedded = el.classList.contains("embedded");
+      const self = this;
 
       new NotificationTools();
 
       if (!isEmbedded) {
+        const toolButtons = {
+          marker: document.getElementById("add-marker-btn"),
+          playback: document.getElementById("playback-toggle-btn"),
+          settings: document.getElementById("settings-btn"),
+        };
+
+        // Handle tool button clicks
+        Object.entries(toolButtons).forEach(([id, btn]) => {
+          if (btn) {
+            btn.addEventListener("click", () => {
+              console.log(`[UI] Tool button clicked: ${id}`);
+              const payload = id === "marker" ? { action: "add" } : {};
+              if (toolStateManager.getActiveTool() === id) {
+                toolStateManager.setActiveTool(
+                  null,
+                  {},
+                  "user",
+                  self.pushEvent.bind(self),
+                );
+              } else {
+                toolStateManager.setActiveTool(
+                  id,
+                  payload,
+                  "user",
+                  self.pushEvent.bind(self),
+                );
+              }
+            });
+          }
+        });
+
+        // Handle button style updates
+        eventBus.on("tool:state_changed", ({ detail: { activeTool } }) => {
+          Object.entries(toolButtons).forEach(([id, btn]) => {
+            if (!btn) return;
+            const isActive = id === activeTool;
+            const activeClasses = (btn.dataset.activeClass || "")
+              .split(" ")
+              .filter((c) => c);
+            const inactiveClasses = (btn.dataset.inactiveClass || "")
+              .split(" ")
+              .filter((c) => c);
+
+            if (isActive) {
+              btn.classList.remove(...inactiveClasses);
+              btn.classList.add(...activeClasses);
+            } else {
+              btn.classList.remove(...activeClasses);
+              btn.classList.add(...inactiveClasses);
+            }
+          });
+        });
+
+        // Handle keyboard shortcuts
         window.addEventListener("keydown", (e) => {
           if (
             e.target.tagName === "INPUT" ||
@@ -476,111 +572,41 @@ export const Mapbox = {
           ) {
             return;
           }
+          const currentTool = toolStateManager.getActiveTool();
           switch (e.key) {
             case "m":
-              eventBus.dispatch("marker:open");
+              e.preventDefault();
+              toolStateManager.setActiveTool(
+                "marker",
+                { action: "add" },
+                "user",
+                self.pushEvent.bind(self),
+              );
               break;
             case ",":
-              document.getElementById("settings-btn")?.click();
+              e.preventDefault();
+              toolStateManager.setActiveTool(
+                "settings",
+                {},
+                "user",
+                self.pushEvent.bind(self),
+              );
               break;
-          }
-        });
-
-        console.log("UI Initialized");
-
-        // Proxy Phoenix JS.dispatch("eventbus") events into our custom EventBus class
-        document.body.addEventListener("eventbus", (e) => {
-          console.log("forwarding event", e);
-          if (e.detail && e.detail.type) {
-            eventBus.dispatch(e.detail.type, e.detail, "phoenix_js");
-          }
-        });
-
-        eventBus.on("history:push_state", (e) => {
-          window.history.pushState(null, "", e.detail.url);
-        });
-
-        eventBus.on("window:toggle", (e) => {
-          const { id, action, url } = e.detail;
-          const btnMap = {
-            marker: "add-marker-btn",
-            playback: "playback-toggle-btn",
-            settings: "settings-btn",
-          };
-          const btnId = btnMap[id];
-          const btn = document.getElementById(btnId);
-          if (!btn) return;
-
-          const activeClasses = btn.dataset.activeClass
-            ? btn.dataset.activeClass.split(" ").filter((c) => c)
-            : [];
-          const isActive =
-            activeClasses.length > 0 &&
-            activeClasses.every((c) => btn.classList.contains(c));
-
-          if (isActive) {
-            eventBus.dispatch("window:close", { id });
-            window.history.pushState(null, "", "/live-map");
-          } else {
-            eventBus.dispatch("window:open", { id, action });
-            if (url) window.history.pushState(null, "", url);
-          }
-        });
-
-        eventBus.on("window:open", (e) => {
-          const btnMap = {
-            marker: "add-marker-btn",
-            playback: "playback-toggle-btn",
-            settings: "settings-btn",
-          };
-          Object.entries(btnMap).forEach(([id, btnId]) => {
-            const btn = document.getElementById(btnId);
-            if (btn && btn.dataset.activeClass && btn.dataset.inactiveClass) {
-              const activeClasses = btn.dataset.activeClass
-                .split(" ")
-                .filter((c) => c);
-              const inactiveClasses = btn.dataset.inactiveClass
-                .split(" ")
-                .filter((c) => c);
-
-              if (id === e.detail.id) {
-                if (inactiveClasses.length)
-                  btn.classList.remove(...inactiveClasses);
-                if (activeClasses.length) btn.classList.add(...activeClasses);
-              } else {
-                if (activeClasses.length)
-                  btn.classList.remove(...activeClasses);
-                if (inactiveClasses.length)
-                  btn.classList.add(...inactiveClasses);
+            case "Escape":
+              if (currentTool) {
+                e.preventDefault();
+                toolStateManager.setActiveTool(
+                  null,
+                  {},
+                  "user",
+                  self.pushEvent.bind(self),
+                );
               }
-            }
-          });
-        });
-
-        eventBus.on("window:close", (e) => {
-          const btnMap = {
-            marker: "add-marker-btn",
-            playback: "playback-toggle-btn",
-            settings: "settings-btn",
-          };
-          const btnId = btnMap[e.detail.id];
-          if (btnId) {
-            const btn = document.getElementById(btnId);
-            if (btn && btn.dataset.activeClass && btn.dataset.inactiveClass) {
-              const activeClasses = btn.dataset.activeClass
-                .split(" ")
-                .filter((c) => c);
-              const inactiveClasses = btn.dataset.inactiveClass
-                .split(" ")
-                .filter((c) => c);
-              if (activeClasses.length) btn.classList.remove(...activeClasses);
-              if (inactiveClasses.length) btn.classList.add(...inactiveClasses);
-            }
+              break;
           }
         });
 
         initializeLayerTogglesUI();
-        // Make showTrack available to popups
         new TrackInspection(map, positionData);
       }
 

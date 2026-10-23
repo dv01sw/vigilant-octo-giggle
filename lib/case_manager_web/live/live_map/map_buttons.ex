@@ -2,8 +2,6 @@ defmodule CaseManagerWeb.LiveMap.MapButtons do
   use Phoenix.Component
 
   attr :id, :string, required: true
-  attr :patch_path, :string, default: nil
-  attr :click, :any, default: nil
   attr :action, :atom, required: true
   attr :current_live_action, :atom, required: true
   attr :icon, :string, required: true
@@ -19,49 +17,25 @@ defmodule CaseManagerWeb.LiveMap.MapButtons do
   attr :class, :string, default: ""
   attr :rest, :global
 
-  def round_button(%{patch_path: patch_path} = assigns) when not is_nil(patch_path) do
-    ~H"""
-    <.link patch={@patch_path} phx-click={@click} {@rest}>
-      <button
-        id={@id}
-        phx-update="ignore"
-        class={[
-          "btn btn-circle text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
-          @class,
-          size_class(@size),
-          if(@current_live_action == @action, do: @active_class, else: @inactive_class)
-        ]}
-        title={@title}
-        data-active-class={@active_class}
-        data-inactive-class={@inactive_class}
-      >
-        <span class={"mdi " <> @icon}></span>
-        <span class="sr-only">{@title}</span>
-      </button>
-    </.link>
-    """
-  end
-
   def round_button(assigns) do
     ~H"""
-    <div phx-click={@click} class="cursor-pointer" {@rest}>
-      <button
-        id={@id}
-        phx-update="ignore"
-        class={[
-          "btn btn-circle text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
-          @class,
-          size_class(@size),
-          if(@current_live_action == @action, do: @active_class, else: @inactive_class)
-        ]}
-        title={@title}
-        data-active-class={@active_class}
-        data-inactive-class={@inactive_class}
-      >
-        <span class={"mdi " <> @icon}></span>
-        <span class="sr-only">{@title}</span>
-      </button>
-    </div>
+    <button
+      id={@id}
+      phx-update="ignore"
+      class={[
+        "btn btn-circle text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
+        @class,
+        size_class(@size),
+        if(@current_live_action == @action, do: @active_class, else: @inactive_class)
+      ]}
+      title={@title}
+      data-active-class={@active_class}
+      data-inactive-class={@inactive_class}
+      {@rest}
+    >
+      <span class={"mdi " <> @icon}></span>
+      <span class="sr-only">{@title}</span>
+    </button>
     """
   end
 

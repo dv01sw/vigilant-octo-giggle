@@ -1,19 +1,6 @@
 defmodule CaseManagerWeb.LiveMap.MapComponent do
   use CaseManagerWeb, :live_component
   alias CaseManagerWeb.LiveMap.MapButtons
-  alias CaseManagerWeb.LiveMap.EventBus
-
-  defp round_button_patch_path(current_live_action, action) do
-    if current_live_action == action do
-      ~p"/live-map"
-    else
-      case action do
-        :marker -> ~p"/live-map/marker"
-        :playback -> ~p"/live-map/playback"
-        _ -> ~p"/live-map"
-      end
-    end
-  end
 
   defp main_layers do
     [
@@ -63,17 +50,9 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       <div class="hidden">
         <a id="edit-marker-link" phx-push="patch" href=""></a>
       </div>
-      <!-- Layer controls -->
       <div class="fixed top-20 left-4 z-2 flex flex-col">
         <MapButtons.round_button
           id="add-marker-btn"
-          click={
-            EventBus.dispatch("window:toggle", %{
-              id: "marker",
-              action: "add",
-              url: ~p"/live-map/marker"
-            })
-          }
           action={:marker}
           current_live_action={@live_action}
           icon="mdi-map-marker-plus"
@@ -83,7 +62,6 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         />
         <MapButtons.round_button
           id="playback-toggle-btn"
-          click={EventBus.dispatch("window:toggle", %{id: "playback", url: ~p"/live-map/playback"})}
           action={:playback}
           current_live_action={@live_action}
           icon="mdi-history"
@@ -93,7 +71,6 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         />
         <MapButtons.round_button
           id="settings-btn"
-          click={EventBus.dispatch("window:toggle", %{id: "settings", url: ~p"/live-map/settings"})}
           action={:settings}
           current_live_action={@live_action}
           icon="mdi-cog"
@@ -143,32 +120,32 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         <div id="import-export-menu" class="hidden flex flex-col gap-1 mb-1">
           <MapButtons.menu_button
             id="import-btn"
-            phx-click={EventBus.dispatch("markers:import")}
+            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("markers:import")}
             icon="mdi-file-import"
             title="Import Markers"
           />
           <MapButtons.menu_button
             id="import-fpl-btn"
-            phx-click={EventBus.dispatch("fpl:import")}
+            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("fpl:import")}
             icon="mdi-file-import"
             title="Import FPL"
           />
           <MapButtons.menu_button
             id="export-btn"
-            phx-click={EventBus.dispatch("markers:export")}
+            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("markers:export")}
             icon="mdi-file-export"
             title="Export Markers"
           />
           <MapButtons.menu_button
             id="remove-all-markers-btn"
-            phx-click={EventBus.dispatch("markers:remove_all")}
+            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("markers:remove_all")}
             icon="mdi-delete-sweep"
             title="Remove all markers"
           />
           <MapButtons.menu_button
             id="clear-fpl-btn"
             class="hidden"
-            phx-click={EventBus.dispatch("fpl:clear")}
+            phx-click={CaseManagerWeb.LiveMap.EventBus.dispatch("fpl:clear")}
             icon="mdi-delete"
             title="Clear FPL"
           />
@@ -198,10 +175,9 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       </div>
       <div
         id="playback-container"
-        class={[
-          "fixed bottom-2 left-1/2 transform -translate-x-1/2 w-2/3 bg-white/80 p-2 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white flex items-center gap-4 z-20",
-          @live_action != :playback and "hidden"
-        ]}
+        class="fixed bottom-2 left-1/2 transform -translate-x-1/2 w-2/3 bg-white/80 p-2 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white flex items-center gap-4 z-20 hidden"
+        phx-hook="WindowTool"
+        data-tool-id="playback"
       >
         <button
           id="play-pause-btn"

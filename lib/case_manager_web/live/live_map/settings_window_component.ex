@@ -5,11 +5,12 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
     ~H"""
     <div
       id="settings-window-container"
-      class="card w-96 bg-base-100 shadow-xl fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50"
-      style={if @live_action != :settings, do: "display: none;", else: "display: block;"}
+      class={[
+        "card w-96 bg-base-100 shadow-xl fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50",
+        @live_action != :settings && "hidden"
+      ]}
       phx-hook=".Settings"
       phx-update="ignore"
-      data-hide={Phoenix.LiveView.JS.hide()}
       data-tool-id="settings"
     >
       <div class="card-body">
@@ -46,53 +47,32 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
           </tbody>
         </table>
         <div class="flex justify-end mt-4">
-          <button
-            phx-click={
-              Phoenix.LiveView.JS.hide(to: "#settings-window-container")
-              |> CaseManagerWeb.LiveMap.EventBus.dispatch("window:close", %{id: "settings"})
-              |> CaseManagerWeb.LiveMap.EventBus.push_local_state(~p"/live-map")
-            }
-            class="btn btn-primary btn-soft"
-          >
+          <button id="settings-done-btn" class="btn btn-primary btn-soft">
             Done
           </button>
         </div>
       </div>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".Settings">
+        import { eventBus } from "@/js/event_bus.js";
         import { settingsProvider, TIME_ZONE, VISIBILITY } from "@/js/settings_provider"
+        import { registerToolVisibility, unregisterToolVisibility } from "@/js/map_hooks";
 
         export default {
           mounted() {
-            this.syncFromProvider()
+            this.syncFromProvider();
+            this.doneBtn = this.el.querySelector("#settings-done-btn");
+
+            // Register for centralized visibility management
+            registerToolVisibility(this, "settings");
 
             // Listen for changes from outside (e.g. quick toggle)
             window.eventBus.on("settings:changed", (e) => {
                this.syncFromProvider()
             })
 
-            window.eventBus.on("window:open", (e) => {
-              if (e.detail.id === "settings") {
-                this.el.style.display = "block";
-              } else {
-                this.el.style.display = "none";
-              }
-            })
-
-            window.eventBus.on("window:close", (e) => {
-              if (e.detail.id === "settings") {
-                this.el.style.display = "none";
-              }
-            })
-
-            window.addEventListener("phx:page-loading-start", (info) => {
-              if (!info.detail.to.endsWith("/live-map/settings")) {
-                if (window.liveSocket && this.el.getAttribute("data-hide")) {
-                  window.liveSocket.execJS(this.el, this.el.getAttribute("data-hide"))
-                } else {
-                  this.el.style.display = "none"
-                }
-              }
-            })
+            this.doneBtn.addEventListener("click", () => {
+              window.toolStateManager.setActiveTool(null);
+            });
 
             this.el.addEventListener("change", (e) => {
               const key = e.target.dataset.key
@@ -119,6 +99,10 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
 
           updated() {
             this.syncFromProvider()
+          },
+
+          destroyed() {
+            unregisterToolVisibility(this);
           },
 
           handleCategoryToggle(category, type, isChecked) {

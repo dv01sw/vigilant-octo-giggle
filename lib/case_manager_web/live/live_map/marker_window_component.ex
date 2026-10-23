@@ -1,16 +1,17 @@
 defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
   use CaseManagerWeb, :live_component
 
-  attr :live_action, :atom, required: true
-  attr :marker_id_to_edit, :any, default: nil
-
   def render(assigns) do
     ~H"""
     <div
       id="place-marker-window"
-      class="card w-100 bg-base-100 shadow-xl fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50"
+      class={[
+        "card w-100 bg-base-100 shadow-xl fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50",
+        @live_action != :marker && "hidden"
+      ]}
       phx-hook=".MarkerWindowHook"
-      style={if @live_action != :marker, do: "display: none;", else: "display: block;"}
+      phx-update="ignore"
+      data-tool-id="marker"
     >
       <div class="card-body">
         <h3 id="marker-window-title" class="card-title">
@@ -49,9 +50,9 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
             </color-picker>
           </div>
           <div class="card-actions justify-end">
-            <.link patch={~p"/live-map"} class="btn" id="cancel-place-marker">
+            <button type="button" class="btn" id="cancel-place-marker">
               Cancel
-            </.link>
+            </button>
             <button
               id="marker-form-submit-btn"
               type="submit"
@@ -69,6 +70,7 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
           isCoordinatesParserSuccess,
         } from "coordinate-formats";
         import { eventBus } from "@/js/event_bus.js";
+        import { registerToolVisibility, unregisterToolVisibility } from "@/js/map_hooks";
 
         export default {
           mounted() {
@@ -79,24 +81,14 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
             this.colorPicker = this.el.querySelector("#marker-color-picker");
             this.parserSuggestions = this.el.querySelector("#parser-suggestions");
             this.editIndexInput = this.el.querySelector("#marker-edit-index");
+            this.cancelBtn = this.el.querySelector("#cancel-place-marker");
 
             this.userEditedCoords = false;
 
-            this.initForm("add");
-
-            eventBus.on("window:open", (e) => {
-              if (e.detail.id === "marker") {
-                this.initForm(e.detail.action, e.detail.index);
-                this.el.style.display = "block";
-              } else {
-                this.el.style.display = "none";
-              }
-            });
-
-            eventBus.on("window:close", (e) => {
-              if (e.detail.id === "marker") {
-                this.el.style.display = "none";
-              }
+            // Register for centralized visibility management
+            registerToolVisibility(this, "marker", (payload) => {
+              const { action, index } = payload || {};
+              this.initForm(action, index);
             });
 
             this.coordsInput.addEventListener("input", (e) => {
@@ -104,11 +96,9 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
               this.updateParserSuggestions(e.target.value);
             });
 
-            this.cancelBtn = this.el.querySelector("#cancel-place-marker");
             this.cancelBtn.addEventListener("click", (e) => {
               e.preventDefault();
-              this.el.style.display = "none";
-              window.history.pushState(null, "", "/live-map");
+              window.toolStateManager.setActiveTool(null);
             });
 
             this.form.addEventListener("submit", (e) => {
@@ -117,14 +107,15 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
             });
 
             this.keydownHandler = (e) => {
-              if (e.key === "Escape" && this.el.style.display === "block") {
-                this.cancelBtn.click();
+              if (e.key === "Escape" && !this.el.classList.contains("hidden")) {
+                window.toolStateManager.setActiveTool(null);
               }
             };
             window.addEventListener("keydown", this.keydownHandler);
           },
 
           destroyed() {
+            unregisterToolVisibility(this);
             window.removeEventListener("keydown", this.keydownHandler);
           },
 
@@ -208,8 +199,7 @@ defmodule CaseManagerWeb.LiveMap.MarkerWindowComponent do
                   parserIndex,
                 });
               }
-              this.el.style.display = "none";
-              this.cancelBtn.click();
+              window.toolStateManager.setActiveTool(null);
             }
           }
         }

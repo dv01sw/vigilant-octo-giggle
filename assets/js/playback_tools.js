@@ -43,17 +43,12 @@ export class PlaybackManager {
   }
 
   setupEventListeners() {
-    eventBus.on("window:open", (e) => {
-      if (e.detail.id === "playback") {
-        if (!this.active) this.toggle();
-      } else if (this.active) {
+    eventBus.on("tool:state_changed", (e) => {
+      const isPlaybackTool = e.detail.activeTool === "playback";
+      if (isPlaybackTool && !this.active) {
         this.toggle();
-      }
-    });
-
-    eventBus.on("window:close", (e) => {
-      if (e.detail.id === "playback") {
-        if (this.active) this.toggle();
+      } else if (!isPlaybackTool && this.active) {
+        this.toggle();
       }
     });
 
@@ -126,7 +121,6 @@ export class PlaybackManager {
 
       this.currentTime = this.startTime;
 
-      this.playbackContainer.classList.remove("hidden");
       coordinatesDisplay.classList.add("hidden");
       eventBus.dispatch("notification:show", {
         id: "playback-notification",
@@ -143,7 +137,6 @@ export class PlaybackManager {
       eventBus.dispatch("playback:started");
       this.start();
     } else {
-      this.playbackContainer.classList.add("hidden");
       coordinatesDisplay.classList.remove("hidden");
       eventBus.dispatch("notification:hide", { id: "playback-notification" });
 
