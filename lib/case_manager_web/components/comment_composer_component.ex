@@ -89,7 +89,10 @@ defmodule CaseManagerWeb.CommentComposerComponent do
             <span class="sr-only">Unordered List</span>
           </md-unordered-list>
           <upload-button>
-            <label for={@uploads.attachments.ref}>
+            <label
+              for={@uploads.attachments.ref}
+              class="cursor-pointer rounded px-1 pb-1 pt-0.5 hover:bg-gray-200"
+            >
               <.icon name="hero-paper-clip" class="h-5 w-5" />
               <span class="sr-only">Add file</span>
             </label>
