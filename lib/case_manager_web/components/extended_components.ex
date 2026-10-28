@@ -324,6 +324,8 @@ defmodule CaseManagerWeb.ExtendedComponents do
     <% else %>
       <a
         href={~p"/attachments/#{@attachment.id}/file"}
+        target="_blank"
+        rel="noopener noreferrer"
         class={[
           "group flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 shadow-sm transition hover:border-primary/40 hover:bg-base-200/60",
           @class

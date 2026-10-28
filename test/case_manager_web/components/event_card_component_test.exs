@@ -146,6 +146,13 @@ defmodule CaseManagerWeb.EventCardComponentTest do
     assert rendered =~ "evidence-photo.png"
     assert rendered =~ ~s(href="/attachments/456/file")
     assert rendered =~ "example.pdf"
+
+    document = LazyHTML.from_fragment(rendered)
+
+    assert LazyHTML.filter(
+             document,
+             ~s(a[href="/attachments/456/file"][target="_blank"][rel="noopener noreferrer"])
+           ) != []
   end
 
   defp email_event_fixture do
