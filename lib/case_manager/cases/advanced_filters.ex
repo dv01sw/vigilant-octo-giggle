@@ -9,7 +9,7 @@ defmodule CaseManager.Cases.AdvancedFilters do
 
   defmacro resolved_departure_country(case_country, place_country) do
     quote do
-      fragment("COALESCE(?, ?)", unquote(case_country), unquote(place_country))
+      fragment("COALESCE(?, ?)", unquote(place_country), unquote(case_country))
     end
   end
 
