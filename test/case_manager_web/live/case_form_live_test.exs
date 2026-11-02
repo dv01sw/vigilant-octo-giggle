@@ -143,6 +143,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
   describe "CaseForm with ops role" do
     setup [:login_ops]
 
+    @tag capture_log: true
     test "rejects a crafted restricted status", %{conn: conn} do
       case = case_fixture(%{status: :open})
       {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")
@@ -160,6 +161,7 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
   describe "CaseForm with ops_admin role" do
     setup [:login_ops_admin]
 
+    @tag capture_log: true
     test "rejects a crafted restricted status", %{conn: conn} do
       case = case_fixture(%{status: :open})
       {:ok, view, _html} = live(conn, ~p"/cases/#{case}/edit")

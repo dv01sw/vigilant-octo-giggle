@@ -146,6 +146,7 @@ defmodule CaseManagerWeb.ActorLiveTest do
       refute has_element?(show_live, "#actor-merge-link")
     end
 
+    @tag capture_log: true
     test "forged edit submission does not update an actor", %{conn: conn, actor: actor} do
       {:ok, show_live, _html} = live(conn, ~p"/actors/#{actor}")
 
