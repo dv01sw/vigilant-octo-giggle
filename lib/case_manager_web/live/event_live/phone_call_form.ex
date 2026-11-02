@@ -3,6 +3,37 @@ defmodule CaseManagerWeb.EventLive.PhoneCallForm do
 
   attr :metadata, :map, required: true
 
+  def create_fields(assigns) do
+    ~H"""
+    <.phone_call_form metadata={@metadata} />
+    """
+  end
+
+  attr :form, :any, required: true
+  attr :metadata, :map, required: true
+
+  def edit_fields(assigns) do
+    ~H"""
+    <.phone_call_form metadata={@metadata} />
+    <.input
+      field={@form[:cases]}
+      type="select"
+      label="Associated cases"
+      multiple
+      autocomplete="on"
+      options={Enum.map(CaseManager.Cases.list_open_cases(), &{&1.name, &1.id})}
+      value={if is_list(@form.data.cases), do: Enum.map(@form.data.cases, & &1.id), else: []}
+    />
+    """
+  end
+
+  def prepare_params(params) do
+    notes = get_in(params, ["metadata", "notes"]) || ""
+    Map.put(params, "body", if(String.trim(notes) == "", do: "Phone call", else: notes))
+  end
+
+  attr :metadata, :map, required: true
+
   def phone_call_form(assigns) do
     ~H"""
     <div

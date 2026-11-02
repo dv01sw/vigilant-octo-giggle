@@ -7,6 +7,8 @@ defmodule CaseManagerWeb.EventLiveTest do
 
   import CaseManagerWeb.LoginUtils
 
+  alias CaseManager.Events
+
   @create_attrs %{
     body: "some body",
     title: "some title"
@@ -118,7 +120,8 @@ defmodule CaseManagerWeb.EventLiveTest do
       assert html =~ "some title"
     end
 
-    test "updates event in listing", %{conn: conn, event: event} do
+    test "updates event in listing", %{conn: conn} do
+      event = event_fixture(%{type: "log_entry"})
       {:ok, index_live, _html} = live(conn, ~p"/events")
 
       assert index_live |> element("#events-#{event.id} a", "Edit") |> render_click() =~
@@ -188,7 +191,8 @@ defmodule CaseManagerWeb.EventLiveTest do
       assert html =~ "show-proof.png"
     end
 
-    test "updates event within modal", %{conn: conn, event: event} do
+    test "updates event within modal", %{conn: conn} do
+      event = event_fixture(%{type: "log_entry"})
       {:ok, show_live, _html} = live(conn, ~p"/events/#{event}")
 
       assert show_live |> element("a", "Edit") |> render_click() =~
@@ -209,6 +213,48 @@ defmodule CaseManagerWeb.EventLiveTest do
       html = render(show_live)
       assert html =~ "Event updated successfully"
       assert html =~ "some updated body"
+    end
+
+    test "does not offer editing for an unregistered type", %{conn: conn, event: event} do
+      {:ok, index_live, _html} = live(conn, ~p"/events")
+      refute has_element?(index_live, "#events-#{event.id} a", "Edit Event")
+
+      {:ok, show_live, _html} = live(conn, ~p"/events/#{event}")
+      refute has_element?(show_live, "a", "Edit event")
+
+      assert {:error, {:live_redirect, %{to: path}}} = live(conn, ~p"/events/#{event}/edit")
+      assert path == ~p"/events/#{event}"
+
+      assert {:error, {:live_redirect, %{to: show_path}}} =
+               live(conn, ~p"/events/#{event}/show/edit")
+
+      assert show_path == ~p"/events/#{event}"
+    end
+
+    test "edits phone call details", %{conn: conn} do
+      event =
+        event_fixture(%{
+          type: "phone_call",
+          body: "Old notes",
+          metadata: %{"number" => "123", "direction" => "incoming", "notes" => "Old notes"}
+        })
+
+      {:ok, show_live, _html} = live(conn, ~p"/events/#{event}/show/edit")
+      assert has_element?(show_live, "#phone-call-fields")
+
+      show_live
+      |> form("#event-form",
+        event: %{
+          metadata: %{"number" => "456", "direction" => "outgoing", "notes" => "New notes"}
+        }
+      )
+      |> render_submit()
+
+      updated = Events.get_event!(event.id)
+      assert updated.type == "phone_call"
+      assert updated.body == "New notes"
+      assert updated.metadata["number"] == "456"
+      assert updated.metadata["direction"] == "outgoing"
     end
   end
 end

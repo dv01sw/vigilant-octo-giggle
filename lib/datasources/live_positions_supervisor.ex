@@ -1,9 +1,4 @@
 defmodule Datasources.LivePositionsSupervisor do
-  # Mandatory for protocol
-  def event_type, do: ""
-  def icon_class, do: ""
-  def color, do: ""
-
   use Supervisor
   require Logger
 

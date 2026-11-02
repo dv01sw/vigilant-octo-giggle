@@ -19,7 +19,7 @@
         <.event_card event={event} navigate_to={~p"/events/#{event}"}>
           <:actions>
             <.link
-              :if={can(@current_scope.user) |> update?(Event)}
+              :if={EventTypes.editable?(event.type) && can(@current_scope.user) |> update?(Event)}
               patch={~p"/events/#{event}/edit"}
             >
               {gettext("Edit Event")}

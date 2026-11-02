@@ -1,8 +1,8 @@
 defmodule CaseManagerWeb.EventLive.FormSmall do
   use CaseManagerWeb, :live_component
 
-  import CaseManagerWeb.CommentComposerComponent
-  import CaseManagerWeb.EventLive.PhoneCallForm
+  import CaseManagerWeb.DynamicEventComponent
+  alias CaseManager.EventTypes
   alias CaseManager.Events
   alias CaseManager.Uploads
 
@@ -25,22 +25,15 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
           type="button_group"
           field={@form[:type]}
           wrapper_class="flex justify-center"
-          options={[
-            {"log_entry", "Log Entry", "hero-chat-bubble-left-right"},
-            {"phone_call", "Phone Call", "hero-phone"}
-          ]}
+          options={EventTypes.create_options()}
         />
 
-        <.comment_composer
-          :if={@form[:type].value == "log_entry"}
+        <.dynamic_event
+          module={@form_module}
+          function={@form_function}
           form={@form}
           uploads={@uploads}
           target={@myself}
-          textarea_id="event_form_small_textarea"
-          placeholder={gettext("Add a new comment")}
-        />
-        <.phone_call_form
-          :if={@form[:type].value == "phone_call"}
           metadata={@phone_call_metadata}
         />
         <:actions>
@@ -103,10 +96,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
             |> update(:uploaded_files, &(&1 ++ uploaded_files))
             |> put_flash(
               :info,
-              if(event.type == "phone_call",
-                do: "Phone call created successfully",
-                else: "Comment created successfully"
-              )
+              EventTypes.success_message(event.type)
             )
             |> push_patch(to: ~p"/cases/#{event_params["cases"]}")
           }
@@ -125,17 +115,24 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
   end
 
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do
+    type = Ecto.Changeset.get_field(changeset, :type)
+    {form_module, form_function} = EventTypes.form(type, :create)
+
     socket
     |> assign(:form, to_form(changeset))
+    |> assign(:form_module, form_module)
+    |> assign(:form_function, form_function)
     |> assign(:phone_call_metadata, Ecto.Changeset.get_field(changeset, :metadata) || %{})
   end
 
-  defp prepare_event_params(%{"type" => "phone_call"} = params) do
-    notes = get_in(params, ["metadata", "notes"]) || ""
-    Map.put(params, "body", if(String.trim(notes) == "", do: "Phone call", else: notes))
-  end
+  defp prepare_event_params(params) do
+    type = Map.get(params, "type", "log_entry")
+    type = if EventTypes.composer?(type), do: type, else: "log_entry"
 
-  defp prepare_event_params(params), do: params
+    params
+    |> Map.put("type", type)
+    |> then(&EventTypes.prepare_params(type, &1))
+  end
 
   defp maybe_allow_attachments_upload(socket) do
     if upload_allowed?(socket, :attachments) do

@@ -3,6 +3,7 @@ defmodule CaseManagerWeb.EventLive.Show do
   import Ecto.Query, only: [preload: 2]
 
   alias CaseManager.Events.Event
+  alias CaseManager.EventTypes
 
   @impl true
   def resource_module, do: Event
@@ -20,9 +21,14 @@ defmodule CaseManagerWeb.EventLive.Show do
 
   @impl true
   def handle_params(%{"id" => _id}, _, socket) do
-    {:noreply,
-     socket
-     |> assign(:page_title, page_title(socket.assigns.live_action))}
+    socket = assign(socket, :page_title, page_title(socket.assigns.live_action))
+
+    if socket.assigns.live_action == :edit &&
+         !EventTypes.editable?(socket.assigns.loaded_resource.type) do
+      {:noreply, push_patch(socket, to: ~p"/events/#{socket.assigns.loaded_resource}")}
+    else
+      {:noreply, socket}
+    end
   end
 
   defp page_title(:show), do: "Show Event"

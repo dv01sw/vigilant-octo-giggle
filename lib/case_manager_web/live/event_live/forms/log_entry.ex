@@ -1,0 +1,39 @@
+defmodule CaseManagerWeb.EventLive.Forms.LogEntry do
+  use CaseManagerWeb, :html
+
+  import CaseManagerWeb.CommentComposerComponent
+
+  attr :form, :any, required: true
+  attr :uploads, :any, required: true
+  attr :target, :any, required: true
+
+  def create_fields(assigns) do
+    ~H"""
+    <.comment_composer
+      form={@form}
+      uploads={@uploads}
+      target={@target}
+      textarea_id="event_form_small_textarea"
+      placeholder={gettext("Add a new comment")}
+    />
+    """
+  end
+
+  attr :form, :any, required: true
+
+  def edit_fields(assigns) do
+    ~H"""
+    <.input field={@form[:title]} type="text" label="Title" />
+    <.input field={@form[:body]} type="textarea" label="Body" />
+    <.input
+      field={@form[:cases]}
+      type="select"
+      label="Associated cases"
+      multiple
+      autocomplete="on"
+      options={Enum.map(CaseManager.Cases.list_open_cases(), &{&1.name, &1.id})}
+      value={if is_list(@form.data.cases), do: Enum.map(@form.data.cases, & &1.id), else: []}
+    />
+    """
+  end
+end

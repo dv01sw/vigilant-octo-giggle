@@ -5,6 +5,7 @@ defmodule CaseManagerWeb.EventLive.Index do
 
   alias CaseManager.Events
   alias CaseManager.Events.Event
+  alias CaseManager.EventTypes
 
   import CaseManagerWeb.EventCardComponent
 
@@ -32,15 +33,21 @@ defmodule CaseManagerWeb.EventLive.Index do
   end
 
   defp apply_action(socket, :edit, %{"id" => _id}) do
-    socket
-    |> assign(:page_title, "Edit Event")
-    |> assign(:event, socket.assigns.loaded_resource)
+    event = socket.assigns.loaded_resource
+
+    if EventTypes.editable?(event.type) do
+      socket
+      |> assign(:page_title, "Edit Event")
+      |> assign(:event, event)
+    else
+      push_navigate(socket, to: ~p"/events/#{event}")
+    end
   end
 
   defp apply_action(socket, :new, _params) do
     socket
     |> assign(:page_title, "Add Manual Event")
-    |> assign(:event, %Event{})
+    |> assign(:event, %Event{type: "manual"})
   end
 
   defp apply_action(socket, :index, _params) do

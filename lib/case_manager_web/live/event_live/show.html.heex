@@ -4,7 +4,10 @@
     <:subtitle>This is a event record from your database.</:subtitle>
     <:actions>
       <.link
-        :if={can(@current_scope.user) |> update?(Event)}
+        :if={
+          EventTypes.editable?(@loaded_resource.type) &&
+            can(@current_scope.user) |> update?(Event)
+        }
         patch={~p"/events/#{@loaded_resource}/show/edit"}
         phx-click={JS.push_focus()}
       >
