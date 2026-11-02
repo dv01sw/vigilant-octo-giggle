@@ -3,7 +3,6 @@ defmodule CaseManager.EventTypes do
 
   alias CaseManagerWeb.EventCardBodies
   alias CaseManagerWeb.EventLive.Forms
-  alias CaseManagerWeb.EventLive.PhoneCallForm
 
   @default %{
     icon: "hero-paper-airplane",
@@ -35,10 +34,10 @@ defmodule CaseManager.EventTypes do
         composer_order: 2,
         body: EventCardBodies.PhoneCall,
         title: {EventCardBodies.PhoneCall, :title},
-        prepare_params: {PhoneCallForm, :prepare_params},
+        prepare_params: {Forms.PhoneCall, :prepare_params},
         success_message: "Phone call created successfully",
-        create_form: {PhoneCallForm, :create_fields},
-        edit_form: {PhoneCallForm, :edit_fields},
+        create_form: {Forms.PhoneCall, :create_fields},
+        edit_form: {Forms.PhoneCall, :edit_fields},
         avatar?: false
     },
     "manual" => %{@default | create_form: {Forms.Manual, :create_fields}}

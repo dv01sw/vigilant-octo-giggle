@@ -353,6 +353,27 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert render(show_live) =~ "Phone call created successfully"
     end
 
+    test "switches comment types inside the message pane", %{conn: conn, caseStruct: case} do
+      {:ok, show_live, _html} = live(conn, ~p"/cases/#{case}")
+
+      assert has_element?(show_live, "[data-dual-pane-layout]")
+      assert has_element?(show_live, "#right-column #event_form_small_textarea")
+
+      show_live
+      |> form("#event-form", event: %{type: "phone_call"})
+      |> render_change()
+
+      assert has_element?(show_live, "#right-column #event-form")
+      refute has_element?(show_live, "#right-column #event_form_small_textarea")
+
+      show_live
+      |> form("#event-form", event: %{type: "log_entry"})
+      |> render_change()
+
+      assert has_element?(show_live, "#right-column #event_form_small_textarea")
+      assert has_element?(show_live, "#left-column")
+    end
+
     test "allows a phone call without metadata", %{conn: conn, caseStruct: case} do
       {:ok, show_live, _html} = live(conn, ~p"/cases/#{case}")
 

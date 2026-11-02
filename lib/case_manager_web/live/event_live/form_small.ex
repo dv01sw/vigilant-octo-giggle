@@ -34,7 +34,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
           form={@form}
           uploads={@uploads}
           target={@myself}
-          metadata={@phone_call_metadata}
+          metadata={@metadata}
         />
         <:actions>
           <.button
@@ -122,7 +122,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
     |> assign(:form, to_form(changeset))
     |> assign(:form_module, form_module)
     |> assign(:form_function, form_function)
-    |> assign(:phone_call_metadata, Ecto.Changeset.get_field(changeset, :metadata) || %{})
+    |> assign(:metadata, Ecto.Changeset.get_field(changeset, :metadata) || %{})
   end
 
   defp prepare_event_params(params) do

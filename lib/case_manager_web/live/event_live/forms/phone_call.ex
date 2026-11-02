@@ -1,4 +1,4 @@
-defmodule CaseManagerWeb.EventLive.PhoneCallForm do
+defmodule CaseManagerWeb.EventLive.Forms.PhoneCall do
   use CaseManagerWeb, :html
 
   attr :metadata, :map, required: true
