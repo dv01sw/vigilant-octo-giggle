@@ -110,7 +110,7 @@ defmodule CaseManagerWeb.CaseControllerTest do
           %{
             body: "Test event body",
             title: "Test event title",
-            type: "manual"
+            type: "log_entry"
           }
         ]
       }
@@ -132,7 +132,7 @@ defmodule CaseManagerWeb.CaseControllerTest do
       [event] = case_with_events.events
       assert event.body == "Test event body"
       assert event.title == "Test event title"
-      assert event.type == "manual"
+      assert event.type == "log_entry"
 
       # Now retrieve again, using API
       conn = get(conn, ~p"/api/cases/#{case_struct}")
@@ -199,7 +199,7 @@ defmodule CaseManagerWeb.CaseControllerTest do
           %{
             body: "Second event body",
             title: "Second event",
-            type: "manual"
+            type: "log_entry"
           }
         ]
       }
@@ -218,7 +218,7 @@ defmodule CaseManagerWeb.CaseControllerTest do
       assert "First event" in event_titles
       assert "Second event" in event_titles
       assert "alert" in event_types
-      assert "manual" in event_types
+      assert "log_entry" in event_types
     end
 
     test "renders errors when data is invalid", %{conn: conn, case_struct: case_struct} do

@@ -276,7 +276,7 @@ defmodule CaseManager.EventsTest do
         source_id: "new-source",
         title: "New Event",
         body: "New Body",
-        type: "manual"
+        type: "log_entry"
       }
 
       assert {:ok, event} = Events.create_or_update_event_from_source_id(attrs)
@@ -286,13 +286,13 @@ defmodule CaseManager.EventsTest do
 
     test "updates existing event when matching source_id exists" do
       existing =
-        event_fixture(%{source_id: "existing-source", title: "Old Title", type: "manual"})
+        event_fixture(%{source_id: "existing-source", title: "Old Title", type: "log_entry"})
 
       attrs = %{
         source_id: "existing-source",
         title: "Updated Title",
         body: "Updated Body",
-        type: "manual"
+        type: "log_entry"
       }
 
       assert {:ok, event} = Events.create_or_update_event_from_source_id(attrs)
@@ -308,7 +308,7 @@ defmodule CaseManager.EventsTest do
         source_id: "new-source-with-case",
         title: "New Event",
         body: "New Body",
-        type: "manual",
+        type: "log_entry",
         cases: [case_one]
       }
 
@@ -327,7 +327,7 @@ defmodule CaseManager.EventsTest do
         event_fixture(%{
           source_id: "existing-source-with-case",
           title: "Old Title",
-          type: "manual",
+          type: "log_entry",
           body: "Blah",
           cases: [case_one]
         })
@@ -338,7 +338,7 @@ defmodule CaseManager.EventsTest do
         source_id: "existing-source-with-case",
         title: "Updated Title",
         body: "Updated Body",
-        type: "manual",
+        type: "log_entry",
         cases: [case_two]
       }
 
@@ -356,7 +356,7 @@ defmodule CaseManager.EventsTest do
 
       existing =
         event_fixture(%{
-          type: "manual",
+          type: "log_entry",
           source_id: "snapshot-clear",
           title: "Old title",
           from: "Old sender",
@@ -367,7 +367,7 @@ defmodule CaseManager.EventsTest do
 
       assert {:ok, updated_event} =
                Events.create_or_update_event_from_source_id(%{
-                 type: "manual",
+                 type: "log_entry",
                  source_id: "snapshot-clear",
                  body: "New body"
                })
@@ -383,7 +383,7 @@ defmodule CaseManager.EventsTest do
     test "source update rolls back when omitted body and attachments would leave an empty event" do
       existing =
         event_fixture(%{
-          type: "manual",
+          type: "log_entry",
           source_id: "snapshot-invalid",
           body: nil,
           attachments: [%{path: "uploads/source-required.pdf"}]
@@ -391,7 +391,7 @@ defmodule CaseManager.EventsTest do
 
       assert_raise Ecto.InvalidChangesetError, fn ->
         Events.create_or_update_event_from_source_id(%{
-          type: "manual",
+          type: "log_entry",
           source_id: "snapshot-invalid"
         })
       end
@@ -402,11 +402,11 @@ defmodule CaseManager.EventsTest do
     end
 
     test "source update accepts an attachment without a body" do
-      existing = event_fixture(%{type: "manual", source_id: "snapshot-file"})
+      existing = event_fixture(%{type: "log_entry", source_id: "snapshot-file"})
 
       assert {:ok, updated_event} =
                Events.create_or_update_event_from_source_id(%{
-                 type: "manual",
+                 type: "log_entry",
                  source_id: "snapshot-file",
                  attachments: [%{path: "uploads/source-new.pdf"}]
                })
@@ -419,7 +419,7 @@ defmodule CaseManager.EventsTest do
     test "source update replaces supplied attachments" do
       existing =
         event_fixture(%{
-          type: "manual",
+          type: "log_entry",
           source_id: "snapshot-replace-file",
           body: nil,
           attachments: [%{path: "uploads/source-before.pdf"}]
@@ -427,7 +427,7 @@ defmodule CaseManager.EventsTest do
 
       assert {:ok, updated_event} =
                Events.create_or_update_event_from_source_id(%{
-                 type: "manual",
+                 type: "log_entry",
                  source_id: "snapshot-replace-file",
                  attachments: [%{path: "uploads/source-after.pdf"}]
                })

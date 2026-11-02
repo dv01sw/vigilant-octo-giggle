@@ -3,7 +3,7 @@
     All CaseManager
     <:actions>
       <.link :if={can(@current_scope.user) |> create?(Event)} patch={~p"/events/new"}>
-        <.button class="bg-calypso-700">New manual Event</.button>
+        <.button class="bg-calypso-700">New Log Entry</.button>
       </.link>
     </:actions>
   </.header>

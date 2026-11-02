@@ -1,4 +1,4 @@
-defmodule CaseManagerWeb.EventCardBodies.PhoneCall do
+defmodule CaseManager.EventTypes.PhoneCall.Body do
   use CaseManagerWeb, :html
 
   attr :event, :map, required: true

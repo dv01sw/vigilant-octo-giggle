@@ -46,8 +46,8 @@ defmodule CaseManagerWeb.EventLive.Index do
 
   defp apply_action(socket, :new, _params) do
     socket
-    |> assign(:page_title, "Add Manual Event")
-    |> assign(:event, %Event{type: "manual"})
+    |> assign(:page_title, "New Log Entry")
+    |> assign(:event, %Event{type: EventTypes.LogEntry.type()})
   end
 
   defp apply_action(socket, :index, _params) do

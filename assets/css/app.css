@@ -6,6 +6,7 @@
 @source "../js";
 @source "../../lib/case_manager_web";
 @source "../../lib/datasources";
+@source "../../lib/event_types";
 @source "../../lib/case_manager/fetch_supervisor.ex";
 
 /* A Tailwind plugin that makes "hero-#{ICON}" classes available.

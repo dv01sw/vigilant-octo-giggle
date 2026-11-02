@@ -1,4 +1,4 @@
-defmodule CaseManagerWeb.EventLive.Forms.Manual do
+defmodule CaseManager.EventTypes.LogEntry.StandaloneForm do
   use CaseManagerWeb, :html
 
   attr :form, :any, required: true

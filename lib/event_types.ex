@@ -1,14 +1,26 @@
 defmodule CaseManager.EventTypes do
-  @moduledoc "Core event presentation and forms."
+  @moduledoc "Event presentation and forms."
 
   alias CaseManagerWeb.EventCardBodies
-  alias CaseManagerWeb.EventLive.Forms
+
+  @types_dir Path.join(__DIR__, "event_types")
+  @external_resource @types_dir
+  @definition_paths Path.wildcard(Path.join([@types_dir, "*", "definition.ex"]))
+
+  @type_modules Enum.map(@definition_paths, fn path ->
+                  path
+                  |> Path.dirname()
+                  |> Path.basename()
+                  |> Macro.camelize()
+                  |> then(&Module.concat(__MODULE__, &1))
+                end)
 
   @default %{
     icon: "hero-paper-airplane",
     color: :red,
     body: EventCardBodies.Generic,
     create_form: nil,
+    new_form: nil,
     edit_form: nil,
     avatar?: true,
     label: nil,
@@ -18,44 +30,28 @@ defmodule CaseManager.EventTypes do
     success_message: "Comment created successfully"
   }
 
-  @types %{
-    "log_entry" => %{
-      @default
-      | icon: "hero-chat-bubble-left-right",
-        label: "Log Entry",
-        composer_order: 1,
-        create_form: {Forms.LogEntry, :create_fields},
-        edit_form: {Forms.LogEntry, :edit_fields}
-    },
-    "phone_call" => %{
-      @default
-      | icon: {EventCardBodies.PhoneCall, :icon},
-        label: "Phone Call",
-        composer_order: 2,
-        body: EventCardBodies.PhoneCall,
-        title: {EventCardBodies.PhoneCall, :title},
-        prepare_params: {Forms.PhoneCall, :prepare_params},
-        success_message: "Phone call created successfully",
-        create_form: {Forms.PhoneCall, :create_fields},
-        edit_form: {Forms.PhoneCall, :edit_fields},
-        avatar?: false
-    },
-    "manual" => %{@default | create_form: {Forms.Manual, :create_fields}}
-  }
+  def registered_types, do: Map.keys(registry())
 
-  def get(type), do: Map.get(@types, type, @default)
+  def get(type), do: Map.get(registry(), type, @default)
   def body(type), do: get(type).body
   def color(type), do: get(type).color
+
+  def form(type, :new) do
+    definition = get(type)
+    definition.new_form || definition.create_form
+  end
+
   def form(type, action), do: Map.get(get(type), form_key(action))
   def editable?(type), do: not is_nil(form(type, :edit))
   def composer?(type), do: not is_nil(get(type).composer_order)
-  def avatar?(type), do: get(type).avatar?
 
   def fragments(type),
     do: Application.get_env(:case_manager, :event_fragments, %{}) |> Map.get(type, [])
 
+  def avatar?(type), do: get(type).avatar?
+
   def create_options do
-    @types
+    registry()
     |> Enum.filter(fn {_type, definition} -> definition.composer_order end)
     |> Enum.sort_by(fn {_type, definition} -> definition.composer_order end)
     |> Enum.map(fn {type, definition} ->
@@ -94,6 +90,17 @@ defmodule CaseManager.EventTypes do
   defp resolve(value, _argument), do: value
 
   defp form_key(:create), do: :create_form
-  defp form_key(:new), do: :create_form
   defp form_key(:edit), do: :edit_form
+
+  defp registry do
+    Enum.reduce(@type_modules, %{}, fn module, types ->
+      type = module.type()
+
+      if Map.has_key?(types, type) do
+        raise ArgumentError, "duplicate event type: #{inspect(type)}"
+      end
+
+      Map.put(types, type, Map.merge(@default, module.definition()))
+    end)
+  end
 end

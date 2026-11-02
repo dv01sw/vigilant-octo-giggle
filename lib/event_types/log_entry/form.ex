@@ -1,4 +1,4 @@
-defmodule CaseManagerWeb.EventLive.Forms.LogEntry do
+defmodule CaseManager.EventTypes.LogEntry.Form do
   use CaseManagerWeb, :html
 
   import CaseManagerWeb.CommentComposerComponent

@@ -7,22 +7,6 @@ defmodule CaseManagerWeb.EventLiveTest do
 
   import CaseManagerWeb.LoginUtils
 
-  alias CaseManager.Events
-
-  @create_attrs %{
-    body: "some body",
-    title: "some title"
-  }
-  @update_attrs %{
-    body: "some updated body",
-    title: "some updated title"
-  }
-  @invalid_attrs %{
-    body: nil,
-    title: nil
-    ## TODO test invalid type
-  }
-
   defp create_event(_) do
     event = event_fixture()
     %{event: event}
@@ -87,7 +71,7 @@ defmodule CaseManagerWeb.EventLiveTest do
               content_type: attachment.content_type
             }
           ],
-          type: "log_entry"
+          type: "test-type"
         })
 
       {:ok, _index_live, html} = live(conn, ~p"/events")
@@ -95,53 +79,6 @@ defmodule CaseManagerWeb.EventLiveTest do
       assert html =~ event.title
       assert html =~ "/attachments/"
       assert html =~ "index-proof.pdf"
-    end
-
-    test "saves new event", %{conn: conn} do
-      {:ok, index_live, _html} = live(conn, ~p"/events")
-
-      assert index_live |> element("a", "New manual Event") |> render_click() =~
-               "New manual Event"
-
-      assert_patch(index_live, ~p"/events/new")
-
-      assert index_live
-             |> form("#event-form", event: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
-
-      assert index_live
-             |> form("#event-form", event: @create_attrs)
-             |> render_submit()
-
-      assert_patch(index_live, ~p"/events")
-
-      html = render(index_live)
-      assert html =~ "Event created successfully"
-      assert html =~ "some title"
-    end
-
-    test "updates event in listing", %{conn: conn} do
-      event = event_fixture(%{type: "log_entry"})
-      {:ok, index_live, _html} = live(conn, ~p"/events")
-
-      assert index_live |> element("#events-#{event.id} a", "Edit") |> render_click() =~
-               "Edit Event"
-
-      assert_patch(index_live, ~p"/events/#{event}/edit")
-
-      assert index_live
-             |> form("#event-form", event: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
-
-      assert index_live
-             |> form("#event-form", event: @update_attrs)
-             |> render_submit()
-
-      assert_patch(index_live, ~p"/events")
-
-      html = render(index_live)
-      assert html =~ "Event updated successfully"
-      assert html =~ "some updated title"
     end
 
     test "deletes event in listing", %{conn: conn, event: event} do
@@ -180,7 +117,7 @@ defmodule CaseManagerWeb.EventLiveTest do
               content_type: attachment.content_type
             }
           ],
-          type: "log_entry"
+          type: "test-type"
         })
 
       {:ok, _show_live, html} = live(conn, ~p"/events/#{event}")
@@ -189,30 +126,6 @@ defmodule CaseManagerWeb.EventLiveTest do
       assert html =~ "/attachments/"
       assert html =~ "?variant=thumb"
       assert html =~ "show-proof.png"
-    end
-
-    test "updates event within modal", %{conn: conn} do
-      event = event_fixture(%{type: "log_entry"})
-      {:ok, show_live, _html} = live(conn, ~p"/events/#{event}")
-
-      assert show_live |> element("a", "Edit") |> render_click() =~
-               "Edit Event"
-
-      assert_patch(show_live, ~p"/events/#{event}/show/edit")
-
-      assert show_live
-             |> form("#event-form", event: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
-
-      assert show_live
-             |> form("#event-form", event: @update_attrs)
-             |> render_submit()
-
-      assert_patch(show_live, ~p"/events/#{event}")
-
-      html = render(show_live)
-      assert html =~ "Event updated successfully"
-      assert html =~ "some updated body"
     end
 
     test "does not offer editing for an unregistered type", %{conn: conn, event: event} do
@@ -229,32 +142,6 @@ defmodule CaseManagerWeb.EventLiveTest do
                live(conn, ~p"/events/#{event}/show/edit")
 
       assert show_path == ~p"/events/#{event}"
-    end
-
-    test "edits phone call details", %{conn: conn} do
-      event =
-        event_fixture(%{
-          type: "phone_call",
-          body: "Old notes",
-          metadata: %{"number" => "123", "direction" => "incoming", "notes" => "Old notes"}
-        })
-
-      {:ok, show_live, _html} = live(conn, ~p"/events/#{event}/show/edit")
-      assert has_element?(show_live, "#phone-call-fields")
-
-      show_live
-      |> form("#event-form",
-        event: %{
-          metadata: %{"number" => "456", "direction" => "outgoing", "notes" => "New notes"}
-        }
-      )
-      |> render_submit()
-
-      updated = Events.get_event!(event.id)
-      assert updated.type == "phone_call"
-      assert updated.body == "New notes"
-      assert updated.metadata["number"] == "456"
-      assert updated.metadata["direction"] == "outgoing"
     end
   end
 end

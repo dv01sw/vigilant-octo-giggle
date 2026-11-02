@@ -1,4 +1,4 @@
-defmodule CaseManagerWeb.EventLive.Forms.PhoneCall do
+defmodule CaseManager.EventTypes.PhoneCall.Form do
   use CaseManagerWeb, :html
   import CaseManagerWeb.EventFragmentsComponent
 

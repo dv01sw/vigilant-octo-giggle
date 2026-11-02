@@ -166,7 +166,7 @@ defmodule CaseManager.Events do
 
   ## Examples
 
-      iex> create_or_update_event_from_source_id(%{source_id: "source-123", type: "manual", body: "New body"})
+      iex> create_or_update_event_from_source_id(%{source_id: "source-123", type: "log_entry", body: "New body"})
       {:ok, %Event{}}
 
   """
