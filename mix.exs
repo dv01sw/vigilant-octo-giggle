@@ -181,7 +181,7 @@ defmodule CaseManager.MixProject do
         "deps.unlock --unused",
         "format",
         "credo --all",
-        "test"
+        "test --stale"
       ],
       docs: ["docs", &copy_images/1]
     ]
