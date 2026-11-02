@@ -1,37 +1,45 @@
 export class ColumnToggleHelper {
-  static updateColumnState(collapsed) {
-    const leftColumn = document.getElementById("left-column");
-    const rightColumn = document.getElementById("right-column");
-    const toggleIcon = document.querySelector("#column-toggle .toggle-icon");
-    const toggleButton = document.getElementById("column-toggle");
-    const leftColumnContent = leftColumn?.querySelector(".left-column-content");
-    const countElement = toggleButton?.querySelector(".event-count");
-    const closeText = toggleButton?.querySelector(".close-text");
-
-    localStorage.setItem("rightColumnCollapsed", collapsed);
-
-    if (collapsed) {
-      leftColumn?.classList.remove("w-1/2");
-      leftColumn?.classList.add("w-full");
-      rightColumn?.classList.add("hidden");
-      toggleIcon?.classList.add("rotate-180", "hidden");
-      closeText?.classList.add("hidden");
-      countElement?.classList.remove("hidden");
-      leftColumnContent?.classList.add("md:columns-2", "gap-8");
-    } else {
-      leftColumn?.classList.remove("w-full");
-      leftColumn?.classList.add("w-1/2");
-      rightColumn?.classList.remove("hidden");
-      toggleIcon?.classList.remove("rotate-180", "hidden");
-      closeText?.classList.remove("hidden");
-      countElement?.classList.add("hidden");
-      leftColumnContent?.classList.remove("md:columns-2", "gap-8");
-    }
+  static isCollapsed() {
+    return document.documentElement.dataset.rightColumnCollapsed === "true";
   }
 
   static initializeFromStorage() {
-    const isCollapsed = localStorage.getItem("rightColumnCollapsed") === "true";
-    this.updateColumnState(isCollapsed);
-    return isCollapsed;
+    document.documentElement.dataset.rightColumnCollapsed =
+      localStorage.getItem("rightColumnCollapsed") === "true" ? "true" : "false";
+    this.syncButton();
+  }
+
+  static updateColumnState(collapsed) {
+    document.documentElement.dataset.rightColumnCollapsed = String(collapsed);
+    localStorage.setItem("rightColumnCollapsed", String(collapsed));
+    this.syncButton();
+  }
+
+  static syncButton() {
+    const button = document.getElementById("column-toggle");
+    if (!button) return;
+
+    const collapsed = this.isCollapsed();
+    const mobile = window.matchMedia?.("(max-width: 767px)")?.matches ?? false;
+    const closeText = button.querySelector(".close-text");
+    const countElement = button.querySelector(".event-count");
+    const toggleIcon = button.querySelector(".toggle-icon");
+    const count = button.dataset.count || "0";
+
+    button.setAttribute("aria-expanded", String(!collapsed));
+    button.setAttribute("aria-label", mobile
+      ? collapsed ? `Show messages (${count})` : "Show case details"
+      : collapsed ? `Show ${count} log entries` : "Close log entries");
+
+    if (closeText) {
+      closeText.textContent = mobile ? "Show case details" : "Close log entries";
+      closeText.classList.toggle("hidden", collapsed);
+    }
+    if (countElement) {
+      countElement.textContent = mobile ? `Show messages (${count})` : `${count} log entries`;
+      countElement.classList.toggle("hidden", !collapsed);
+    }
+    toggleIcon?.classList.toggle("rotate-180", collapsed);
+    toggleIcon?.classList.toggle("hidden", collapsed);
   }
 }

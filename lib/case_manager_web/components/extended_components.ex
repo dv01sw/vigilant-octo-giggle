@@ -234,8 +234,10 @@ defmodule CaseManagerWeb.ExtendedComponents do
     <button
       phx-hook="ColumnToggle"
       id="column-toggle"
-      role="button"
-      tabindex="0"
+      type="button"
+      aria-controls="right-column"
+      aria-expanded="true"
+      data-count={@count}
       class="fixed fab top-18 right-4 z-1 btn btn-accent text-white hover:brightness-90 transition-all duration-300 min-h-10 flex items-center justify-center px-2 gap-2 rounded-lg border-2 border-accent-content/20 -rotate-90 origin-right focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-base-100"
     >
       <span class="close-text text-md font-semibold whitespace-nowrap">Close log entries</span>
@@ -254,8 +256,8 @@ defmodule CaseManagerWeb.ExtendedComponents do
 
   def bottom_bar_back_link(assigns) do
     ~H"""
-    <div class="shadow-lg z-10 fixed bottom-0 right-0 left-0 bg-indigo-100">
-      <.back class="!mt-0 p-2 w-screen" navigate={@navigate}>Return to overview</.back>
+    <div class="shadow-lg z-10 shrink-0 -mx-4 sm:-mx-8 lg:-mx-10 bg-indigo-100">
+      <.back class="!mt-0 p-2 w-full" navigate={@navigate}>Return to overview</.back>
     </div>
     """
   end

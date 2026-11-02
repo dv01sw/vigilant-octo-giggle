@@ -147,6 +147,49 @@
     display: contents;
 }
 
+/* The header and back bar keep their natural heights; only the panes scroll. */
+body:has([data-dual-pane-layout]) {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: clip;
+}
+
+.dual-pane-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+}
+
+html[data-right-column-collapsed="true"] .dual-pane-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-right-column-collapsed="true"] .dual-pane-grid #right-column {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    html[data-right-column-collapsed="true"] .left-column-content {
+        columns: 2;
+        column-gap: 2rem;
+    }
+}
+
+@media (max-width: 767px) {
+    .dual-pane-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dual-pane-grid #left-column {
+        display: none;
+    }
+
+    html[data-right-column-collapsed="true"] .dual-pane-grid #left-column {
+        display: block;
+    }
+}
+
 /* This file is for your main application CSS */
 
 @import "mapbox-gl/dist/mapbox-gl.css";

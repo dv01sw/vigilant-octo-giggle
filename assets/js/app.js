@@ -125,14 +125,19 @@ Hooks.FormHelpers = {
 
 Hooks.ColumnToggle = {
   mounted() {
-    // Initialize column state from localStorage
-    ColumnToggleHelper.initializeFromStorage();
-
-    this.el.addEventListener("click", () => {
-      const isCurrentlyCollapsed =
-        localStorage.getItem("rightColumnCollapsed") === "true";
-      ColumnToggleHelper.updateColumnState(!isCurrentlyCollapsed);
-    });
+    ColumnToggleHelper.syncButton();
+    this.onClick = () => ColumnToggleHelper.updateColumnState(!ColumnToggleHelper.isCollapsed());
+    this.onViewportChange = () => ColumnToggleHelper.syncButton();
+    this.el.addEventListener("click", this.onClick);
+    this.mediaQuery = window.matchMedia("(max-width: 767px)");
+    this.mediaQuery.addEventListener("change", this.onViewportChange);
+  },
+  updated() {
+    ColumnToggleHelper.syncButton();
+  },
+  destroyed() {
+    this.el.removeEventListener("click", this.onClick);
+    this.mediaQuery?.removeEventListener("change", this.onViewportChange);
   },
 };
 

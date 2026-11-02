@@ -1,6 +1,6 @@
 <Layouts.column flash={@flash}>
-  <div class="flex gap-4 flex-1 overflow-hidden">
-    <div class="w-1/2 overflow-y-auto pr-4" id="left-column">
+  <div class="dual-pane-grid min-h-0 flex-1 overflow-clip">
+    <div class="min-h-0 min-w-0 overflow-y-auto pr-4" id="left-column">
       <div class="left-column-content">
         <div class="flex flex-col">
           <.header class="mb-4">
@@ -161,7 +161,7 @@
 
     <.column_toggle_button count={@assoc_events_counts} />
 
-    <div class="w-1/2 overflow-y-auto pr-4" id="right-column">
+    <div class="min-h-0 min-w-0 overflow-y-auto pr-4" id="right-column">
       <div class="flex justify-between items-center">
         <.h1 class="">Associated Messages</.h1>
       </div>

@@ -119,8 +119,11 @@ defmodule CaseManagerWeb.Layouts do
 
   def column(assigns) do
     ~H"""
-    <main class="h-[calc(100dvh-6rem)] min-h-0 overflow-hidden px-4 mt-8 pb-12 sm:px-8 lg:px-10 tabular-nums slashed-zero relative flex flex-col">
-      <div class="min-h-0 flex-1 flex flex-col overflow-hidden">
+    <main
+      data-dual-pane-layout
+      class="min-h-0 flex-1 overflow-clip px-4 pt-8 sm:px-8 lg:px-10 tabular-nums slashed-zero relative flex flex-col"
+    >
+      <div class="min-h-0 flex-1 flex flex-col">
         <.flash_group flash={@flash} />
         {render_slot(@inner_block)}
       </div>

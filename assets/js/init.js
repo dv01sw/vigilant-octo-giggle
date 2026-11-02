@@ -30,13 +30,10 @@
 import { ColumnToggleHelper } from "./column_toggle.js";
 import { groupItems } from "./date_grouping.js";
 
-// Initialize column state before page render
-// This is not in app.js because that script is being deferred
-document.addEventListener("DOMContentLoaded", function () {
-  if (localStorage.rightColumnCollapsed === "true") {
-    ColumnToggleHelper.updateColumnState(true);
-  }
+// Apply the persisted state before the body is parsed, avoiding a pane flash.
+ColumnToggleHelper.initializeFromStorage();
 
+document.addEventListener("DOMContentLoaded", function () {
   // Pre-mount date grouping to prevent flash of ungrouped items
   document.querySelectorAll('[phx-hook="DateGrouper"]').forEach(groupItems);
 });
