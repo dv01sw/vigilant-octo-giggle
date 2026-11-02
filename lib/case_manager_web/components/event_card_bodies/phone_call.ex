@@ -11,7 +11,7 @@ defmodule CaseManagerWeb.EventCardBodies.PhoneCall do
       [
         {"User", phone_call_user(Map.get(event, :user))},
         {"Number", present_value(Map.get(metadata, "number"))},
-        {"Direction", direction(Map.get(metadata, "direction"))},
+        {"Call type", direction(Map.get(metadata, "direction"))},
         {"Timestamp", present_value(Map.get(metadata, "timestamp"))}
       ]
       |> Enum.reject(fn {_key, value} -> is_nil(value) end)
@@ -41,12 +41,14 @@ defmodule CaseManagerWeb.EventCardBodies.PhoneCall do
 
     case direction(Map.get(metadata, "direction")) do
       nil -> "Phone call"
+      "No Answer" -> "No answer"
       value -> "#{value} phone call"
     end
   end
 
   def icon(%{metadata: %{"direction" => "incoming"}}), do: "hero-phone-arrow-down-left"
   def icon(%{metadata: %{"direction" => "outgoing"}}), do: "hero-phone-arrow-up-right"
+  def icon(%{metadata: %{"direction" => "no_answer"}}), do: "hero-phone-x-mark"
   def icon(_event), do: "hero-phone"
 
   defp phone_call_user(%Ecto.Association.NotLoaded{}), do: nil
@@ -59,6 +61,7 @@ defmodule CaseManagerWeb.EventCardBodies.PhoneCall do
 
   defp direction("incoming"), do: "Incoming"
   defp direction("outgoing"), do: "Outgoing"
+  defp direction("no_answer"), do: "No Answer"
   defp direction(_direction), do: nil
 
   defp present_value(value) when is_binary(value) do

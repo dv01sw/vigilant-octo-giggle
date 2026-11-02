@@ -54,7 +54,7 @@ defmodule CaseManagerWeb.EventLive.Forms.PhoneCall do
           placeholder="Phone number"
         />
         <fieldset id="phone-call-direction" class="fieldset mb-2">
-          <legend class="label mb-1">Direction</legend>
+          <legend class="label mb-1">Call type</legend>
           <div class="flex flex-wrap gap-4">
             <.input
               id="phone-call-direction-outgoing"
@@ -71,6 +71,14 @@ defmodule CaseManagerWeb.EventLive.Forms.PhoneCall do
               label="Incoming"
               value="incoming"
               checked={Map.get(@metadata, "direction") == "incoming"}
+            />
+            <.input
+              id="phone-call-direction-no-answer"
+              name="event[metadata][direction]"
+              type="radio"
+              label="No Answer"
+              value="no_answer"
+              checked={Map.get(@metadata, "direction") == "no_answer"}
             />
           </div>
         </fieldset>

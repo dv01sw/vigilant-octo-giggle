@@ -349,6 +349,7 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert has_element?(show_live, "#phone-call-direction")
       assert has_element?(show_live, "#phone-call-direction-incoming[type=radio][checked]")
       assert has_element?(show_live, "#phone-call-direction-outgoing[type=radio]")
+      assert has_element?(show_live, "#phone-call-direction-no-answer[type=radio]")
       assert has_element?(show_live, "#phone-call-timestamp")
       assert has_element?(show_live, "#phone-call-notes")
 
@@ -380,6 +381,22 @@ defmodule CaseManagerWeb.CaseLiveTest do
 
       assert has_element?(show_live, "##{event.id}-card")
       assert render(show_live) =~ "Phone call created successfully"
+    end
+
+    test "adds a phone call with no answer", %{conn: conn, caseStruct: case} do
+      {:ok, show_live, _html} = live(conn, ~p"/cases/#{case}")
+
+      show_live
+      |> form("#event-form", event: %{type: "phone_call"})
+      |> render_change()
+
+      show_live
+      |> form("#event-form", event: %{type: "phone_call", metadata: %{direction: "no_answer"}})
+      |> render_submit()
+
+      [event] = Events.list_events_for_case(case.id)
+      assert event.metadata["direction"] == "no_answer"
+      assert has_element?(show_live, "##{event.id}-card .hero-phone-x-mark")
     end
 
     test "switches comment types inside the message pane", %{conn: conn, caseStruct: case} do
