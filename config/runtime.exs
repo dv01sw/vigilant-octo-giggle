@@ -24,7 +24,9 @@ end
 if mapbox_token = System.get_env("MAP_BOX_TOKEN") do
   config :case_manager, :map_box_token, mapbox_token
 else
-  Logger.warning("No MAP_BOX_TOKEN defined. Maps will not load")
+  if config_env() != :test do
+    Logger.warning("No MAP_BOX_TOKEN defined. Maps will not load")
+  end
 end
 
 # If env is prod, API needs to be explicitely enabled
@@ -41,15 +43,17 @@ end
 maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 pos_database_url = System.get_env("POS_DATABASE_URL")
 
-if pos_database_url && config_env() != :test do
-  config :case_manager, CaseManager.LivePositionsRepo,
-    url: pos_database_url,
-    pool_size: 3,
-    socket_options: maybe_ipv6,
-    ssl: [verify: :verify_none],
-    types: CaseManager.PostgresTypes
-else
-  Logger.warning("POS_DATABASE_URL not set. You will not see asset positions on the map")
+if config_env() != :test do
+  if pos_database_url do
+    config :case_manager, CaseManager.LivePositionsRepo,
+      url: pos_database_url,
+      pool_size: 3,
+      socket_options: maybe_ipv6,
+      ssl: [verify: :verify_none],
+      types: CaseManager.PostgresTypes
+  else
+    Logger.warning("POS_DATABASE_URL not set. You will not see asset positions on the map")
+  end
 end
 
 if config_env() == :prod do

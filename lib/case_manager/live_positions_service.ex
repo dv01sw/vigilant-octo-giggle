@@ -30,8 +30,8 @@ defmodule CaseManager.LivePositionsService do
   @refresh_interval 15 * 60 * 1000
 
   # Client API
-  def start_link(_) do
-    GenServer.start_link(__MODULE__, %{}, name: __MODULE__)
+  def start_link(opts) do
+    GenServer.start_link(__MODULE__, opts, name: __MODULE__)
   end
 
   def get_track_by_id(id) do
@@ -146,7 +146,7 @@ defmodule CaseManager.LivePositionsService do
   end
 
   # Server callbacks
-  def init(_) do
+  def init(opts) do
     :ets.new(live_tracks_table(), [:named_table, :set, :protected])
     :ets.new(grid_index_table(), [:named_table, :bag, :protected])
 
@@ -154,15 +154,17 @@ defmodule CaseManager.LivePositionsService do
       "LivePositionsService started using tables #{live_tracks_table()} and #{grid_index_table()}"
     )
 
-    # Subscribe to position updates if EctoWatch is running
-    case Process.whereis(EctoWatch) do
-      nil ->
-        Logger.warning("EctoWatch not running, skipping DB subscriptions")
+    # Tests that deliver notifications directly can skip the DB subscriptions.
+    if Keyword.get(opts, :subscribe_to_db?, true) do
+      case Process.whereis(EctoWatch) do
+        nil ->
+          Logger.warning("EctoWatch not running, skipping DB subscriptions")
 
-      _pid ->
-        Logger.info("Found EctoWatch process, subscribing to changes")
-        EctoWatch.subscribe({ADSBPosition, :inserted})
-        EctoWatch.subscribe({AISPosition, :inserted})
+        _pid ->
+          Logger.info("Found EctoWatch process, subscribing to changes")
+          EctoWatch.subscribe({ADSBPosition, :inserted})
+          EctoWatch.subscribe({AISPosition, :inserted})
+      end
     end
 
     Phoenix.PubSub.subscribe(CaseManager.PubSub, "position_fetcher")

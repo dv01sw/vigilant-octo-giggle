@@ -58,7 +58,7 @@ defmodule CaseManager.LivePositionsServiceTest do
   end
 
   defp start_service do
-    pid = start_supervised!(LivePositionsService)
+    pid = start_supervised!({LivePositionsService, subscribe_to_db?: false})
     :sys.get_state(pid)
     pid
   end
@@ -169,7 +169,9 @@ defmodule CaseManager.LivePositionsServiceTest do
     supervisor =
       start_supervised!(%{
         id: :live_positions_test_supervisor,
-        start: {Supervisor, :start_link, [[LivePositionsService], [strategy: :one_for_one]]}
+        start:
+          {Supervisor, :start_link,
+           [[{LivePositionsService, subscribe_to_db?: false}], [strategy: :one_for_one]]}
       })
 
     pid = Process.whereis(LivePositionsService)
