@@ -173,6 +173,7 @@
           </div>
         <% end %>
       </div>
+      <hr id="event-form-divider" class="my-4 border-base-300" />
       <.live_component
         :if={can(@current_scope.user) |> create?(Event)}
         module={CaseManagerWeb.EventLive.FormSmall}

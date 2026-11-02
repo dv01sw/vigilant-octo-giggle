@@ -2,6 +2,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
   use CaseManagerWeb, :live_component
 
   import CaseManagerWeb.CommentComposerComponent
+  import CaseManagerWeb.EventLive.PhoneCallForm
   alias CaseManager.Events
   alias CaseManager.Uploads
 
@@ -20,15 +21,12 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         <.input field={@form[:title]} type="hidden" value={@case.name} />
         <.input field={@form[:cases]} type="hidden" value={@case.id} />
 
-        <h3>
-          {if @form[:type].value == "phone_call", do: "Add a phone call", else: "Add a comment"}
-        </h3>
-
         <.input
           type="button_group"
           field={@form[:type]}
+          wrapper_class="flex justify-center"
           options={[
-            {"log_entry", "Log Entry", "hero-paper-airplane"},
+            {"log_entry", "Log Entry", "hero-chat-bubble-left-right"},
             {"phone_call", "Phone Call", "hero-phone"}
           ]}
         />
@@ -54,62 +52,6 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
           </.button>
         </:actions>
       </.simple_form>
-    </div>
-    """
-  end
-
-  attr :metadata, :map, required: true
-
-  defp phone_call_form(assigns) do
-    ~H"""
-    <div id="phone-call-fields" class="rounded-lg border border-base-300 bg-base-100 p-4 sm:p-5">
-      <div class="grid gap-x-4 sm:grid-cols-2">
-        <.input
-          id="phone-call-number"
-          name="event[metadata][number]"
-          type="tel"
-          label="Number"
-          value={Map.get(@metadata, "number")}
-          placeholder="Phone number"
-        />
-        <fieldset id="phone-call-direction" class="fieldset mb-2">
-          <legend class="label mb-1">Direction</legend>
-          <div class="flex flex-wrap gap-4">
-            <.input
-              id="phone-call-direction-outgoing"
-              name="event[metadata][direction]"
-              type="radio"
-              label="Outgoing"
-              value="outgoing"
-              checked={Map.get(@metadata, "direction") == "outgoing"}
-            />
-            <.input
-              id="phone-call-direction-incoming"
-              name="event[metadata][direction]"
-              type="radio"
-              label="Incoming"
-              value="incoming"
-              checked={Map.get(@metadata, "direction") == "incoming"}
-            />
-          </div>
-        </fieldset>
-      </div>
-      <.input
-        id="phone-call-timestamp"
-        name="event[metadata][timestamp]"
-        type="datetime-local"
-        label="Timestamp"
-        value={Map.get(@metadata, "timestamp")}
-      />
-      <.input
-        id="phone-call-notes"
-        name="event[metadata][notes]"
-        type="textarea"
-        label="Notes"
-        value={Map.get(@metadata, "notes")}
-        rows="3"
-        placeholder="Add notes about the call"
-      />
     </div>
     """
   end
