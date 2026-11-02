@@ -1,6 +1,7 @@
 defmodule CaseManagerWeb.EventLive.FormSmall do
   use CaseManagerWeb, :live_component
 
+  import CaseManagerWeb.CommentComposerComponent
   alias CaseManager.Events
   alias CaseManager.Uploads
 
@@ -16,15 +17,33 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         phx-change="validate"
         phx-submit="save"
       >
-        <.input field={@form[:type]} type="hidden" value="log_entry" />
         <.input field={@form[:title]} type="hidden" value={@case.name} />
         <.input field={@form[:cases]} type="hidden" value={@case.id} />
+
+        <h3>
+          {if @form[:type].value == "phone_call", do: "Add a phone call", else: "Add a comment"}
+        </h3>
+
+        <.input
+          type="button_group"
+          field={@form[:type]}
+          options={[
+            {"log_entry", "Log Entry", "hero-paper-airplane"},
+            {"phone_call", "Phone Call", "hero-phone"}
+          ]}
+        />
+
         <.comment_composer
+          :if={@form[:type].value == "log_entry"}
           form={@form}
           uploads={@uploads}
           target={@myself}
           textarea_id="event_form_small_textarea"
           placeholder={gettext("Add a new comment")}
+        />
+        <.phone_call_form
+          :if={@form[:type].value == "phone_call"}
+          metadata={@phone_call_metadata}
         />
         <:actions>
           <.button
@@ -35,6 +54,62 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
           </.button>
         </:actions>
       </.simple_form>
+    </div>
+    """
+  end
+
+  attr :metadata, :map, required: true
+
+  defp phone_call_form(assigns) do
+    ~H"""
+    <div id="phone-call-fields" class="rounded-lg border border-base-300 bg-base-100 p-4 sm:p-5">
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        <.input
+          id="phone-call-number"
+          name="event[metadata][number]"
+          type="tel"
+          label="Number"
+          value={Map.get(@metadata, "number")}
+          placeholder="Phone number"
+        />
+        <fieldset id="phone-call-direction" class="fieldset mb-2">
+          <legend class="label mb-1">Direction</legend>
+          <div class="flex flex-wrap gap-4">
+            <.input
+              id="phone-call-direction-outgoing"
+              name="event[metadata][direction]"
+              type="radio"
+              label="Outgoing"
+              value="outgoing"
+              checked={Map.get(@metadata, "direction") == "outgoing"}
+            />
+            <.input
+              id="phone-call-direction-incoming"
+              name="event[metadata][direction]"
+              type="radio"
+              label="Incoming"
+              value="incoming"
+              checked={Map.get(@metadata, "direction") == "incoming"}
+            />
+          </div>
+        </fieldset>
+      </div>
+      <.input
+        id="phone-call-timestamp"
+        name="event[metadata][timestamp]"
+        type="datetime-local"
+        label="Timestamp"
+        value={Map.get(@metadata, "timestamp")}
+      />
+      <.input
+        id="phone-call-notes"
+        name="event[metadata][notes]"
+        type="textarea"
+        label="Notes"
+        value={Map.get(@metadata, "notes")}
+        rows="3"
+        placeholder="Add notes about the call"
+      />
     </div>
     """
   end
@@ -55,7 +130,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
   def handle_event("validate", %{"event" => event_params}, socket) do
     changeset =
       socket.assigns.event
-      |> Events.change_event(event_params)
+      |> Events.change_event(prepare_event_params(event_params))
       |> Map.put(:action, :validate)
 
     {:noreply, assign_form(socket, changeset)}
@@ -70,7 +145,11 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
         end)
 
       uploaded_params = Enum.map(uploaded_files, &Map.new(&1))
-      event_params = Map.put(event_params, "attachments", uploaded_params)
+
+      event_params =
+        event_params
+        |> prepare_event_params()
+        |> Map.put("attachments", uploaded_params)
 
       case Events.create_event(event_params, socket.assigns.current_scope.user) do
         {:ok, event} ->
@@ -80,7 +159,13 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
             :noreply,
             socket
             |> update(:uploaded_files, &(&1 ++ uploaded_files))
-            |> put_flash(:info, "Comment created successfully")
+            |> put_flash(
+              :info,
+              if(event.type == "phone_call",
+                do: "Phone call created successfully",
+                else: "Comment created successfully"
+              )
+            )
             |> push_patch(to: ~p"/cases/#{event_params["cases"]}")
           }
 
@@ -98,8 +183,17 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
   end
 
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do
-    assign(socket, :form, to_form(changeset))
+    socket
+    |> assign(:form, to_form(changeset))
+    |> assign(:phone_call_metadata, Ecto.Changeset.get_field(changeset, :metadata) || %{})
   end
+
+  defp prepare_event_params(%{"type" => "phone_call"} = params) do
+    notes = get_in(params, ["metadata", "notes"]) || ""
+    Map.put(params, "body", if(String.trim(notes) == "", do: "Phone call", else: notes))
+  end
+
+  defp prepare_event_params(params), do: params
 
   defp maybe_allow_attachments_upload(socket) do
     if upload_allowed?(socket, :attachments) do

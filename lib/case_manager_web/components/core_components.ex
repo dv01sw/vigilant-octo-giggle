@@ -298,6 +298,17 @@ defmodule CaseManagerWeb.CoreComponents do
 
   For more information on what kind of data can be passed to `options` see
   [`options_for_select`](https://hexdocs.pm/phoenix_html/Phoenix.HTML.Form.html#options_for_select/2).
+
+  ## Button group type
+
+  Options can be values, `{value, label}` pairs, or `{value, label, icon_name}` triples.
+
+  ```heex
+  <.input field={@form[:type]} type="button_group" options={[
+    "log_entry",
+    {"phone_call", "Phone call", "hero-phone"}
+  ]} />
+  ```
   """
   attr :id, :any, default: nil
   attr :name, :any
@@ -307,7 +318,7 @@ defmodule CaseManagerWeb.CoreComponents do
   attr :type, :string,
     default: "text",
     values:
-      ~w(checkbox radio color color_palette date datetime-local email file month number password
+      ~w(checkbox radio button_group color color_palette date datetime-local email file month number password
                search select tel text textarea time url week hidden)
 
   attr :field, Phoenix.HTML.FormField,
@@ -316,7 +327,7 @@ defmodule CaseManagerWeb.CoreComponents do
   attr :errors, :list, default: []
   attr :checked, :boolean, doc: "the checked flag for checkbox inputs"
   attr :prompt, :string, default: nil, doc: "the prompt for select inputs"
-  attr :options, :list, doc: "the options to pass to Phoenix.HTML.Form.options_for_select/2"
+  attr :options, :list, doc: "options for select, radio group, or button group inputs"
 
   attr :add_invalid_options, :boolean,
     default: false,
@@ -432,6 +443,39 @@ defmodule CaseManagerWeb.CoreComponents do
       </label>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
+    """
+  end
+
+  def input(%{type: "button_group"} = assigns) do
+    assigns = assign(assigns, :button_options, Enum.map(assigns.options, &button_group_option/1))
+
+    ~H"""
+    <fieldset class={["fieldset mb-2", @wrapper_class]}>
+      <legend :if={@label} class="label mb-1">{@label}</legend>
+      <div class="join">
+        <label
+          :for={{value, text, icon} <- @button_options}
+          class={[
+            "join-item btn gap-2 focus-within:outline-2 focus-within:outline-offset-2",
+            @value == value && "btn-active",
+            @class
+          ]}
+        >
+          <input
+            type="radio"
+            class="sr-only"
+            name={@name}
+            id={"#{@id}_#{value}"}
+            value={value}
+            checked={@value == value}
+            {@rest}
+          />
+          <.icon :if={icon} name={icon} class="size-4" />
+          <span>{text}</span>
+        </label>
+      </div>
+      <.error :for={msg <- @errors}>{msg}</.error>
+    </fieldset>
     """
   end
 
@@ -558,6 +602,10 @@ defmodule CaseManagerWeb.CoreComponents do
     </div>
     """
   end
+
+  defp button_group_option({value, text, icon}), do: {value, text, icon}
+  defp button_group_option({value, text}), do: {value, text, nil}
+  defp button_group_option(value), do: {value, Phoenix.Naming.humanize(value), nil}
 
   @doc """
   Generates a generic error message.

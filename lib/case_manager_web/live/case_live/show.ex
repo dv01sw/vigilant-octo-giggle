@@ -84,10 +84,16 @@ defmodule CaseManagerWeb.CaseLive.Show do
   end
 
   @impl true
-  def handle_info({CaseManagerWeb.EventLive.FormSmall, {:saved, _event}}, socket) do
+  def handle_info({CaseManagerWeb.EventLive.FormSmall, {:saved, event}}, socket) do
     {:noreply,
      socket
-     |> put_flash(:info, "Log entry created successfully")}
+     |> put_flash(
+       :info,
+       if(event.type == "phone_call",
+         do: "Phone call created successfully",
+         else: "Log entry created successfully"
+       )
+     )}
   end
 
   @impl true

@@ -28,7 +28,7 @@ defmodule CaseManagerWeb.EventCardComponent do
             {@event |> event_user() |> avatar_letter()}
           </div>
         <% else %>
-          <.icon name={FetchSupervisor.get_icon_for(@event.type)} class="h-4 w-4" />
+          <.icon name={event_icon(@event)} class="h-4 w-4" />
         <% end %>
       </:icon>
       <:title>
@@ -94,6 +94,38 @@ defmodule CaseManagerWeb.EventCardComponent do
     """
   end
 
+  defp render_body(%{event: %{type: "phone_call"} = event} = assigns) do
+    metadata = Map.get(event, :metadata) || %{}
+
+    table_data =
+      [
+        {"User", phone_call_user(event_user(event))},
+        {"Number", present_value(Map.get(metadata, "number"))},
+        {"Direction", phone_call_direction(Map.get(metadata, "direction"))},
+        {"Timestamp", present_value(Map.get(metadata, "timestamp"))}
+      ]
+      |> Enum.reject(fn {_key, value} -> is_nil(value) end)
+      |> Enum.map(fn {key, value} -> %{key: key, value: value} end)
+
+    assigns =
+      assigns
+      |> assign(:table_data, table_data)
+      |> assign(:table_id, "phone_call_#{event.id}")
+      |> assign(:notes, present_value(Map.get(metadata, "notes")) || phone_call_body(event.body))
+
+    ~H"""
+    <div id={"phone-call-#{@event.id}"}>
+      <.compact_table :if={@table_data != []} rows={@table_data} id={@table_id}>
+        <:col :let={row}>{row.key}</:col>
+        <:col :let={row}>{row.value}</:col>
+      </.compact_table>
+      <div :if={@notes} id={"phone-call-notes-#{@event.id}"} class="mt-3">
+        <.markdown text={@notes} />
+      </div>
+    </div>
+    """
+  end
+
   defp render_body(%{event: _event} = assigns) do
     ~H"""
     <.markdown text={@event.body} />
@@ -130,6 +162,15 @@ defmodule CaseManagerWeb.EventCardComponent do
     end
   end
 
+  defp display_title(%{type: "phone_call"} = event) do
+    metadata = Map.get(event, :metadata) || %{}
+
+    case phone_call_direction(Map.get(metadata, "direction")) do
+      nil -> "Phone call"
+      value -> "#{value} phone call"
+    end
+  end
+
   defp display_title(%{user: %{name: name}, title: title}) when is_binary(name) do
     case String.trim(name) do
       "" -> title
@@ -138,6 +179,36 @@ defmodule CaseManagerWeb.EventCardComponent do
   end
 
   defp display_title(event), do: event.title
+
+  defp event_icon(%{type: "phone_call", metadata: %{"direction" => "incoming"}}),
+    do: "hero-phone-arrow-down-left"
+
+  defp event_icon(%{type: "phone_call", metadata: %{"direction" => "outgoing"}}),
+    do: "hero-phone-arrow-up-right"
+
+  defp event_icon(%{type: "phone_call"}), do: "hero-phone"
+  defp event_icon(event), do: FetchSupervisor.get_icon_for(event.type)
+
+  defp phone_call_user(%Ecto.Association.NotLoaded{}), do: nil
+
+  defp phone_call_user(user) when is_map(user) do
+    present_value(Map.get(user, :name)) || present_value(Map.get(user, :email))
+  end
+
+  defp phone_call_user(_user), do: nil
+
+  defp phone_call_direction("incoming"), do: "Incoming"
+  defp phone_call_direction("outgoing"), do: "Outgoing"
+  defp phone_call_direction(_direction), do: nil
+
+  defp present_value(value) when is_binary(value) do
+    if String.trim(value) == "", do: nil, else: value
+  end
+
+  defp present_value(_value), do: nil
+
+  defp phone_call_body("Phone call"), do: nil
+  defp phone_call_body(body), do: present_value(body)
 
   defp event_user(event), do: Map.get(event, :user)
 
@@ -169,6 +240,8 @@ defmodule CaseManagerWeb.EventCardComponent do
   end
 
   defp attachment_image?(attachment), do: CaseManager.Uploads.image_attachment?(attachment)
+
+  defp show_user_avatar?(%{type: "phone_call"}), do: false
 
   defp show_user_avatar?(event) do
     case event_user(event) do

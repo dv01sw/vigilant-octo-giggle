@@ -107,6 +107,7 @@ defmodule CaseManagerWeb do
       # Core UI components and translation
       import CaseManagerWeb.CoreComponents
       import CaseManagerWeb.ExtendedComponents
+      import CaseManagerWeb.CommentComposerComponent
       import CaseManagerWeb.LightboxComponent
       use Gettext, backend: CaseManagerWeb.Gettext
 
