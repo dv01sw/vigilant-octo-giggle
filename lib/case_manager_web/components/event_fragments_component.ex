@@ -10,7 +10,7 @@ defmodule CaseManagerWeb.EventFragmentsComponent do
       :if={@fragments != []}
       id={"fragments-#{@target}"}
       phx-hook="InsertEventFragment"
-      class="mt-3 flex flex-wrap gap-2"
+      class="mt-2 flex flex-wrap gap-1.5"
     >
       <button
         :for={{fragment, index} <- Enum.with_index(@fragments)}
@@ -18,7 +18,7 @@ defmodule CaseManagerWeb.EventFragmentsComponent do
         type="button"
         data-target={@target}
         data-fragment={fragment}
-        class="badge badge-outline badge-primary h-auto cursor-pointer px-3 py-2 text-left transition-colors hover:badge-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="badge badge-outline badge-primary h-auto cursor-pointer px-2 py-1 text-left text-xs leading-snug transition-colors hover:badge-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {fragment}
       </button>

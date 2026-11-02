@@ -2,12 +2,14 @@ defmodule CaseManagerWeb.CommentComposerComponent do
   use Phoenix.Component
 
   import CaseManagerWeb.CoreComponents
+  import CaseManagerWeb.EventFragmentsComponent
 
   attr :form, :any, required: true
   attr :uploads, :any, required: true
   attr :target, :any, default: nil
   attr :textarea_id, :string, required: true
   attr :placeholder, :string, default: nil
+  attr :fragments, :list, default: []
 
   def comment_composer(assigns) do
     ~H"""
@@ -98,6 +100,7 @@ defmodule CaseManagerWeb.CommentComposerComponent do
             </label>
           </upload-button>
         </markdown-toolbar>
+        <.event_fragments fragments={@fragments} target={@textarea_id} />
       </div>
     </section>
     """

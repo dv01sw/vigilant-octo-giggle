@@ -290,6 +290,12 @@ defmodule CaseManagerWeb.CaseLiveTest do
 
       {:ok, show_live, _html} = live(conn, ~p"/cases/#{case}")
       assert has_element?(show_live, "#fragment-event_form_small_textarea-0")
+
+      assert has_element?(
+               show_live,
+               "#event-form section > div > #fragments-event_form_small_textarea #fragment-event_form_small_textarea-0.text-xs"
+             )
+
       refute has_element?(show_live, "#fragment-phone-call-notes-0")
 
       show_live
@@ -297,6 +303,12 @@ defmodule CaseManagerWeb.CaseLiveTest do
       |> render_change(%{"event" => %{"type" => "phone_call"}})
 
       assert has_element?(show_live, "#fragment-phone-call-notes-0")
+
+      assert has_element?(
+               show_live,
+               "#phone-call-fields > #fragments-phone-call-notes #fragment-phone-call-notes-0.text-xs"
+             )
+
       refute has_element?(show_live, "#fragment-event_form_small_textarea-0")
 
       show_live

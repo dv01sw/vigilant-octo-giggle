@@ -17,8 +17,8 @@ defmodule CaseManagerWeb.EventLive.Forms.LogEntry do
       target={@target}
       textarea_id="event_form_small_textarea"
       placeholder={gettext("Add a new comment")}
+      fragments={@fragments}
     />
-    <.event_fragments fragments={@fragments} target="event_form_small_textarea" />
     """
   end
 
