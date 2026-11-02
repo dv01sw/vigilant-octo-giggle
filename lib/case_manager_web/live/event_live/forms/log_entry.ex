@@ -2,10 +2,12 @@ defmodule CaseManagerWeb.EventLive.Forms.LogEntry do
   use CaseManagerWeb, :html
 
   import CaseManagerWeb.CommentComposerComponent
+  import CaseManagerWeb.EventFragmentsComponent
 
   attr :form, :any, required: true
   attr :uploads, :any, required: true
   attr :target, :any, required: true
+  attr :fragments, :list, default: []
 
   def create_fields(assigns) do
     ~H"""
@@ -16,15 +18,18 @@ defmodule CaseManagerWeb.EventLive.Forms.LogEntry do
       textarea_id="event_form_small_textarea"
       placeholder={gettext("Add a new comment")}
     />
+    <.event_fragments fragments={@fragments} target="event_form_small_textarea" />
     """
   end
 
   attr :form, :any, required: true
+  attr :fragments, :list, default: []
 
   def edit_fields(assigns) do
     ~H"""
     <.input field={@form[:title]} type="text" label="Title" />
     <.input field={@form[:body]} type="textarea" label="Body" />
+    <.event_fragments fragments={@fragments} target={@form[:body].id} />
     <.input
       field={@form[:cases]}
       type="select"

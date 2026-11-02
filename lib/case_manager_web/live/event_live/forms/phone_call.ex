@@ -1,20 +1,23 @@
 defmodule CaseManagerWeb.EventLive.Forms.PhoneCall do
   use CaseManagerWeb, :html
+  import CaseManagerWeb.EventFragmentsComponent
 
   attr :metadata, :map, required: true
+  attr :fragments, :list, default: []
 
   def create_fields(assigns) do
     ~H"""
-    <.phone_call_form metadata={@metadata} />
+    <.phone_call_form metadata={@metadata} fragments={@fragments} />
     """
   end
 
   attr :form, :any, required: true
   attr :metadata, :map, required: true
+  attr :fragments, :list, default: []
 
   def edit_fields(assigns) do
     ~H"""
-    <.phone_call_form metadata={@metadata} />
+    <.phone_call_form metadata={@metadata} fragments={@fragments} />
     <.input
       field={@form[:cases]}
       type="select"
@@ -33,6 +36,7 @@ defmodule CaseManagerWeb.EventLive.Forms.PhoneCall do
   end
 
   attr :metadata, :map, required: true
+  attr :fragments, :list, default: []
 
   def phone_call_form(assigns) do
     ~H"""
@@ -87,6 +91,7 @@ defmodule CaseManagerWeb.EventLive.Forms.PhoneCall do
         rows="3"
         placeholder="Add notes about the call"
       />
+      <.event_fragments fragments={@fragments} target="phone-call-notes" />
     </div>
     """
   end

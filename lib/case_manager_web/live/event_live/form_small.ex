@@ -35,6 +35,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
           uploads={@uploads}
           target={@myself}
           metadata={@metadata}
+          fragments={@fragments}
         />
         <:actions>
           <.button
@@ -123,6 +124,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
     |> assign(:form_module, form_module)
     |> assign(:form_function, form_function)
     |> assign(:metadata, Ecto.Changeset.get_field(changeset, :metadata) || %{})
+    |> assign(:fragments, EventTypes.fragments(type))
   end
 
   defp prepare_event_params(params) do

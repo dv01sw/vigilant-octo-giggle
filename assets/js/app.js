@@ -46,6 +46,35 @@ import "@github/markdown-toolbar-element";
 
 let Hooks = { ...colocatedHooks };
 
+Hooks.InsertEventFragment = {
+  mounted() {
+    this.onClick = (event) => {
+      const button = event.target.closest("button[data-fragment]");
+      if (!button || !this.el.contains(button)) return;
+
+      const textarea = document.getElementById(button.dataset.target);
+      if (!textarea) return;
+
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const fragment = button.dataset.fragment;
+      const before = textarea.value.slice(0, start);
+      const after = textarea.value.slice(end);
+      const prefix = before && !/\s$/.test(before) ? " " : "";
+      const suffix = after && !/^\s/.test(after) ? " " : "";
+      const insertion = `${prefix}${fragment}${suffix}`;
+
+      textarea.setRangeText(insertion, start, end, "end");
+      textarea.focus();
+      textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    this.el.addEventListener("click", this.onClick);
+  },
+  destroyed() {
+    this.el.removeEventListener("click", this.onClick);
+  },
+};
+
 Hooks.Mapbox = Mapbox;
 Hooks.WindowTool = WindowTool;
 Hooks.AttachmentLightbox = AttachmentLightbox;

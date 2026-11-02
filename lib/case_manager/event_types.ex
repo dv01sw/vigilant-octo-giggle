@@ -51,6 +51,9 @@ defmodule CaseManager.EventTypes do
   def composer?(type), do: not is_nil(get(type).composer_order)
   def avatar?(type), do: get(type).avatar?
 
+  def fragments(type),
+    do: Application.get_env(:case_manager, :event_fragments, %{}) |> Map.get(type, [])
+
   def create_options do
     @types
     |> Enum.filter(fn {_type, definition} -> definition.composer_order end)

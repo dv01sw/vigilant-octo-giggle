@@ -27,6 +27,7 @@ defmodule CaseManagerWeb.EventLive.FormComponent do
           function={@form_function}
           form={@form}
           metadata={@metadata}
+          fragments={@fragments}
         />
 
         <:actions>
@@ -110,6 +111,7 @@ defmodule CaseManagerWeb.EventLive.FormComponent do
     |> assign(:form_module, form_module)
     |> assign(:form_function, form_function)
     |> assign(:metadata, Ecto.Changeset.get_field(changeset, :metadata) || %{})
+    |> assign(:fragments, EventTypes.fragments(type))
   end
 
   defp prepare_params(socket, params) do

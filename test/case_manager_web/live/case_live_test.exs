@@ -271,6 +271,35 @@ defmodule CaseManagerWeb.CaseLiveTest do
   describe "Show" do
     setup [:create_case, :login_admin]
 
+    test "shows only configured fragments for the selected event type", %{
+      conn: conn,
+      caseStruct: case
+    } do
+      previous = Application.get_env(:case_manager, :event_fragments)
+
+      on_exit(fn ->
+        if previous,
+          do: Application.put_env(:case_manager, :event_fragments, previous),
+          else: Application.delete_env(:case_manager, :event_fragments)
+      end)
+
+      Application.put_env(:case_manager, :event_fragments, %{
+        "log_entry" => ["Responder did not speak English"],
+        "phone_call" => ["Call dropped"]
+      })
+
+      {:ok, show_live, _html} = live(conn, ~p"/cases/#{case}")
+      assert has_element?(show_live, "#fragment-event_form_small_textarea-0")
+      refute has_element?(show_live, "#fragment-phone-call-notes-0")
+
+      show_live
+      |> form("#event-form", event: %{type: "phone_call"})
+      |> render_change()
+
+      assert has_element?(show_live, "#fragment-phone-call-notes-0")
+      refute has_element?(show_live, "#fragment-event_form_small_textarea-0")
+    end
+
     test "displays case", %{conn: conn, caseStruct: case} do
       {:ok, _show_live, html} = live(conn, ~p"/cases/#{case}")
 

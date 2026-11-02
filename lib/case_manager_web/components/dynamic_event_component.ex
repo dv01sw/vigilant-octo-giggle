@@ -8,6 +8,7 @@ defmodule CaseManagerWeb.DynamicEventComponent do
   attr :uploads, :any, default: nil
   attr :target, :any, default: nil
   attr :metadata, :map, default: %{}
+  attr :fragments, :list, default: []
 
   def dynamic_event(assigns) do
     {module, assigns} = Map.pop(assigns, :module)
