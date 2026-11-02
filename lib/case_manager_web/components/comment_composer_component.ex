@@ -15,7 +15,7 @@ defmodule CaseManagerWeb.CommentComposerComponent do
       phx-drop-target={@uploads.attachments.ref}
       class="min-h-24 w-full rounded-md phx-drop-target-active:border-primary-300 phx-drop-target-active:border-dashed phx-drop-target-active:border-5"
     >
-      <div class="shadow">
+      <div class="overflow-hidden rounded-lg border border-base-300 bg-base-200 p-3 shadow transition-colors hover:bg-base-100">
         <.input
           id={@textarea_id}
           field={@form[:body]}
