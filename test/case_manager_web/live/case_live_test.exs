@@ -293,11 +293,18 @@ defmodule CaseManagerWeb.CaseLiveTest do
       refute has_element?(show_live, "#fragment-phone-call-notes-0")
 
       show_live
-      |> form("#event-form", event: %{type: "phone_call"})
-      |> render_change()
+      |> element("#event_type_phone_call")
+      |> render_change(%{"event" => %{"type" => "phone_call"}})
 
       assert has_element?(show_live, "#fragment-phone-call-notes-0")
       refute has_element?(show_live, "#fragment-event_form_small_textarea-0")
+
+      show_live
+      |> element("#event_type_log_entry")
+      |> render_change(%{"event" => %{"type" => "log_entry"}})
+
+      assert has_element?(show_live, "#fragment-event_form_small_textarea-0")
+      refute has_element?(show_live, "#fragment-phone-call-notes-0")
     end
 
     test "displays case", %{conn: conn, caseStruct: case} do

@@ -26,6 +26,8 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
           field={@form[:type]}
           wrapper_class="flex justify-center"
           options={EventTypes.create_options()}
+          phx-change="validate"
+          phx-target={@myself}
         />
 
         <.dynamic_event

@@ -1,9 +1,6 @@
 import Config
 require Logger
 
-# Optional phrases shown below event forms (see MAINTENANCE.md).
-config :case_manager, :event_fragments, %{}
-
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
 # system starts, so it is typically used to load production configuration
@@ -154,4 +151,14 @@ if config_env() == :prod do
   #     config :swoosh, :api_client, Swoosh.ApiClient.Hackney
   #
   # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
+end
+
+# In releases, Docker Compose mounts the local overlay at the release root.
+# Load it last so its settings take precedence over release defaults.
+if release_root = System.get_env("RELEASE_ROOT") do
+  overlay_path = Path.join(release_root, "runtime.exs")
+
+  if File.regular?(overlay_path) do
+    import_config overlay_path
+  end
 end
