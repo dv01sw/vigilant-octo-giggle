@@ -1,5 +1,7 @@
 import Config
 
+config :case_manager, :map_box_token, "test-token"
+
 config :case_manager, :local_uploads_dir, Path.expand("../priv/static/uploads", __DIR__)
 
 # Only in tests, remove the complexity from the password hashing algorithm

@@ -102,8 +102,36 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
   attr :zoom_to_cases, :boolean, default: true
   attr :map_class, :string, default: "embedded"
   attr :control_position, :string, default: "absolute"
+  attr :map_token, :string, default: nil
 
   def map(assigns) do
+    token = assigns.map_token || Application.get_env(:case_manager, :map_box_token, "")
+    assigns = assign(assigns, :map_token, token)
+
+    if is_binary(token) && String.trim(token) != "" do
+      render_map(assigns)
+    else
+      render_missing_map(assigns)
+    end
+  end
+
+  defp render_missing_map(assigns) do
+    ~H"""
+    <div
+      :if={@render_empty || !Enum.empty?(@case_positions)}
+      class={"relative flex flex-col flex-1 #{@width} #{@height}"}
+    >
+      <div
+        id={@id}
+        class={"flex flex-1 items-center justify-center rounded-lg border border-base-300 bg-base-200 text-sm text-base-content/70 #{@width} #{@height}"}
+      >
+        API Key missing
+      </div>
+    </div>
+    """
+  end
+
+  defp render_map(assigns) do
     assigns =
       assigns
       |> assign(:encoded_tools, encode_atoms(assigns.tools))
@@ -177,7 +205,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         class={"map flex-1 min-h-0 #{@map_class} #{@width} #{@height} #{@padding}"}
         phx-hook="Mapbox"
         phx-update="ignore"
-        data-token={Application.get_env(:case_manager, :map_box_token, "")}
+        data-token={@map_token}
         data-case-positions={JSON.encode!(@case_positions)}
         data-map-tools={@encoded_tools}
         data-zoom-to-cases={@encoded_zoom_to_cases}
