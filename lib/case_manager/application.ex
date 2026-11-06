@@ -8,6 +8,8 @@ defmodule CaseManager.Application do
   @impl true
   def start(_type, _args) do
     service_children = Application.get_env(:case_manager, :service_configs, [])
+    worker_children = supervisor_opts()
+    CaseManager.Plugins.validate_datasource_configs!(service_children, worker_children)
 
     children =
       [
@@ -20,7 +22,7 @@ defmodule CaseManager.Application do
         {Finch, name: CaseManager.Finch},
         # Start the FetchCoordinator
         {CaseManager.FetchManager, name: :fetch_manager},
-        {CaseManager.FetchSupervisor, supervisor_opts()}
+        {CaseManager.FetchSupervisor, worker_children}
       ] ++
         service_children ++
         [CaseManagerWeb.Endpoint]

@@ -227,17 +227,6 @@ defmodule CaseManagerWeb.UserAuth do
     {:cont, mount_current_scope(socket, session)}
   end
 
-  def on_mount(:ensure_docs, _params, session, socket) do
-    socket = mount_current_scope(socket, session)
-    user = get_in(socket.assigns, [:current_scope, Access.key(:user)])
-
-    if user && (user.role == :admin || user.role == :documentation) do
-      {:cont, socket}
-    else
-      deny(socket, "You must be admin to access this page.")
-    end
-  end
-
   def on_mount(:ensure_admin, _params, session, socket) do
     socket = mount_current_scope(socket, session)
     user = get_in(socket.assigns, [:current_scope, Access.key(:user)])
@@ -246,6 +235,17 @@ defmodule CaseManagerWeb.UserAuth do
       {:cont, socket}
     else
       deny(socket, "You must be admin to access this page.")
+    end
+  end
+
+  def on_mount(:ensure_docs, _params, session, socket) do
+    socket = mount_current_scope(socket, session)
+    user = get_in(socket.assigns, [:current_scope, Access.key(:user)])
+
+    if user && user.role in [:admin, :documentation] do
+      {:cont, socket}
+    else
+      deny(socket, "You must be a documentation user to access this page.")
     end
   end
 
@@ -309,21 +309,20 @@ defmodule CaseManagerWeb.UserAuth do
     end
   end
 
+  def require_docs_user(conn, _opts) do
+    if conn.assigns[:current_scope] &&
+         conn.assigns[:current_scope].user.role in [:admin, :documentation] do
+      conn
+    else
+      deny_conn(conn)
+    end
+  end
+
   def require_authenticated_user(conn, _opts) do
     if conn.assigns.current_scope && conn.assigns.current_scope.user do
       conn
     else
       deny_conn(conn, "You must log in to access this page.")
-    end
-  end
-
-  def require_docs_user(conn, _opts) do
-    if conn.assigns[:current_scope] &&
-         (conn.assigns[:current_scope].user.role == :documentation ||
-            conn.assigns[:current_scope].user.role == :admin) do
-      conn
-    else
-      deny_conn(conn)
     end
   end
 

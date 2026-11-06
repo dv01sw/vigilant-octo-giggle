@@ -2,6 +2,7 @@ defmodule CaseManagerWeb.Router do
   use CaseManagerWeb, :router
 
   import CaseManagerWeb.UserAuth
+  require CaseManager.Plugins
 
   require Logger
 
@@ -71,7 +72,28 @@ defmodule CaseManagerWeb.Router do
       live "/users", UserLive.Index, :index
       live "/users/new", UserLive.Index, :new
       live "/users/:id/edit", UserLive.Index, :edit
+
+      scope "/", alias: false do
+        CaseManager.Plugins.install_live_routes(:admin)
+      end
     end
+  end
+
+  scope "/", alias: false do
+    pipe_through [:browser, :require_docs_user]
+
+    live_session :require_docs_user,
+      on_mount: [
+        {CaseManagerWeb.UserAuth, :ensure_docs},
+        Permit.Phoenix.LiveView.AuthorizeHook
+      ] do
+      CaseManager.Plugins.install_live_routes(:docs)
+    end
+  end
+
+  scope "/" do
+    pipe_through [:reduced_browser, :require_regular_user]
+    CaseManager.Plugins.install_controller_routes(:regular_reduced)
   end
 
   ## Routes that require logged-in
@@ -123,6 +145,10 @@ defmodule CaseManagerWeb.Router do
       live "/actors/:id", ActorLive.Show, :show
       live "/actors/:id/show/edit", ActorLive.Show, :edit
       live "/actors/:id/show/merge", ActorLive.Show, :merge
+
+      scope "/", alias: false do
+        CaseManager.Plugins.install_live_routes(:regular)
+      end
 
       live "/places", PlaceLive.Index, :index
       live "/places/new", PlaceLive.Index, :new
@@ -180,6 +206,10 @@ defmodule CaseManagerWeb.Router do
       live "/live-map/settings", LiveMap.Show, :settings
       live "/live-map/marker", LiveMap.Show, :marker
       live "/live-map/playback", LiveMap.Show, :playback
+
+      scope "/", alias: false do
+        CaseManager.Plugins.install_live_routes(:authenticated)
+      end
     end
   end
 

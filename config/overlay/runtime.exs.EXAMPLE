@@ -1,0 +1,5 @@
+import Config
+
+# Configure optional services and datasource workers for this deployment.
+config :case_manager, :service_configs, []
+config :case_manager, :worker_configs, []

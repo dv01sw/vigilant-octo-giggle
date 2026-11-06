@@ -83,6 +83,7 @@ defmodule CaseManagerWeb.HelpLive do
 
   defp rewrite_guide_links(body) do
     body
+    |> String.replace("../priv/static/screenshots/", "/screenshots/")
     |> String.replace("](OVERVIEW.md)", "](#{help_path("overview")})")
     |> String.replace("](LIVEMAP.md)", "](#{help_path("livemap")})")
     |> String.replace("](REST_API.md)", "](#{help_path("rest-api")})")

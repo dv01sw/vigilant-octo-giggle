@@ -187,7 +187,7 @@ export function casePositionsToFeatures(casePositions) {
   return features;
 }
 
-export function addBackgroundLayers(map, isDark) {
+export function addBackgroundLayers(map, isDark, extensions = []) {
   /////////////////////////////////
   // BACKGROUND LAYERS ////////////
   /////////////////////////////////
@@ -206,7 +206,14 @@ export function addBackgroundLayers(map, isDark) {
     });
   });
 
+  extensions.forEach((extension) => {
+    map.addSource(extension.source, { type: "geojson", data: extension.data });
+  });
   const { backgroundLayers } = getLayerStyles(isDark);
+  extensions.forEach((extension) => {
+    const layers = isDark ? extension.layers_dark : extension.layers_light;
+    backgroundLayers.push(...layers.map((layer) => ({ ...layer, visibilityKey: extension.id })));
+  });
 
   backgroundLayers.forEach((layer) => {
     const { visibilityKey, pattern, ...layerConfig } = layer;

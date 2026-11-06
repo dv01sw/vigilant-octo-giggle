@@ -29,6 +29,7 @@ defmodule CaseManagerWeb.LiveMap.Show do
   """
   use CaseManagerWeb, :live_view
   require Logger
+  alias CaseManager.Plugins
 
   @impl true
   def mount(_params, _session, socket) do
@@ -38,6 +39,7 @@ defmodule CaseManagerWeb.LiveMap.Show do
       socket
       |> assign(
         case_positions: get_case_positions(),
+        map_tools: Plugins.available_map_tools(),
         page_title: "Live Map",
         show_all_tracks: true,
         visible_grids: MapSet.new()
@@ -56,6 +58,16 @@ defmodule CaseManagerWeb.LiveMap.Show do
 
   @impl true
   def handle_params(_params, _url, socket) do
+    live_action =
+      if plugin_action?(socket.assigns.live_action) and
+           not Enum.any?(socket.assigns.map_tools, &(&1.action == socket.assigns.live_action)) do
+        :show
+      else
+        socket.assigns.live_action
+      end
+
+    socket = assign(socket, live_action: live_action)
+
     # On every patch, re-sync the client's tool state with the server's live_action.
     # This handles browser back/forward navigation that triggers a patch.
     if connected?(socket) do
@@ -64,7 +76,7 @@ defmodule CaseManagerWeb.LiveMap.Show do
           :marker -> "marker"
           :settings -> "settings"
           :playback -> "playback"
-          _ -> nil
+          action -> tool_id_for_action(socket.assigns.map_tools, action)
         end
 
       push_event(socket, "set_initial_tool", %{tool: tool, payload: %{}})
@@ -144,6 +156,14 @@ defmodule CaseManagerWeb.LiveMap.Show do
     handle_case_change(socket, case)
   end
 
+  @impl true
+  def handle_info({:start_map_tool, id, params}, socket) do
+    case Enum.find(socket.assigns.map_tools, &(&1.id == id)) do
+      nil -> {:noreply, socket}
+      tool -> {:noreply, start_async(socket, {:map_tool, id}, fn -> tool.module.run(params) end)}
+    end
+  end
+
   defp handle_case_change(socket, case) do
     # This is only a quick prefilter to check if its worth to reload the case list
     seven_days_ago = DateTime.utc_now() |> DateTime.add(-7 * 24 * 60 * 60)
@@ -189,9 +209,49 @@ defmodule CaseManagerWeb.LiveMap.Show do
     {:noreply, socket |> push_event("load_tracks", data)}
   end
 
-  def handle_event("activate_tool", %{"tool" => _tool}, socket) do
-    # For other tools that might be server-backed in the future.
-    {:noreply, socket}
+  @impl true
+  def handle_event("activate_tool", %{"tool" => id}, socket) do
+    case Enum.find(socket.assigns.map_tools, &(&1.id == id)) do
+      nil -> {:noreply, socket}
+      tool -> {:noreply, assign(socket, live_action: tool.action)}
+    end
+  end
+
+  @impl true
+  def handle_async({:map_tool, id}, {:ok, {:ok, geojson}}, socket) do
+    {:noreply,
+     socket
+     |> push_event("map_tool_data", %{id: id, geojson: geojson})
+     |> put_flash(:info, "Map tool result is ready!")}
+  end
+
+  @impl true
+  def handle_async({:map_tool, _id}, {:ok, {:error, error}}, socket) do
+    {:noreply,
+     socket
+     |> put_flash(:error, map_tool_error_message(error))}
+  end
+
+  @impl true
+  def handle_async({:map_tool, _id}, {:exit, _error}, socket) do
+    {:noreply,
+     socket
+     |> put_flash(:error, "Map tool failed")}
+  end
+
+  defp map_tool_error_message(%{"detail" => detail}) when is_binary(detail),
+    do: map_tool_error_message(detail)
+
+  defp map_tool_error_message(error) when is_binary(error), do: "Map tool failed. " <> error
+  defp map_tool_error_message(_error), do: "Map tool failed"
+
+  defp plugin_action?(action), do: Enum.any?(Plugins.map_tools(), &(&1.action == action))
+
+  defp tool_id_for_action(tools, action) do
+    case Enum.find(tools, &(&1.action == action)) do
+      nil -> nil
+      tool -> tool.id
+    end
   end
 
   defp get_case_positions do

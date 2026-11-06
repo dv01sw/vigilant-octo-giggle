@@ -95,6 +95,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
   attr :height, :string, default: "h-[300px]"
   attr :padding, :string, default: "p-20"
   attr :live_action, :atom, default: nil
+  attr :map_tools, :list, default: []
   attr :id, :string, default: "case-map"
   attr :tools, :list, default: @preview_tools
   attr :controls, :list, default: []
@@ -135,6 +136,25 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
     assigns =
       assigns
       |> assign(:encoded_tools, encode_atoms(assigns.tools))
+      |> assign(
+        :encoded_map_extensions,
+        JSON.encode!(
+          Enum.map(assigns.map_tools, fn tool ->
+            %{
+              id: tool.id,
+              path: tool.path,
+              source: tool.source,
+              layers_light: tool.module.layers(false),
+              layers_dark: tool.module.layers(true)
+            }
+          end)
+        )
+      )
+      |> assign(:background_map_layers, CaseManager.Plugins.background_map_layers())
+      |> assign(
+        :encoded_background_map_layers,
+        JSON.encode!(CaseManager.Plugins.background_map_layers())
+      )
       |> assign(:encoded_zoom_to_cases, to_string(assigns.zoom_to_cases))
       |> assign(:show_primary_tools?, enabled?(assigns.controls, :primary_tools))
       |> assign(:show_vessel_toggles?, enabled?(assigns.controls, :vessel_toggles))
@@ -191,6 +211,16 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           inactive_class="bg-gray-600 hover:bg-gray-500 dark:bg-gray-700 dark:hover:bg-gray-600"
         />
         <MapButtons.round_button
+          :for={tool <- @map_tools}
+          id={"map-tool-#{tool.id}-btn"}
+          action={tool.action}
+          current_live_action={@live_action}
+          icon={tool.icon}
+          title={tool.title}
+          class="mt-2"
+          inactive_class={tool.button_class}
+        />
+        <MapButtons.round_button
           id="settings-btn"
           action={:settings}
           current_live_action={@live_action}
@@ -208,6 +238,8 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         data-token={@map_token}
         data-case-positions={JSON.encode!(@case_positions)}
         data-map-tools={@encoded_tools}
+        data-map-extensions={@encoded_map_extensions}
+        data-background-map-layers={@encoded_background_map_layers}
         data-zoom-to-cases={@encoded_zoom_to_cases}
       >
       </div>
@@ -231,7 +263,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         class={@bottom_right_controls_class}
       >
         <div id="base-layers-menu" class="hidden flex flex-col gap-1 mb-1">
-          <%= for layer <- base_layers() do %>
+          <%= for layer <- base_layers() ++ Enum.map(@background_map_layers, &%{layer: &1.id, icon: &1.icon, title: &1.title}) do %>
             <MapButtons.menu_button
               id={"toggle-#{layer.layer}"}
               phx-hook=".LayerToggle"

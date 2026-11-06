@@ -4,6 +4,7 @@
     height="h-dvh"
     padding="p-0"
     case_positions={@case_positions}
+    map_tools={@map_tools}
     live_action={@live_action}
     tools={CaseManagerWeb.LiveMap.MapComponent.full_tools()}
     controls={CaseManagerWeb.LiveMap.MapComponent.full_controls()}
@@ -23,4 +24,26 @@
     id="marker-window-component"
     live_action={@live_action}
   />
+
+  <div
+    :for={tool <- @map_tools}
+    id={"map-tool-#{tool.id}-container"}
+    class={["fixed top-20 right-4 z-50 w-full max-w-md", @live_action != tool.action && "hidden"]}
+    phx-hook="WindowTool"
+    data-tool-id={tool.id}
+  >
+    <div class="relative w-full max-w-md bg-white dark:bg-black p-8 rounded-2xl shadow-2xl border border-slate-200">
+      <div class="absolute top-4 right-4">
+        <button
+          id={"map-tool-#{tool.id}-close-button"}
+          type="button"
+          phx-hook="ToolCloseButton"
+          class="btn btn-circle btn-sm btn-ghost"
+        >
+          <.icon name="hero-x-mark" class="w-5 h-5" />
+        </button>
+      </div>
+      <.live_component module={tool.form} id={"map-tool-#{tool.id}-form"} title={tool.title} />
+    </div>
+  </div>
 </Layouts.fullscreen>

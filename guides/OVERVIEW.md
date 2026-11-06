@@ -4,8 +4,8 @@ _Civil Case Manager_ is a real-time case management platform designed for the hu
 
 <table>
   <tr>
-    <td><img src="../screenshots/Map.png" alt="Case Manager live map" /></td>
-    <td><img src="../screenshots/Form.png" alt="Case Manager case form" /></td>
+    <td><img src="../priv/static/screenshots/Map.png" alt="Case Manager live map" /></td>
+    <td><img src="../priv/static/screenshots/Form.png" alt="Case Manager case form" /></td>
   </tr>
 </table>
 

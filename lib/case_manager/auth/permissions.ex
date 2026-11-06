@@ -2,6 +2,19 @@ defmodule CaseManager.Auth.Permissions do
   @moduledoc false
   use Permit.Ecto.Permissions, actions_module: CaseManager.Auth.Actions
 
+  def can(user) do
+    user
+    |> base_permissions()
+    |> grant_plugin_permissions(user)
+  end
+
+  defp grant_plugin_permissions(permit, user) do
+    Enum.reduce(CaseManager.Plugins.permission_grants(user), permit, fn
+      {:all, resource}, acc -> all(acc, resource)
+      {:read, resource}, acc -> read(acc, resource)
+    end)
+  end
+
   # defp cutoff_time() do
   #   # Get the current UTC DateTime
   #   {:ok, now} = DateTime.now("Etc/UTC")
@@ -10,7 +23,7 @@ defmodule CaseManager.Auth.Permissions do
   #   DateTime.add(now, -600, :day)
   # end
 
-  def can(%{role: :admin}) do
+  defp base_permissions(%{role: :admin}) do
     permit()
     |> all(CaseManager.Cases.Case)
     |> all(CaseManager.Attachments.Attachment)
@@ -25,7 +38,7 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Tags.Tag)
   end
 
-  def can(%{role: :documentation, id: user_id}) do
+  defp base_permissions(%{role: :documentation, id: user_id}) do
     permit()
     |> all(CaseManager.Cases.Case)
     |> all(CaseManager.Places.Place)
@@ -39,7 +52,7 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
-  def can(%{role: :readonly, id: user_id}) do
+  defp base_permissions(%{role: :readonly, id: user_id}) do
     permit()
     |> read(CaseManager.Cases.Case)
     |> read(CaseManager.Places.Place)
@@ -52,7 +65,7 @@ defmodule CaseManager.Auth.Permissions do
   end
 
   # TODO: Remove this role in the future
-  def can(%{role: :user, id: user_id}) do
+  defp base_permissions(%{role: :user, id: user_id}) do
     permit()
     |> read(CaseManager.Cases.Case)
     |> update(CaseManager.Cases.Case)
@@ -70,7 +83,7 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
-  def can(%{role: :ops, id: user_id}) do
+  defp base_permissions(%{role: :ops, id: user_id}) do
     permit()
     # TODO: When more recent then XX days
     # |> read(CaseManager.Cases.Case, occurred_at: {:>=, cutoff_time()})
@@ -81,12 +94,15 @@ defmodule CaseManager.Auth.Permissions do
     |> create(CaseManager.Positions.Position)
     |> read(CaseManager.Places.Place)
     |> read(CaseManager.Actors.Actor)
+    # |> read(CaseManager.Zones.Zone)
+    # |> read(CaseManager.MailTemplates.MailTemplate)
+    # |> read(CaseManager.Tags.Tag)
     |> read(CaseManager.Events.Event)
     |> create(CaseManager.Events.Event)
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
-  def can(%{role: :commenter, id: user_id}) do
+  defp base_permissions(%{role: :commenter, id: user_id}) do
     permit()
     |> read(CaseManager.Cases.Case)
     |> read(CaseManager.Positions.Position)
@@ -100,7 +116,7 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
-  def can(%{role: :ops_admin, id: user_id}) do
+  defp base_permissions(%{role: :ops_admin, id: user_id}) do
     permit()
     |> all(CaseManager.Cases.Case)
     |> all(CaseManager.Places.Place)
@@ -113,9 +129,9 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
-  def can(%{role: :map_only}) do
+  defp base_permissions(%{role: :map_only}) do
     permit()
   end
 
-  def can(_user), do: permit()
+  defp base_permissions(_user), do: permit()
 end

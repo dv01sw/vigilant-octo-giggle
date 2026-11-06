@@ -4,10 +4,13 @@
 @import "tailwindcss" source(none);
 @source "../css";
 @source "../js";
+
+/* Here we import additional paths which contain hero icon classes, so that they are available in the bundle */
 @source "../../lib/case_manager_web";
 @source "../../lib/datasources";
 @source "../../lib/event_types";
-@source "../../lib/case_manager/fetch_supervisor.ex";
+@source "../../lib/event_types.ex";
+@source "../../lib/plugins";
 
 /* A Tailwind plugin that makes "hero-#{ICON}" classes available.
    The heroicons installation itself is managed by your mix.exs */

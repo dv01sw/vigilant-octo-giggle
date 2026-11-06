@@ -28,6 +28,9 @@ defmodule CaseManager.LivePositionsService do
 
   # 15 minutes in milliseconds
   @refresh_interval 15 * 60 * 1000
+  @iridium_id "IRIDIUM_SOURCE"
+
+  defp position_policy, do: CaseManager.Plugins.live_positions_policy()
 
   # Client API
   def start_link(opts) do
@@ -227,6 +230,27 @@ defmodule CaseManager.LivePositionsService do
     {:noreply, state}
   end
 
+  def handle_info(
+        {{CaseManager.LivePositions.ADSBPosition, :inserted},
+         %{
+           timestamp: timestamp,
+           icao: icao,
+           pos_geo: %{"coordinates" => [lon, lat]},
+           source_id: source_id
+         }},
+        state
+      ) do
+    handle_incoming_adsb_position(
+      state,
+      %{
+        icao: icao,
+        lat: lat,
+        lon: lon,
+        timestamp: parse_ts(timestamp)
+      },
+      source: :db,
+      is_iridium: source_id == 5
+    )
   end
 
   def handle_info(
@@ -247,6 +271,24 @@ defmodule CaseManager.LivePositionsService do
   end
 
   # Receive events from PositionFetcher and update ADSB tracks
+  def handle_info({:positions_fetched, aircrafts}, state) do
+    updates =
+      Enum.map(aircrafts, fn ac ->
+        process_incoming_adsb_position(
+          %{
+            icao: ac.icao,
+            lat: ac.lat,
+            lon: ac.lon,
+            timestamp: round(ac.timestamp)
+          },
+          source: :feed,
+          is_iridium: false
+        )
+      end)
+
+    broadcast_batch(updates)
+
+    {:noreply, state}
   end
 
   # Catch-all for any other messages
@@ -255,6 +297,25 @@ defmodule CaseManager.LivePositionsService do
     {:noreply, state}
   end
 
+  defp process_incoming_adsb_position(new_position, opts) do
+    is_iridium = Keyword.get(opts, :is_iridium, false)
+    run_track_hook(%{mode: :history})
+
+    result =
+      nil
+      |> retrieve_track(new_position.icao, is_iridium: is_iridium)
+      |> add_position(new_position)
+      |> store_track()
+
+    event =
+      new_position
+      |> Map.put(:is_source, is_iridium)
+      |> Map.put(:mode, :incoming)
+
+    case run_track_hook(event) do
+      nil -> result
+      result -> {:new, result}
+    end
   end
 
   def handle_incoming_adsb_position(state, new_position, opts) do
@@ -294,9 +355,81 @@ defmodule CaseManager.LivePositionsService do
     if position_updates != [], do: broadcast_positions_update(position_updates)
   end
 
+  defp run_track_hook(event) do
+    case position_policy() do
+      nil ->
+        nil
+
+      policy ->
+        event = Map.put(event, :source_track_id, @iridium_id)
+
+        case policy.handle_event(event, track_access()) do
+          :noop -> nil
+          result -> result
+        end
+    end
+  end
+
+  defp track_access do
+    %{
+      lookup: &get_track/1,
+      upsert: fn track -> insert(track, track.id) end,
+      remove: fn id ->
+        delete(id)
+        :ets.match_delete(grid_index_table(), {:_, id})
+      end,
+      index: fn track ->
+        get_grids_covered(track.positions) |> add_grid_keys_to_index(track.id)
+      end
+    }
+  end
+
+  defp get_metadata_for_icao(icao, is_iridium) do
+    actor =
+      Repo.all(from a in CaseManager.Actors.Actor, where: a.icao == ^icao)
+      |> List.first() || %{}
+
+    metadata =
+      if is_iridium do
+        %{type: :aircraft, id: @iridium_id, actor: "other", name: nil}
+      else
+        %{
+          type: :aircraft,
+          id: icao,
+          actor: Map.get(actor, :type) || "other",
+          name: Map.get(actor, :name)
+        }
+      end
+
+    case position_policy() do
+      nil -> metadata
+      policy -> policy.decorate_track(metadata, %{source_track_id: @iridium_id})
+    end
   end
 
   # There was no matching track. Just return the track or create one
+  def retrieve_track(nil, id, opts) when is_list(opts) do
+    type = Keyword.get(opts, :type, :aircraft)
+    is_iridium = Keyword.get(opts, :is_iridium, false)
+    key = if is_iridium, do: @iridium_id, else: id
+
+    existing_track = get_track(key)
+    new_or_update = if existing_track == nil, do: :new, else: :update
+
+    track =
+      existing_track ||
+        if type == :ship do
+          %{
+            type: :ship,
+            id: id,
+            name: Keyword.get(opts, :name, id),
+            positions: []
+          }
+        else
+          get_metadata_for_icao(id, is_iridium)
+        end
+
+    {new_or_update, track}
   end
 
   # There was a match
@@ -502,9 +635,11 @@ defmodule CaseManager.LivePositionsService do
       {:ok, db_tracklist} ->
         db_tracks = Map.new(db_tracklist, &{&1.id, &1})
 
-        # Merge regular tracks and remove old tracks
+        # Merge regular tracks and remove old tracks before plugin processing.
         merge_and_insert_tracks(db_tracks, fn _track -> history_cutoff end, :aircraft)
         exclude_inactive_tracks(cutoffs)
+
+        run_track_hook(%{mode: :history})
 
         Logger.info("Loaded #{length(Map.keys(db_tracks))} ADSB tracks")
 
@@ -546,7 +681,50 @@ defmodule CaseManager.LivePositionsService do
     Process.send_after(self(), :refresh_data, @refresh_interval)
   end
 
+  defp load_adsb_from_db do
+    try do
+      start_time = System.monotonic_time()
+
+      positions = LivePositions.list_recent_adsb_positions()
+      db_time = System.monotonic_time() - start_time
+
+      grouped = Enum.group_by(positions, &get_key_for_track/1)
+      group_time = System.monotonic_time() - start_time - db_time
+
+      result =
+        Enum.map(grouped, fn {icao, positions} ->
+          # Sort positions by timestamp and remove duplicates
+          sorted_positions =
+            positions
+            |> Enum.sort_by(& &1.timestamp, {:desc, DateTime})
+            |> Enum.uniq_by(& &1.timestamp)
+
+          # Iridium Positions cant be found in the DB based by ICAO
+          is_iridium = hd(positions).source_id == 5
+
+          get_metadata_for_icao(icao, is_iridium)
+          |> Map.put(:positions, Enum.map(sorted_positions, &prepare_position/1))
+        end)
+
+      process_time = System.monotonic_time() - start_time - db_time - group_time
+
+      Logger.info("""
+      ADSB positions timing:
+      - DB query: #{db_time / 1_000_000} ms
+      - Grouping: #{group_time / 1_000_000} ms
+      - Processing: #{process_time / 1_000_000} ms
+      Total: #{(System.monotonic_time() - start_time) / 1_000_000} ms
+      """)
+
+      {:ok, result}
+    rescue
+      e ->
+        Logger.error("Failed to get ADSB positions: #{inspect(e)}", context: e)
+        {:error, :db_error}
+    end
   end
+
+  defp get_key_for_track(%{source_id: 5}), do: @iridium_id
 
   defp get_key_for_track(%{icao: icao}), do: icao
 
@@ -776,7 +954,7 @@ defmodule CaseManager.LivePositionsService do
       |> Enum.filter(fn [ts | _] -> ts >= cutoff end)
       |> Enum.uniq_by(fn [ts | _] -> ts end)
       |> Enum.sort_by(fn [ts | _] -> ts end, :desc)
-      |> dedupe_adjacent_coordinate_positions()
+      |> clean_positions()
       |> maybe_simplify_track(track_map)
 
     if positions == [] do
@@ -794,16 +972,11 @@ defmodule CaseManager.LivePositionsService do
 
   defp maybe_simplify_track(positions, _), do: positions
 
-  defp dedupe_adjacent_coordinate_positions(positions) do
-    positions
-    |> Enum.reduce([], fn
-      [ts, lat, lon], [[newer_ts, lat, lon] | _] = acc when newer_ts != ts ->
-        acc
-
-      position, acc ->
-        [position | acc]
-    end)
-    |> Enum.reverse()
+  defp clean_positions(positions) do
+    case position_policy() do
+      nil -> positions
+      policy -> policy.clean_positions(positions)
+    end
   end
 
   defp downsample_positions(positions, seconds) do

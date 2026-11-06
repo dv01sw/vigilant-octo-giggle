@@ -14,6 +14,7 @@ import { initializeTimezone } from "./timezone.js";
 import { getThemeIsDark } from "./theme.js";
 import { FPLManager } from "./fpl_manager.js";
 import { MapDataManager } from "./map_data_manager.js";
+import { installMapExtensions } from "./map_extensions.js";
 import { MapInteractionManager } from "./map_interaction_manager.js";
 
 export const Mapbox = {
@@ -27,6 +28,10 @@ export const Mapbox = {
     this.fplManager = null;
     this.mapTools = new Set(JSON.parse(el.dataset.mapTools || "[]"));
     this.hasTool = (tool) => this.mapTools.has(tool);
+    this.backgroundMapLayers = JSON.parse(el.dataset.backgroundMapLayers || "[]");
+    settingsProvider.registerBackgroundLayers(this.backgroundMapLayers);
+    this.mapExtensions = JSON.parse(el.dataset.mapExtensions || "[]");
+    toolStateManager.registerPluginTools(this.mapExtensions);
     this.tracksLoadingIndicator = el.parentElement.querySelector(
       "#tracks-loading-indicator",
     );
@@ -155,7 +160,7 @@ export const Mapbox = {
       }
 
       if (this.hasTool("background_layers")) {
-        addBackgroundLayers(this.map, isDark);
+        addBackgroundLayers(this.map, isDark, this.backgroundMapLayers);
       }
 
       if (this.hasTool("vessel_layers")) {
@@ -168,6 +173,13 @@ export const Mapbox = {
         );
         addCaseLayers(this.map, caseFeatures, isDark);
       }
+
+      installMapExtensions(
+        this.map,
+        this.mapExtensions,
+        isDark,
+        this.dataManager.mapToolData,
+      );
 
       if (this.fplManager) {
         this.fplManager.initialize(isDark);

@@ -9,6 +9,7 @@ class ToolStateManager {
       settings: { type: "client", url: "/live-map/settings" },
       playback: { type: "client", url: "/live-map/playback" },
     };
+    this.pluginToolIds = [];
 
     // Ensure singleton behavior on window
     if (window.toolStateManager) {
@@ -20,6 +21,15 @@ class ToolStateManager {
     window.addEventListener("popstate", (e) => {
       const state = e.state || {};
       this.setActiveTool(state.tool, state.payload, "history");
+    });
+  }
+
+  registerPluginTools(extensions) {
+    this.pluginToolIds.forEach((id) => delete this.tools[id]);
+    this.pluginToolIds = extensions.map((extension) => extension.id);
+
+    extensions.forEach(({ id, path }) => {
+      this.tools[id] = { type: "server", url: path };
     });
   }
 

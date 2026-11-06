@@ -34,26 +34,9 @@ defmodule CaseManager.LivePositionsServiceTest do
       name: "NGO Organization"
     })
 
-    # Create test aircraft using fixtures
-    aircraft1 =
-      actor_fixture(%{
-        icao: "ABCDEF",
-        name: "ABCDEF",
-        asset_of_interest: true
-      })
-
-    aircraft2 =
-      actor_fixture(%{
-        asset_of_interest: true,
-        name: "A0A0A0",
-        icao: "A0A0A0"
-      })
-
     %{
       ngo_ship: ngo_ship,
-      non_ngo_ship: non_ngo_ship,
-      aircraft1: aircraft1,
-      aircraft2: aircraft2
+      non_ngo_ship: non_ngo_ship
     }
   end
 

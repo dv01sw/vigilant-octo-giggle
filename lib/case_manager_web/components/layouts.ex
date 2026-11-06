@@ -70,6 +70,22 @@ defmodule CaseManagerWeb.Layouts do
     """
   end
 
+  @doc "Renders a wide content layout with flash messages."
+  attr :flash, :map, required: true
+  attr :current_scope, :map, default: nil
+  slot :inner_block, required: true
+
+  def wide(assigns) do
+    ~H"""
+    <main class="px-4 py-8 sm:px-6 lg:px-8 tabular-nums slashed-zero">
+      <div class="mx-auto max-w-7xl">
+        <.flash_group flash={@flash} />
+        {render_slot(@inner_block)}
+      </div>
+    </main>
+    """
+  end
+
   @doc """
   Renders the autocolumn layout with 2-column grid and flash messages.
 

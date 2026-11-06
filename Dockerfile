@@ -36,7 +36,9 @@ ENV MIX_ENV="prod"
 
 # install mix dependencies
 COPY mix.exs mix.lock ./
-RUN mix deps.get --only $MIX_ENV
+COPY mix_tasks mix_tasks
+COPY lib/plugins lib/plugins
+RUN mix deps.get --only $MIX_ENV --check-locked
 RUN mkdir config
 
 # copy compile-time config files before we compile dependencies

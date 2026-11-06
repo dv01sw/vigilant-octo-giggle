@@ -152,13 +152,3 @@ if config_env() == :prod do
   #
   # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
 end
-
-# In releases, Docker Compose mounts the local overlay at the release root.
-# Load it last so its settings take precedence over release defaults.
-if release_root = System.get_env("RELEASE_ROOT") do
-  overlay_path = Path.join(release_root, "runtime.exs")
-
-  if File.regular?(overlay_path) do
-    import_config overlay_path
-  end
-end

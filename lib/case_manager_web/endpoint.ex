@@ -49,5 +49,7 @@ defmodule CaseManagerWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
   plug Plug.Session, @session_options
-  plug CaseManagerWeb.Router
+
+  @router CaseManager.Plugins.router_override() || CaseManagerWeb.Router
+  plug @router
 end

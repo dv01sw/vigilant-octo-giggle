@@ -50,11 +50,17 @@ config :case_manager, CaseManagerWeb.Endpoint,
 config :case_manager, CaseManager.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
+plugin_hooks =
+  if File.exists?(Path.expand("../assets/js/plugin_hooks.private.js", __DIR__)),
+    do: "./js/plugin_hooks.private.js",
+    else: "./js/plugin_hooks.js"
+
 config :esbuild,
   version: "0.25.4",
   case_manager: [
     args:
-      ~w(js/app.js  js/init.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --public-path=/assets/ --alias:@=.),
+      ~w(js/app.js js/init.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --public-path=/assets/ --alias:@=.) ++
+        ["--alias:ccm-plugin-hooks=#{plugin_hooks}"],
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]

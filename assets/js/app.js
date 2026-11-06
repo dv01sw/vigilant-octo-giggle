@@ -38,13 +38,14 @@ import { WindowTool } from "./window_tool";
 import { toolStateManager } from "./tool_state_manager.js";
 import { groupItems } from "./date_grouping.js";
 import { observeMonthPolyfills } from "./month_polyfill.js";
+import { pluginHooks } from "ccm-plugin-hooks";
 import Uploaders from "./uploaders.js";
 import { AttachmentLightbox } from "./attachment_lightbox.js";
 
 // Formatting buttons
 import "@github/markdown-toolbar-element";
 
-let Hooks = { ...colocatedHooks };
+let Hooks = { ...colocatedHooks, ...pluginHooks };
 
 Hooks.InsertEventFragment = {
   mounted() {

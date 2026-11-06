@@ -45,6 +45,18 @@ events-*.tar
 npm-debug.log
 /assets/node_modules/
 
+# Files installed by mix plugin.install.
+/lib/plugins/*/
+/lib/plugins/.mix.plugins.lock
+/test/plugins/*/
+/test/support/plugins/*/
+/assets/js/plugins/*/
+/assets/tests/plugins/*/
+/assets/js/plugin_hooks.private.js
+/priv/static/plugins/*/
+/priv/repo/migrations/*_plugin_*.exs
+/priv/live_positions_repo/migrations/*_plugin_*.exs
+
 config/overlay/runtime.exs
 config/dynamic/runtime.exs
 .elixir_ls

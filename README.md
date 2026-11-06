@@ -9,14 +9,14 @@
 - **Event Automation**: Configurable worker services can ingest information and match it to relevant cases, reducing documentation work.
 - **Real-time Collaboration**: Changes done by any user are pushed immidiately to all other connected clients.
 
-<img src="screenshots/Map.png" width="48%" /> 
-<img src="screenshots/Form.png" width="48%" />
+<img src="priv/static/screenshots/Map.png" width="48%" /> 
+<img src="priv/static/screenshots/Form.png" width="48%" />
 
 You can find a full overview of the project in the [OVERVIEW.md](guides/OVERVIEW.md) file.
 
 ## Tech Stack
 
-- Erlang/OTP 24 or later
+- Erlang/OTP 27 or later
 - Elixir 1.18 or later
 - PostgreSQL 13 or later
 - PostGIS

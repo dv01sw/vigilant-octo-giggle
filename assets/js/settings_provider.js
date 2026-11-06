@@ -24,8 +24,6 @@ const DEFAULT_SETTINGS = {
       oilAndGasPlatforms: true,
       sarAndMilitary: true,
       territorialWaters: true,
-      hardLimits: false,
-      grid: false,
     },
     [AIRCRAFTS]: {
       ngo: { point: true, track: true, trackWindow: 12 },
@@ -84,9 +82,25 @@ class SettingsProvider {
       try {
         const savedSettings = JSON.parse(savedSettingsRaw);
         this._settings = sanitizeSettings(this._defaults, savedSettings);
+        const savedBackground = savedSettings?.visibility?.background || {};
+        for (const [key, value] of Object.entries(savedBackground)) {
+          if (typeof value === "boolean") this._settings.visibility.background[key] = value;
+        }
       } catch (e) {
         console.error("Failed to load settings", e);
         this._settings = clone(this._defaults);
+      }
+    }
+    this.save();
+  }
+
+  registerBackgroundLayers(layers) {
+    for (const layer of layers) {
+      const defaults = this._defaults.visibility.background;
+      if (hasOwn(defaults, layer.id)) continue;
+      defaults[layer.id] = Boolean(layer.default_visible);
+      if (typeof this._settings.visibility.background[layer.id] !== "boolean") {
+        this._settings.visibility.background[layer.id] = defaults[layer.id];
       }
     }
     this.save();

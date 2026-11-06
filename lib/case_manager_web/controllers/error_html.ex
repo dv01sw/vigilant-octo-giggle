@@ -16,8 +16,9 @@ defmodule CaseManagerWeb.ErrorHTML do
   def render(template, assigns) do
     assigns = Map.put(assigns, :message, error_msg(template))
 
-    ~H"""
-    <.error_page message={@message}></.error_page>
-    """
+    case CaseManager.Plugins.error_renderer() do
+      nil -> error_page(assigns)
+      renderer -> renderer.render(template, assigns)
+    end
   end
 end

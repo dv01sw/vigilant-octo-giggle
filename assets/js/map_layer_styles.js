@@ -10,9 +10,6 @@ const lightColors = {
   aircraftsNgoTrack: "#f55f14",
   aircraftsNgoTrackpoints: "#ff4000",
   shipsNgo: "#ffee03",
-  gridLines: "#00a16d",
-  gridPoints: "#3c7d4d",
-  hardLimits: "#ff0000",
   sarZone: "#8a1d41",
   territorialWaters: "#0022ee",
   tunisiaMilArea: "#fc8c03",
@@ -30,9 +27,6 @@ const darkColors = {
   aircraftsOtherTrack: "#a0a0a0",
   shipsOther: "#f2f7b2",
   shipsNgo: "#ffff66",
-  gridLines: "#00a16d",
-  gridPoints: "#8cffaf",
-  hardLimits: "#ff3333",
   sarZone: "#ff4d88",
   territorialWaters: "#668cff",
   tunisiaMilArea: "#ffd480",
@@ -101,32 +95,6 @@ export const getLayerStyles = (isDark) => {
   return {
     backgroundLayers: [
       {
-        id: "grid-lines",
-        type: "line",
-        source: "grid",
-        filter: ["==", "$type", "LineString"],
-        paint: {
-          "line-color": colors.gridLines,
-          "line-width": 1,
-          "line-emissive-strength": defaultEmissiveStrength,
-        },
-        visibilityKey: "grid",
-      },
-      {
-        id: "grid-points",
-        type: "symbol",
-        source: "grid",
-        filter: ["==", "$type", "Point"],
-        layout: {
-          "text-field": ["get", "name"],
-          "text-size": 12,
-        },
-        paint: {
-          "text-color": colors.gridPoints,
-        },
-        visibilityKey: "grid",
-      },
-      {
         id: "oilAndGasPlatforms",
         type: "symbol",
         source: "oilAndGasPlatforms",
@@ -136,17 +104,6 @@ export const getLayerStyles = (isDark) => {
           "icon-allow-overlap": true,
         },
         visibilityKey: "oilAndGasPlatforms",
-      },
-      {
-        id: "hardLimits",
-        type: "line",
-        source: "hardLimits",
-        paint: {
-          "line-color": colors.hardLimits,
-          "line-width": 1.2,
-          "line-emissive-strength": defaultEmissiveStrength,
-        },
-        visibilityKey: "hardLimits",
       },
       {
         id: "sarZone",

@@ -22,9 +22,17 @@ defmodule CaseManagerWeb.HelpLiveTest do
       assert has_element?(view, "#help-sidebar a[href='/help/rest-api']", "REST API")
       assert has_element?(view, "#help-content h1", "Overview")
       assert has_element?(view, "#help-content .markdown table")
-      assert has_element?(view, "#help-content .markdown img[src='../screenshots/Map.png']")
-      assert has_element?(view, "#help-content .markdown img[src='../screenshots/Form.png']")
+      assert has_element?(view, "#help-content .markdown img[src='/screenshots/Map.png']")
+      assert has_element?(view, "#help-content .markdown img[src='/screenshots/Form.png']")
       assert has_element?(view, "#help-content .markdown h1")
+    end
+
+    test "serves overview screenshots", %{conn: conn} do
+      for image <- ["Map.png", "Form.png"] do
+        response = get(conn, "/screenshots/#{image}")
+        assert response.status == 200
+        assert ["image/png"] = Plug.Conn.get_resp_header(response, "content-type")
+      end
     end
 
     test "renders individual guide pages", %{conn: conn} do

@@ -60,6 +60,36 @@ npm i
    mix phx.server
    ```
 
+### Installing private plugins
+
+Core builds and runs without private plugins. From a core checkout, install one
+plugin or all plugins from the private Git repository before compiling:
+
+```sh
+mix plugin.install GIT_REPO PLUGIN_NAME
+mix plugin.install GIT_REPO -a --yes
+mix plugin.install GIT_REPO -a --exclude PLUGIN_NAME --no-migrate
+```
+
+The core router is used unless an installed plugin supplies `router_override/0`.
+Only one plugin may supply this callback.
+
+The installer also accepts a local Git checkout and installs all plugins when no
+name is given. It copies declared code, tests, assets, and migrations into the
+current app tree, rejects conflicting paths, and generates the browser hook imports.
+Installed paths and the generated private hook file are ignored by Git.
+Plugin migration filenames use `<14-digit-version>_plugin_<description>.exs`
+so installed migrations in the flat Ecto directories are ignored without
+listing individual files. Existing migration versions are preserved.
+When plugins add migrations, the task asks whether to run pending migrations.
+Use `--yes` to run them without a prompt or `--no-migrate` when assembling a
+release without a database.
+Plugins can declare Mix dependencies, which are fetched automatically during
+installation and locked in the ignored `lib/plugins/.mix.plugins.lock` file.
+Use `--no-deps --no-migrate` to defer fetching and migrations to a build pipeline.
+If dependency fetching fails after files are installed, retry with `mix deps.get`.
+Run it in a disposable checkout when building a release.
+
 ## Helpful Commands
 
 - **Database Reset**: If you need to reset the database while developing run `mix ecto.drop`.

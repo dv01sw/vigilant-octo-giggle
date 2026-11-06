@@ -30,7 +30,8 @@ defmodule CaseManager.EventTypes do
     success_message: "Comment created successfully"
   }
 
-  def registered_types, do: Map.keys(registry())
+  def registered_types(plugin_modules \\ CaseManager.Plugins.modules()),
+    do: Map.keys(registry(plugin_modules))
 
   def get(type), do: Map.get(registry(), type, @default)
   def body(type), do: get(type).body
@@ -92,8 +93,9 @@ defmodule CaseManager.EventTypes do
   defp form_key(:create), do: :create_form
   defp form_key(:edit), do: :edit_form
 
-  defp registry do
-    Enum.reduce(@type_modules, %{}, fn module, types ->
+  defp registry(plugin_modules \\ CaseManager.Plugins.modules()) do
+    Enum.reduce(@type_modules ++ CaseManager.Plugins.event_types(plugin_modules), %{}, fn module,
+                                                                                          types ->
       type = module.type()
 
       if Map.has_key?(types, type) do

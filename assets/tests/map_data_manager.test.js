@@ -90,6 +90,24 @@ describe("MapDataManager.updateTrackSources", () => {
   });
 });
 
+describe("MapDataManager plugin data", () => {
+  it("updates a registered plugin source", () => {
+    const hook = buildHook();
+    hook.mapExtensions = [{ id: "example", source: "example-source" }];
+    const source = { setData: jest.fn() };
+    const map = buildMap();
+    map.getSource = jest.fn(() => source);
+    const manager = new MapDataManager(hook, map);
+    const callback = hook.handleEvent.mock.calls.find(([name]) => name === "map_tool_data")[1];
+    const geojson = { type: "FeatureCollection", features: [] };
+
+    callback({ id: "example", geojson });
+
+    expect(manager.mapToolData.example).toBe(geojson);
+    expect(source.setData).toHaveBeenCalledWith(geojson);
+  });
+});
+
 describe("MapDataManager initial track loading state", () => {
   beforeEach(() => {
     localStorage.clear();

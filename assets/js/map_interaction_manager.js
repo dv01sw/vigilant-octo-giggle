@@ -256,9 +256,11 @@ export class MapInteractionManager {
     if (keys.length === 3 && keys[0] === VISIBILITY && keys[1] === BACKGROUND) {
       const backgroundLayerMapping = {
         sarAndMilitary: ["sarZone", "tunisiaMilArea"],
-        grid: ["grid-lines", "grid-points"],
       };
-      const layerIds = backgroundLayerMapping[keys[2]] || [keys[2]];
+      const extension = (this.hook.backgroundMapLayers || []).find((layer) => layer.id === keys[2]);
+      const layerIds = extension
+        ? extension.layers_light.map((layer) => layer.id)
+        : backgroundLayerMapping[keys[2]] || [keys[2]];
       layerIds.forEach((id) => {
         if (this.map.getLayer(id))
           this.map.setLayoutProperty(id, "visibility", visibility);

@@ -3,23 +3,22 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
 
   alias CaseManager.Cases
   alias CaseManager.Cases.Case
+  alias CaseManager.Positions
   alias Phoenix.LiveView.JS
 
   attr :size, :atom, default: :small, doc: "The size of the card, :small or :large"
-  attr :show_title_link, :boolean, default: true
 
   def render(assigns) do
     ~H"""
     <div id={@id} data-date={get_date_string(@case)}>
-      <.card id={"inner-card-" <> @id }>
+      <.card id={"inner-card-" <> @id}>
         <:icon>
           <.status_icon status={@case.status} class="w-4 h-4" />
         </:icon>
         <:title>
-          <.link :if={@show_title_link} patch={~p"/cases/#{@case}"} class="">
+          <.link navigate={~p"/cases/#{@case}"} class="">
             {Cases.get_pretty_names(@case)}
           </.link>
-          <span :if={!@show_title_link}>{Cases.get_pretty_names(@case)}</span>
         </:title>
         <:tag>
           <%= if @size == :large do %>
@@ -43,7 +42,10 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
           <.timestamp timestamp={@case.occurred_at || @case.created_at} />
         </:timestamp>
         <:actions>
-          <.link :if={can(@current_scope.user) |> update?(Case)} patch={~p"/cases/#{@case}/edit"}>
+          <.link
+            :if={can(@current_scope.user) |> update?(Case)}
+            patch={~p"/cases/#{@case}/edit"}
+          >
             {gettext("Edit Case")}
           </.link>
           <.link
@@ -109,20 +111,15 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
   end
 
   defp get_lkp(case) do
-    position =
-      case case.positions do
-        positions when is_list(positions) ->
-          positions |> Enum.sort_by(& &1.timestamp) |> List.last()
+    case case.positions do
+      [_ | _] = positions ->
+        positions
+        |> List.last()
+        |> Positions.add_shortcode()
 
-        _ ->
-          Cases.get_lkp_of_case(case)
-      end
-
-    CaseManager.Positions.add_shortcode(position)
-  end
-
-  defp resolved_sar_zone(case) do
-    case.sar_zone || (is_map(case.departure_place) && Map.get(case.departure_place, :sar_zone))
+      _ ->
+        Cases.get_lkp_of_case(case) |> Positions.add_shortcode()
+    end
   end
 
   defp get_color_for_status(status) do
@@ -133,6 +130,9 @@ defmodule CaseManagerWeb.Components.CaseCardComponent do
       _ -> :blue
     end
   end
+
+  defp resolved_sar_zone(case),
+    do: case.sar_zone || (case.departure_place && case.departure_place.sar_zone)
 
   attr :status, :atom, required: true
   attr :class, :string, default: ""

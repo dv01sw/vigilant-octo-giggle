@@ -4,11 +4,14 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
   alias CaseManager.Accounts.User
   import CaseManagerWeb.ExtendedComponents
 
+  attr :current_scope, :map, required: true
+  attr :variant, :atom, default: nil
+
   def navigation(assigns) do
     ~H"""
     <nav class="flex items-center gap-4 grow" tabindex="-1">
       <ul class="menu menu-horizontal py-1 px-1 text-base items-center hidden md:flex">
-        <%= for item <- nav_items(@current_scope.user) do %>
+        <%= for item <- nav_items(@current_scope.user, @variant) do %>
           <%= if item.type == :link do %>
             <li>
               <.link
@@ -74,7 +77,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
           class="flex flex-col h-full items-center justify-center space-y-3 mx-4"
           phx-click-away={JS.hide(to: "#mobile-overlay")}
         >
-          <%= for item <- mobile_nav_items(@current_scope.user) do %>
+          <%= for item <- mobile_nav_items(@current_scope.user, @variant) do %>
             <%= if item.type == :link do %>
               <.link
                 href={item.to}
@@ -115,7 +118,27 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
     """
   end
 
-  def nav_items(%User{role: :admin}) do
+  def nav_items(user, variant \\ nil) do
+    plugin_items = CaseManager.Plugins.nav_items(user, variant)
+    {advanced, top_level} = Enum.split_with(plugin_items, &(Map.get(&1, :placement) == :advanced))
+    advanced = Enum.map(advanced, &Map.delete(&1, :placement))
+
+    items = core_nav_items(user, variant) ++ top_level
+
+    if advanced == [] do
+      items
+    else
+      case Enum.find_index(items, &(&1.type == :group && &1.label == "Advanced")) do
+        nil -> items ++ [%{type: :group, label: "Advanced", items: advanced}]
+        index -> List.update_at(items, index, &%{&1 | items: &1.items ++ advanced})
+      end
+    end
+  end
+
+  defp core_nav_items(user, nil), do: core_nav_items(user)
+  defp core_nav_items(_user, _variant), do: []
+
+  defp core_nav_items(%User{role: :admin}) do
     open_cases() ++
       all_cases() ++
       places_actors() ++
@@ -135,7 +158,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       ]
   end
 
-  def nav_items(%User{role: :documentation}) do
+  defp core_nav_items(%User{role: :documentation}) do
     all_cases() ++
       places_actors() ++
       [
@@ -153,8 +176,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       ]
   end
 
-  def nav_items(%User{role: role})
-      when role in [:user, :readonly, :commenter] do
+  defp core_nav_items(%User{role: role})
+       when role in [:user, :readonly, :commenter] do
     open_cases() ++
       all_cases() ++
       places_actors() ++
@@ -164,8 +187,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       ]
   end
 
-  def nav_items(%User{role: role})
-      when role in [:ops_admin] do
+  defp core_nav_items(%User{role: role})
+       when role in [:ops_admin] do
     open_cases() ++
       places_actors() ++
       [
@@ -184,8 +207,8 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       ]
   end
 
-  def nav_items(%User{role: role})
-      when role in [:ops] do
+  defp core_nav_items(%User{role: role})
+       when role in [:ops] do
     open_cases() ++
       places_actors() ++
       [
@@ -201,7 +224,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       ]
   end
 
-  def nav_items(%User{role: :map_only}) do
+  defp core_nav_items(%User{role: :map_only}) do
     [
       %{type: :link, label: "Live Map", to: ~p"/live-map"},
       %{type: :link, label: "Help", to: ~p"/help"}
@@ -225,6 +248,23 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       %{type: :link, label: "Places", to: ~p"/places"},
       %{type: :link, label: "Actors", to: ~p"/actors"}
     ]
+  end
+
+  def mobile_nav_items(user, nil), do: mobile_nav_items(user)
+
+  def mobile_nav_items(user, variant) do
+    nav_items(user, variant) ++
+      [
+        %{
+          type: :group,
+          label: user.name,
+          items: [
+            %{type: :link, label: "Profile", to: ~p"/users/profile"},
+            %{type: :link, label: "Settings", to: ~p"/users/settings"},
+            %{type: :link, label: "Log out", to: ~p"/users/log-out", method: :delete}
+          ]
+        }
+      ]
   end
 
   def mobile_nav_items(%User{role: :map_only}) do

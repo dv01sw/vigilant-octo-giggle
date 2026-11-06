@@ -1,3 +1,6 @@
+Code.require_file("mix_tasks/plugin.dependencies.ex", __DIR__)
+Code.require_file("mix_tasks/plugin.install.ex", __DIR__)
+
 defmodule CaseManager.MixProject do
   use Mix.Project
 
@@ -14,6 +17,11 @@ defmodule CaseManager.MixProject do
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
+      lockfile:
+        if(CaseManager.PluginDependencies.files() == [],
+          do: "mix.lock",
+          else: CaseManager.PluginDependencies.lockfile()
+        ),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
       listeners: [Phoenix.CodeReloader],
       releases: [
@@ -80,7 +88,7 @@ defmodule CaseManager.MixProject do
   #
   # Type `mix help deps` for examples and options.
   defp deps do
-    [
+    core_deps = [
       {:bcrypt_elixir, "~> 3.0"},
       {:phoenix, "~> 1.8.1"},
       {:phoenix_ecto, "~> 4.5"},
@@ -138,6 +146,8 @@ defmodule CaseManager.MixProject do
       {:wallaby, "~> 0.30", runtime: false, only: :test},
       {:jason, "~> 1.4"}
     ]
+
+    CaseManager.PluginDependencies.merge(core_deps, CaseManager.PluginDependencies.files())
   end
 
   # Aliases are shortcuts or tasks specific to the current project.
