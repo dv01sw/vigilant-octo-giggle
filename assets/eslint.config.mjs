@@ -28,5 +28,9 @@ export default [
   {
     ...jestPlugin.configs["flat/recommended"],
     files: ["**/*.test.js", "**/*.spec.js"],
+    languageOptions: {
+      ...jestPlugin.configs["flat/recommended"].languageOptions,
+      globals: { ...jestPlugin.configs["flat/recommended"].languageOptions.globals, ...globals.node },
+    },
   },
 ];
