@@ -137,6 +137,10 @@ export function latestPositionsToFeatures(latestPositions) {
 export function casePositionsToFeatures(casePositions) {
   const features = [];
   casePositions.forEach((caseData) => {
+    const showLabel = caseData.show_label !== false;
+    const color = caseData.color || null;
+    const shape = caseData.shape || "●";
+
     // Create LineString for the case track
     if (caseData.positions.length > 1) {
       features.push({
@@ -166,9 +170,12 @@ export function casePositionsToFeatures(casePositions) {
           type: "case",
           id: caseData.id,
           name: caseData.name,
-          short_name: isLatest ? shortName : null,
+          short_name: isLatest && showLabel ? shortName : null,
           timestamp: pos[0],
           is_latest: isLatest,
+          color,
+          shape,
+          show_label: showLabel,
         },
         geometry: {
           type: "Point",

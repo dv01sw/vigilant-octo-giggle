@@ -472,21 +472,32 @@ export const getLayerStyles = (isDark) => {
       },
       {
         id: "cases",
-        type: "circle",
+        type: "symbol",
         source: "cases",
         filter: ["==", ["get", "type"], "case"],
+        layout: {
+          "text-field": ["coalesce", ["get", "shape"], "●"],
+          "text-font": ["Arial Unicode MS Regular", "Open Sans Bold"],
+          "text-size": ["case", ["==", ["get", "is_latest"], true], 16, 14],
+          "text-allow-overlap": true,
+          "text-ignore-placement": true,
+        },
         paint: {
-          "circle-radius": ["case", ["==", ["get", "is_latest"], true], 6, 5],
-          "circle-color": [
-            "case",
-            ["==", ["get", "is_latest"], true],
-            colors.casePoint,
-            colors.casePointOld,
+          "text-color": [
+            "coalesce",
+            ["get", "color"],
+            [
+              "case",
+              ["==", ["get", "is_latest"], true],
+              colors.casePoint,
+              colors.casePointOld,
+            ],
           ],
-          "circle-opacity": 1,
-          "circle-stroke-width": 2,
-          "circle-stroke-color": "#ffffff",
-          "circle-emissive-strength": defaultEmissiveStrength,
+          "text-opacity": 1,
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 2,
+          "text-halo-blur": 0,
+          "text-emissive-strength": defaultEmissiveStrength,
         },
       },
       {
@@ -497,6 +508,7 @@ export const getLayerStyles = (isDark) => {
           "all",
           ["==", ["get", "type"], "case"],
           ["==", ["get", "is_latest"], true],
+          ["==", ["coalesce", ["get", "show_label"], true], true],
         ],
         minzoom: 0,
         layout: {
