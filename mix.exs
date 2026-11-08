@@ -113,7 +113,7 @@ defmodule CaseManager.MixProject do
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.7"},
       {:flop_phoenix, "~> 0.25.3"},
-      {:earmark, "== 1.4.45"},
+      {:mdex, "~> 0.14.0"},
       {:geo_postgis, "~> 3.6"},
       {:credo, "~> 1.7.17", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.14", only: [:dev, :test], runtime: false, warn_if_outdated: true},

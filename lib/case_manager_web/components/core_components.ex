@@ -1266,7 +1266,13 @@ defmodule CaseManagerWeb.CoreComponents do
     ~H"""
     <%= if @processed_text do %>
       <div class={["markdown", @class]}>
-        {sanitize(Earmark.as_html!(@processed_text, breaks: true), :basic_html)}
+        {sanitize(
+          MDEx.to_html!(@processed_text,
+            extension: [table: true, strikethrough: true, autolink: true],
+            render: [hardbreaks: true, unsafe: true]
+          ),
+          :basic_html
+        )}
       </div>
     <% end %>
     """
