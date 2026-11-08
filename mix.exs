@@ -168,6 +168,13 @@ defmodule CaseManager.MixProject do
         "tailwind case_manager",
         "esbuild case_manager"
       ],
+      "assets.build.wallaby": [
+        "cmd --cd assets npm ci",
+        &ensure_static_asset_dirs/1,
+        "phx.copy default",
+        "tailwind case_manager",
+        "esbuild case_manager --alias:mapbox-gl=./tests/support/mapbox_stub.js"
+      ],
       "assets.deploy": [
         "cmd --cd assets npm ci",
         &ensure_static_asset_dirs/1,

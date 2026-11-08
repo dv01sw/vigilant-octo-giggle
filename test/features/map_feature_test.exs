@@ -36,6 +36,11 @@ defmodule CaseManagerWeb.MapFeatureTest do
     session
     |> visit("/live-map")
     |> assert_has(Query.css("#case-map"))
+    |> refute_has(Query.css("#case-map canvas.mapboxgl-canvas"))
+    |> execute_script(
+      "return performance.getEntriesByType('resource').filter(entry => new URL(entry.name).hostname.endsWith('mapbox.com')).map(entry => entry.name)",
+      fn requests -> assert requests == [] end
+    )
 
     session
     |> refute_has(Query.css("#place-marker-window:not(.hidden)"))
@@ -103,7 +108,7 @@ defmodule CaseManagerWeb.MapFeatureTest do
     |> visit("/live-map")
     |> assert_has(Query.css("#coordinates-text", text: "0, 0"))
 
-    # Since we bypassed Mapbox in tests, we manually dispatch the event to verify the hook
+    # The Wallaby asset bundle substitutes Mapbox, so dispatch the event directly.
     session
     |> execute_script(
       "window.eventBus.dispatch('map:mousemove', { lngLat: { lat: 35.123, lng: 15.456 } })"

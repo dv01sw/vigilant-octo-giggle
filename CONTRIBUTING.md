@@ -71,6 +71,16 @@ npm i
 
 Some integration tests are excluded by default in `test/test_helper.exs`. Run them explicitly with `mix test --include <tag> --only <tag>`.
 
+The live map browser tests require Chromium and ChromeDriver. Build their test assets before running them:
+
+```sh
+mix assets.build.wallaby
+mix test --include feature --include livemap_feature --include requires_wallaby --only livemap_feature
+mix assets.build
+```
+
+The Wallaby build substitutes Mapbox to avoid network requests. The final command restores the normal development assets.
+
 #### S3 / MinIO
 
 The S3 integration test is written against a real S3-compatible service. MinIO is the intended local target.

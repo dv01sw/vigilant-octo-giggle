@@ -168,7 +168,7 @@ livemap-feature:
       - assets/node_modules/
   script:
     - mix assets.setup
-    - mix assets.build.ci
+    - mix assets.build.wallaby
     - mix ecto.create --quiet --no-compile
     - mix ecto.migrate --quiet --no-compile
     - mix run --no-compile priv/repo/seeds.exs
@@ -195,6 +195,7 @@ livemap-feature:
         - assets/package.json
         - assets/package-lock.json
         - assets/js/**
+        - assets/tests/support/**
 
 lint:
   stage: test
