@@ -1,0 +1,300 @@
+## This file is a PO Template file.
+##
+## "msgid"s here are often extracted from source code.
+## Add new messages manually only if they're dynamic
+## messages that can't be statically extracted.
+##
+## Run "mix gettext.extract" to bring this file up to
+## date. Leave "msgstr"s empty as changing them here has no
+## effect: edit them in PO (.po) files instead.
+#
+msgid ""
+msgstr ""
+
+#: lib/case_manager_web/components/core_components.ex:671
+#, elixir-autogen, elixir-format
+msgid "Actions"
+msgstr ""
+
+#: lib/case_manager_web/live/case_live/index.html.heex:58
+#, elixir-autogen, elixir-format
+msgid "Actors Involved"
+msgstr ""
+
+#: lib/case_manager_web/live/event_live/form_small.ex:31
+#, elixir-autogen, elixir-format
+msgid "Add a new comment"
+msgstr ""
+
+#: lib/case_manager_web/components/layouts.ex:185
+#, elixir-autogen, elixir-format
+msgid "Attempting to reconnect"
+msgstr ""
+
+#: lib/case_manager_web/components/case_card_component.ex:72
+#, elixir-autogen, elixir-format
+msgid "Delete Case"
+msgstr ""
+
+#: lib/case_manager_web/live/event_live/index.html.heex:33
+#, elixir-autogen, elixir-format
+msgid "Delete Event"
+msgstr ""
+
+#: lib/case_manager_web/components/case_card_component.ex:64
+#, elixir-autogen, elixir-format
+msgid "Edit Case"
+msgstr ""
+
+#: lib/case_manager_web/live/event_live/index.html.heex:25
+#, elixir-autogen, elixir-format
+msgid "Edit Event"
+msgstr ""
+
+#: lib/case_manager_web/components/layouts.ex:175
+#, elixir-autogen, elixir-format
+msgid "Error!"
+msgstr ""
+
+#: lib/case_manager_web/components/layouts.ex:197
+#, elixir-autogen, elixir-format
+msgid "Hang in there while we get back on track"
+msgstr ""
+
+#: lib/case_manager_web/live/actor_live/index.html.heex:44
+#, elixir-autogen, elixir-format
+msgid "ICAO"
+msgstr ""
+
+#: lib/case_manager_web/live/case_live/index.html.heex:20
+#: lib/case_manager_web/live/documentation_queue_live/index.html.heex:19
+#: lib/case_manager_web/live/statistics_live/filtering.ex:29
+#, elixir-autogen, elixir-format
+msgid "Identifier"
+msgstr ""
+
+#: lib/case_manager_web/live/actor_live/index.html.heex:36
+#, elixir-autogen, elixir-format
+msgid "MMSI"
+msgstr ""
+
+#: lib/case_manager_web/live/documentation_queue_live/index.html.heex:38
+#, elixir-autogen, elixir-format
+msgid "Missing"
+msgstr ""
+
+#: lib/case_manager_web/live/actor_live/index.html.heex:22
+#: lib/case_manager_web/live/place_live/index.html.heex:19
+#, elixir-autogen, elixir-format
+msgid "Name"
+msgstr ""
+
+#: lib/case_manager_web/components/layouts.ex:192
+#, elixir-autogen, elixir-format
+msgid "Something went wrong!"
+msgstr ""
+
+#: lib/case_manager_web/components/layouts.ex:173
+#: lib/case_manager_web/components/layouts.ex:174
+#, elixir-autogen, elixir-format
+msgid "Success!"
+msgstr ""
+
+#: lib/case_manager_web/components/layouts.ex:176
+#, elixir-autogen, elixir-format
+msgid "Warning!"
+msgstr ""
+
+#: lib/case_manager_web/components/layouts.ex:180
+#, elixir-autogen, elixir-format
+msgid "We can't find the internet"
+msgstr ""
+
+#: lib/case_manager_web/components/core_components.ex:87
+#: lib/case_manager_web/components/core_components.ex:1285
+#, elixir-autogen, elixir-format
+msgid "close"
+msgstr ""
+
+msgid "returned"
+msgstr ""
+
+msgid "afm_rescue"
+msgstr ""
+
+msgid "interception_libya"
+msgstr ""
+
+msgid "interception_tn"
+msgstr ""
+
+msgid "interception"
+msgstr ""
+
+msgid "rescue"
+msgstr ""
+
+msgid "italy_rescue"
+msgstr ""
+
+msgid "hcg_rescue"
+msgstr ""
+
+msgid "merv_interception"
+msgstr ""
+
+msgid "merv_rescue"
+msgstr ""
+
+msgid "ngo_rescue"
+msgstr ""
+
+msgid "shipwreck"
+msgstr ""
+
+msgid "empty_boat"
+msgstr ""
+
+msgid "arrived"
+msgstr ""
+
+msgid "rescued"
+msgstr ""
+
+msgid "intercepted"
+msgstr ""
+
+msgid "it"
+msgstr ""
+
+msgid "mt"
+msgstr ""
+
+msgid "gr"
+msgstr ""
+
+msgid "ly"
+msgstr ""
+
+msgid "tn"
+msgstr ""
+
+msgid "eg"
+msgstr ""
+
+msgid "ngo"
+msgstr ""
+
+msgid "frontex"
+msgstr ""
+
+msgid "merv"
+msgstr ""
+
+msgid "autonomous"
+msgstr ""
+
+msgid "unknown"
+msgstr ""
+
+msgid "rescue_ngo"
+msgstr ""
+
+msgid "rescue_mt"
+msgstr ""
+
+msgid "rescue_gr"
+msgstr ""
+
+msgid "rescue_it"
+msgstr ""
+
+msgid "rescue_merv"
+msgstr ""
+
+msgid "rescue_frontex"
+msgstr ""
+
+msgid "interception_ly"
+msgstr ""
+
+msgid "interception_eg"
+msgstr ""
+
+msgid "interception_merv"
+msgstr ""
+
+msgid "wood"
+msgstr ""
+
+msgid "rubber"
+msgstr ""
+
+msgid "fiberglass"
+msgstr ""
+
+msgid "iron"
+msgstr ""
+
+msgid "fishing"
+msgstr ""
+
+msgid "sailing"
+msgstr ""
+
+msgid "other"
+msgstr ""
+
+msgid "sar1"
+msgstr ""
+
+msgid "sar2"
+msgstr ""
+
+msgid "sar3"
+msgstr ""
+
+#: lib/case_manager_web/live/place_live/index.html.heex:27
+#, elixir-autogen, elixir-format
+msgid "Country"
+msgstr ""
+
+#: lib/case_manager/statistics/graphs/civil_op_intervals.ex:55
+#, elixir-autogen, elixir-format
+msgid "SAR zone"
+msgstr ""
+
+#: lib/case_manager/statistics/graphs/civil_op_intervals.ex:56
+#, elixir-autogen, elixir-format
+msgid "Total time in LY SAR"
+msgstr ""
+
+#: lib/case_manager/statistics/graphs/civil_op_intervals.ex:51
+#, elixir-autogen, elixir-format
+msgid "ly_sar"
+msgstr ""
+
+#: lib/case_manager/statistics/graphs/civil_op_intervals.ex:52
+#, elixir-autogen, elixir-format
+msgid "mt_sar"
+msgstr ""
+
+#: lib/case_manager/statistics/graphs/civil_op_intervals.ex:53
+#, elixir-autogen, elixir-format
+msgid "tn_sar"
+msgstr ""
+
+#: lib/case_manager_web/live/documentation_queue_live/overview.html.heex:42
+#, elixir-autogen, elixir-format
+msgid "Mark %{month} as completely reviewed?"
+msgstr ""
+
+#: lib/case_manager_web/live/documentation_queue_live/overview.html.heex:48
+#, elixir-autogen, elixir-format
+msgid "Mark this month as completely reviewed"
+msgstr ""
+
+#: lib/case_manager_web/live/statistics_live/monthly.ex:62
+#, elixir-autogen, elixir-format
+msgid "Documentation for the selected months is still in progress; figures may be incomplete."
+msgstr ""
