@@ -4,6 +4,8 @@ import {
   tracksToFeatures,
   latestPositionsToFeatures,
   casePositionsToFeatures,
+  departureCountsToFeatures,
+  caseRouteDensityToFeatures,
 } from "./map_layer_manager.js";
 import {
   settingsProvider,
@@ -18,6 +20,8 @@ export class MapDataManager {
     this.map = map;
     this.tracksData = {};
     this.casePositions = [];
+    this.departureCounts = [];
+    this.caseRouteDensity = [];
     this.mapToolData = {};
     this.isPlaybackActive = false;
     this.pendingTracks = null;
@@ -298,6 +302,26 @@ export class MapDataManager {
     });
   }
 
+  updateDepartureCounts() {
+    const source = this.map.getSource("departure-counts");
+    if (!source) return;
+
+    source.setData({
+      type: "FeatureCollection",
+      features: departureCountsToFeatures(this.departureCounts),
+    });
+  }
+
+  updateCaseRouteDensity() {
+    const source = this.map.getSource("case-route-density");
+    if (!source) return;
+
+    source.setData({
+      type: "FeatureCollection",
+      features: caseRouteDensityToFeatures(this.caseRouteDensity),
+    });
+  }
+
   syncInitialData(dataset) {
     if (dataset.casePositions) {
       this.casePositions = JSON.parse(dataset.casePositions);
@@ -305,6 +329,16 @@ export class MapDataManager {
       if (this.hasTool("fit_cases") && this.hook.interactionManager) {
         this.hook.interactionManager.fitBoundsToCases();
       }
+    }
+
+    if (dataset.departureCounts) {
+      this.departureCounts = JSON.parse(dataset.departureCounts);
+      this.updateDepartureCounts();
+    }
+
+    if (dataset.caseRouteDensity) {
+      this.caseRouteDensity = JSON.parse(dataset.caseRouteDensity);
+      this.updateCaseRouteDensity();
     }
   }
 }

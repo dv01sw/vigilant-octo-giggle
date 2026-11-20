@@ -3,6 +3,8 @@ import {
   addBackgroundLayers,
   addVesselLayers,
   addCaseLayers,
+  addDepartureCountLayers,
+  addCaseRouteDensityLayers,
   casePositionsToFeatures,
   calculateVisibleGrids,
 } from "./map_layer_manager.js";
@@ -33,7 +35,7 @@ export const Mapbox = {
     this.mapExtensions = JSON.parse(el.dataset.mapExtensions || "[]");
     toolStateManager.registerPluginTools(this.mapExtensions);
     this.tracksLoadingIndicator = el.parentElement.querySelector(
-      "#tracks-loading-indicator",
+      '[data-map-role="tracks-loading-indicator"]',
     );
 
     this.setTracksLoading = (isLoading) => {
@@ -174,6 +176,22 @@ export const Mapbox = {
         addCaseLayers(this.map, caseFeatures, isDark);
       }
 
+      if (this.hasTool("case_route_density_layers")) {
+        addCaseRouteDensityLayers(
+          this.map,
+          this.dataManager.caseRouteDensity,
+          isDark,
+        );
+      }
+
+      if (this.hasTool("departure_count_layers")) {
+        addDepartureCountLayers(
+          this.map,
+          this.dataManager.departureCounts,
+          isDark,
+        );
+      }
+
       installMapExtensions(
         this.map,
         this.mapExtensions,
@@ -196,6 +214,14 @@ export const Mapbox = {
 
       if (this.hasTool("case_layers")) {
         this.dataManager.updateCases();
+      }
+
+      if (this.hasTool("case_route_density_layers")) {
+        this.dataManager.updateCaseRouteDensity();
+      }
+
+      if (this.hasTool("departure_count_layers")) {
+        this.dataManager.updateDepartureCounts();
       }
 
       if (this.hasTool("fit_cases")) {

@@ -26,16 +26,22 @@ function buildHook(tools = []) {
 function buildMap() {
   const trackSource = { setData: jest.fn() };
   const positionSource = { setData: jest.fn() };
+  const departureCountSource = { setData: jest.fn() };
+  const caseRouteDensitySource = { setData: jest.fn() };
 
   return {
     isStyleLoaded: jest.fn(() => false),
     getSource: jest.fn((id) => {
       if (id === "all-tracks") return trackSource;
       if (id === "positions") return positionSource;
+      if (id === "departure-counts") return departureCountSource;
+      if (id === "case-route-density") return caseRouteDensitySource;
       return null;
     }),
     trackSource,
     positionSource,
+    departureCountSource,
+    caseRouteDensitySource,
   };
 }
 
@@ -127,5 +133,47 @@ describe("MapDataManager initial track loading state", () => {
 
     expect(manager.awaitingInitialTracks).toBe(false);
     expect(hook.setTracksLoading).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("MapDataManager statistics datasets", () => {
+  it("updates each GeoJSON source independently", () => {
+    const map = buildMap();
+    const manager = new MapDataManager(buildHook(), map);
+
+    manager.syncInitialData({
+      departureCounts: JSON.stringify([
+        {
+          place_id: "zuwara",
+          latitude: 32.934,
+          longitude: 12.079,
+          departure_count: 5,
+        },
+      ]),
+      caseRouteDensity: JSON.stringify([
+        { latitude: 35, longitude: 12, case_count: 3 },
+      ]),
+    });
+
+    expect(map.departureCountSource.setData).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "FeatureCollection",
+        features: [
+          expect.objectContaining({
+            properties: expect.objectContaining({ departure_count: 5 }),
+          }),
+        ],
+      }),
+    );
+    expect(map.caseRouteDensitySource.setData).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "FeatureCollection",
+        features: [
+          expect.objectContaining({
+            properties: expect.objectContaining({ case_count: 3 }),
+          }),
+        ],
+      }),
+    );
   });
 });

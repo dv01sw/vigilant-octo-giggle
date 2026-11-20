@@ -91,6 +91,8 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
 
   attr :tracks, :list, default: []
   attr :case_positions, :list, default: []
+  attr :departure_counts, :list, default: []
+  attr :case_route_density, :list, default: []
   attr :width, :string, default: "w-full"
   attr :height, :string, default: "h-[300px]"
   attr :padding, :string, default: "p-20"
@@ -107,7 +109,18 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
 
   def map(assigns) do
     token = assigns.map_token || Application.get_env(:case_manager, :map_box_token, "")
-    assigns = assign(assigns, :map_token, token)
+
+    assigns =
+      assigns
+      |> assign(:map_token, token)
+      |> assign(:dom_ids, dom_ids(assigns.id))
+      |> assign(
+        :has_map_data?,
+        Enum.any?(
+          [assigns.case_positions, assigns.departure_counts, assigns.case_route_density],
+          &(not Enum.empty?(&1))
+        )
+      )
 
     if is_binary(token) && String.trim(token) != "" do
       render_map(assigns)
@@ -119,7 +132,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
   defp render_missing_map(assigns) do
     ~H"""
     <div
-      :if={@render_empty || !Enum.empty?(@case_positions)}
+      :if={@render_empty || @has_map_data?}
       class={"relative flex flex-col flex-1 #{@width} #{@height}"}
     >
       <div
@@ -173,15 +186,16 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
 
     ~H"""
     <div
-      :if={@render_empty || !Enum.empty?(@case_positions)}
+      :if={@render_empty || @has_map_data?}
       class={"relative flex flex-col flex-1 #{@width} #{@height}"}
     >
       <div :if={@show_marker_tools?} class="hidden">
-        <a id="edit-marker-link" phx-push="patch" href=""></a>
+        <a id={@dom_ids.edit_marker_link} phx-push="patch" href=""></a>
       </div>
       <div
         :if={@show_tracks_loading?}
-        id="tracks-loading-indicator"
+        id={@dom_ids.tracks_loading_indicator}
+        data-map-role="tracks-loading-indicator"
         phx-update="ignore"
         class="pointer-events-none absolute top-1/2 left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-sky-200 bg-white/95 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-lg shadow-slate-900/10 transition duration-200 dark:border-sky-900/60 dark:bg-slate-950/90 dark:text-slate-100"
         aria-live="polite"
@@ -192,7 +206,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       <div :if={@show_primary_tools?} class={@left_controls_class}>
         <MapButtons.round_button
           :if={@show_marker_tools?}
-          id="add-marker-btn"
+          id={@dom_ids.add_marker_button}
           action={:marker}
           current_live_action={@live_action}
           icon="mdi-map-marker-plus"
@@ -202,7 +216,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         />
         <MapButtons.round_button
           :if={@show_playback?}
-          id="playback-toggle-btn"
+          id={@dom_ids.playback_toggle_button}
           action={:playback}
           current_live_action={@live_action}
           icon="mdi-history"
@@ -212,7 +226,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         />
         <MapButtons.round_button
           :for={tool <- @map_tools}
-          id={"map-tool-#{tool.id}-btn"}
+          id={"#{@dom_ids.prefix}map-tool-#{tool.id}-btn"}
           action={tool.action}
           current_live_action={@live_action}
           icon={tool.icon}
@@ -221,7 +235,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           inactive_class={tool.button_class}
         />
         <MapButtons.round_button
-          id="settings-btn"
+          id={@dom_ids.settings_button}
           action={:settings}
           current_live_action={@live_action}
           icon="mdi-cog"
@@ -237,6 +251,8 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         phx-update="ignore"
         data-token={@map_token}
         data-case-positions={JSON.encode!(@case_positions)}
+        data-departure-counts={JSON.encode!(@departure_counts)}
+        data-case-route-density={JSON.encode!(@case_route_density)}
         data-map-tools={@encoded_tools}
         data-map-extensions={@encoded_map_extensions}
         data-background-map-layers={@encoded_background_map_layers}
@@ -247,7 +263,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       <div :if={@show_vessel_toggles?} class={@bottom_left_controls_class}>
         <%= for layer <- main_layers() do %>
           <MapButtons.menu_button
-            id={"toggle-#{layer.layer}"}
+            id={"#{@dom_ids.prefix}toggle-#{layer.layer}"}
             phx-hook=".LayerToggle"
             phx-value-layer={layer.layer}
             icon={layer.icon}
@@ -258,14 +274,14 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
 
       <div
         :if={@show_background_toggles? || @show_import_export?}
-        id="right-side-menu"
+        id={@dom_ids.right_side_menu}
         phx-update="ignore"
         class={@bottom_right_controls_class}
       >
-        <div id="base-layers-menu" class="hidden flex flex-col gap-1 mb-1">
+        <div id={@dom_ids.base_layers_menu} class="hidden flex flex-col gap-1 mb-1">
           <%= for layer <- base_layers() ++ Enum.map(@background_map_layers, &%{layer: &1.id, icon: &1.icon, title: &1.title}) do %>
             <MapButtons.menu_button
-              id={"toggle-#{layer.layer}"}
+              id={"#{@dom_ids.prefix}toggle-#{layer.layer}"}
               phx-hook=".LayerToggle"
               phx-value-layer={layer.layer}
               icon={layer.icon}
@@ -275,35 +291,35 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         </div>
         <div
           :if={@show_import_export?}
-          id="import-export-menu"
+          id={@dom_ids.import_export_menu}
           class="hidden flex flex-col gap-1 mb-1"
         >
           <MapButtons.menu_button
-            id="import-btn"
+            id={@dom_ids.import_button}
             phx-click={EventBus.dispatch("markers:import")}
             icon="mdi-file-import"
             title="Import Markers"
           />
           <MapButtons.menu_button
-            id="import-fpl-btn"
+            id={@dom_ids.import_fpl_button}
             phx-click={EventBus.dispatch("fpl:import")}
             icon="mdi-file-import"
             title="Import FPL"
           />
           <MapButtons.menu_button
-            id="export-btn"
+            id={@dom_ids.export_button}
             phx-click={EventBus.dispatch("markers:export")}
             icon="mdi-file-export"
             title="Export Markers"
           />
           <MapButtons.menu_button
-            id="remove-all-markers-btn"
+            id={@dom_ids.remove_all_markers_button}
             phx-click={EventBus.dispatch("markers:remove_all")}
             icon="mdi-delete-sweep"
             title="Remove all markers"
           />
           <MapButtons.menu_button
-            id="clear-fpl-btn"
+            id={@dom_ids.clear_fpl_button}
             class="hidden"
             phx-click={EventBus.dispatch("fpl:clear")}
             icon="mdi-delete"
@@ -312,20 +328,20 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         </div>
         <MapButtons.menu_button
           :if={@show_import_export?}
-          id="import-export-btn"
+          id={@dom_ids.import_export_button}
           phx-click={
-            JS.toggle_class("hidden", to: "#import-export-menu")
-            |> JS.add_class("hidden", to: "#base-layers-menu")
+            JS.toggle_class("hidden", to: "##{@dom_ids.import_export_menu}")
+            |> JS.add_class("hidden", to: "##{@dom_ids.base_layers_menu}")
           }
           icon="mdi-swap-vertical"
           title="Import/Export"
         />
         <MapButtons.menu_button
           :if={@show_background_toggles?}
-          id="base-layers-btn"
+          id={@dom_ids.base_layers_button}
           phx-click={
-            JS.toggle_class("hidden", to: "#base-layers-menu")
-            |> JS.add_class("hidden", to: "#import-export-menu")
+            JS.toggle_class("hidden", to: "##{@dom_ids.base_layers_menu}")
+            |> JS.add_class("hidden", to: "##{@dom_ids.import_export_menu}")
           }
           icon="mdi-layers"
           title="Base Layers"
@@ -402,6 +418,31 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
   end
 
   defp enabled?(controls, control), do: control in controls
+
+  # Keep the fullscreen map's established IDs for backwards compatibility while
+  # namespacing embedded maps so multiple instances can safely share a page.
+  defp dom_ids(map_id) do
+    prefix = if map_id == "case-map", do: "", else: "#{map_id}-"
+
+    %{
+      prefix: prefix,
+      edit_marker_link: prefix <> "edit-marker-link",
+      tracks_loading_indicator: prefix <> "tracks-loading-indicator",
+      add_marker_button: prefix <> "add-marker-btn",
+      playback_toggle_button: prefix <> "playback-toggle-btn",
+      settings_button: prefix <> "settings-btn",
+      right_side_menu: prefix <> "right-side-menu",
+      base_layers_menu: prefix <> "base-layers-menu",
+      import_export_menu: prefix <> "import-export-menu",
+      import_button: prefix <> "import-btn",
+      import_fpl_button: prefix <> "import-fpl-btn",
+      export_button: prefix <> "export-btn",
+      remove_all_markers_button: prefix <> "remove-all-markers-btn",
+      clear_fpl_button: prefix <> "clear-fpl-btn",
+      import_export_button: prefix <> "import-export-btn",
+      base_layers_button: prefix <> "base-layers-btn"
+    }
+  end
 
   defp encode_atoms(values) do
     values

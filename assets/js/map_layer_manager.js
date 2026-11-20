@@ -1,6 +1,9 @@
 import { eventBus } from "./event_bus.js";
 import { PatternTools } from "./pattern_tools.js";
-import { getLayerStyles } from "./map_layer_styles.js";
+import {
+  getLayerStyles,
+  getStatisticsLayerStyles,
+} from "./map_layer_styles.js";
 import {
   settingsProvider,
   VISIBILITY,
@@ -185,6 +188,82 @@ export function casePositionsToFeatures(casePositions) {
     });
   });
   return features;
+}
+
+export function departureCountsToFeatures(departureCounts) {
+  const validCounts = departureCounts.filter(
+    (place) =>
+      Number.isFinite(place.longitude) &&
+      Number.isFinite(place.latitude) &&
+      place.departure_count > 0,
+  );
+  const maxCount = Math.max(
+    1,
+    ...validCounts.map((place) => place.departure_count),
+  );
+
+  return validCounts.map((place) => ({
+    type: "Feature",
+    properties: {
+      place_id: place.place_id,
+      name: place.name,
+      country: place.country,
+      departure_count: place.departure_count,
+      relative_size: Math.sqrt(place.departure_count / maxCount),
+    },
+    geometry: {
+      type: "Point",
+      coordinates: [place.longitude, place.latitude],
+    },
+  }));
+}
+
+export function caseRouteDensityToFeatures(caseRouteDensity) {
+  const validCells = caseRouteDensity.filter(
+    (cell) =>
+      Number.isFinite(cell.longitude) &&
+      Number.isFinite(cell.latitude) &&
+      cell.case_count > 0,
+  );
+  const maxCount = Math.max(1, ...validCells.map((cell) => cell.case_count));
+
+  return validCells.map((cell) => ({
+    type: "Feature",
+    properties: {
+      case_count: cell.case_count,
+      density_weight: cell.case_count / maxCount,
+    },
+    geometry: {
+      type: "Point",
+      coordinates: [cell.longitude, cell.latitude],
+    },
+  }));
+}
+
+export function addCaseRouteDensityLayers(map, caseRouteDensity, isDark) {
+  map.addSource("case-route-density", {
+    type: "geojson",
+    data: {
+      type: "FeatureCollection",
+      features: caseRouteDensityToFeatures(caseRouteDensity),
+    },
+  });
+
+  const { caseRouteDensityLayer } = getStatisticsLayerStyles(isDark);
+  map.addLayer(caseRouteDensityLayer);
+}
+
+export function addDepartureCountLayers(map, departureCounts, isDark) {
+  map.addSource("departure-counts", {
+    type: "geojson",
+    data: {
+      type: "FeatureCollection",
+      features: departureCountsToFeatures(departureCounts),
+    },
+  });
+
+  const { departureCountLayers } = getStatisticsLayerStyles(isDark);
+  departureCountLayers.forEach((layer) => map.addLayer(layer));
 }
 
 export function addBackgroundLayers(map, isDark, extensions = []) {
