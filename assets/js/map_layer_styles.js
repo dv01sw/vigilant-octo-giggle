@@ -57,6 +57,90 @@ export const getMeasurementStyles = (isDark) => ({
   },
 });
 
+export const getStatisticsLayerStyles = (isDark) => ({
+  caseRouteDensityLayer: {
+    id: "case-route-density-heatmap",
+    type: "heatmap",
+    source: "case-route-density",
+    paint: {
+      "heatmap-weight": ["get", "density_weight"],
+      "heatmap-intensity": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        4,
+        0.8,
+        10,
+        2.4,
+      ],
+      "heatmap-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        4,
+        12,
+        10,
+        34,
+      ],
+      "heatmap-color": [
+        "interpolate",
+        ["linear"],
+        ["heatmap-density"],
+        0,
+        "rgba(255, 237, 213, 0)",
+        0.2,
+        "rgba(254, 215, 170, 0.55)",
+        0.45,
+        "rgba(251, 146, 60, 0.72)",
+        0.7,
+        "rgba(234, 88, 12, 0.82)",
+        1,
+        "rgba(154, 52, 18, 0.92)",
+      ],
+      "heatmap-opacity": isDark ? 0.82 : 0.74,
+    },
+  },
+  departureCountLayers: [
+    {
+      id: "departure-count-circles",
+      type: "circle",
+      source: "departure-counts",
+      paint: {
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["get", "relative_size"],
+          0,
+          6,
+          1,
+          30,
+        ],
+        "circle-color": isDark ? "#2dd4bf" : "#0f766e",
+        "circle-opacity": 0.78,
+        "circle-stroke-color": isDark ? "#f8fafc" : "#ffffff",
+        "circle-stroke-width": 1.5,
+      },
+    },
+    {
+      id: "departure-count-labels",
+      type: "symbol",
+      source: "departure-counts",
+      layout: {
+        "text-field": ["to-string", ["get", "departure_count"]],
+        "text-font": ["Open Sans Bold"],
+        "text-size": 11,
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+      },
+      paint: {
+        "text-color": isDark ? "#042f2e" : "#ffffff",
+        "text-halo-color": isDark ? "#99f6e4" : "#134e4a",
+        "text-halo-width": 0.5,
+      },
+    },
+  ],
+});
+
 export const getLayerStyles = (isDark) => {
   const colors = isDark ? darkColors : lightColors;
   const textColor = isDark ? "#ffffff" : "#000000";

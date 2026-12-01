@@ -12,6 +12,8 @@ defmodule CaseManagerWeb.ExtendedComponents do
   attr :on_change, :string, default: "update-filter"
   attr :target, :string, default: nil
   attr :class, :string, default: nil
+  attr :layout, :atom, values: [:responsive, :vertical], default: :responsive
+  attr :density, :atom, values: [:default, :compact], default: :default
   slot :inner_block
 
   def filter_form(%{meta: meta} = assigns) do
@@ -24,7 +26,14 @@ defmodule CaseManagerWeb.ExtendedComponents do
       phx-target={@target}
       phx-change={@on_change}
       phx-submit={@on_change}
-      class={["grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0", @class]}
+      class={[
+        "grid",
+        if(@layout == :vertical, do: "grid-cols-1", else: "grid-cols-1 sm:grid-cols-2"),
+        "gap-x-4 gap-y-0",
+        @density == :compact &&
+          "filter-form-compact text-sm [&_.fieldset]:mb-1 [&_.input]:h-9 [&_.input]:min-h-9 [&_.label]:min-h-0 [&_.label]:py-0.5 [&_.select]:h-9 [&_.select]:min-h-9",
+        @class
+      ]}
     >
       <.filter_fields :let={i} form={@form} fields={@fields}>
         <.input

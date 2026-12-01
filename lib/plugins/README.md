@@ -46,7 +46,8 @@ Put plugin contexts, schemas, LiveViews, and templates under the plugin folder.
 Put their tests under `test/plugins/<plugin_name>/`.
 Private plugins are installed with `mix plugin.install GIT_REPO NAME` or
 `mix plugin.install GIT_REPO -a`. Use `-a --exclude NAME` to omit a plugin
-from an assembled edition. The installer reads `plugins.json`, copies
+from an assembled edition. Pass `--reinstall` to refresh existing plugin files
+and install newly added migrations. The installer reads `plugins.json`, copies
 matching plugin folders and declared extra files, and generates the browser
 hook imports used by the existing `app.js` bundle. It also copies plugin
 migrations into the app's normal Ecto migration directory.
@@ -58,6 +59,9 @@ Use `--no-deps --no-migrate` to defer fetching and migrations to a build pipelin
 Plugin-owned static assets can be declared in `plugins.json` as extra files
 under `priv/static/plugins/<plugin_name>/`; the installer leaves this directory
 ignored in a core checkout.
+The installer also generates the ignored `assets/css/app.plugins.css` wrapper.
+It registers every locally installed plugin as a literal Tailwind source while
+keeping plugin names out of the public `assets/css/app.css` file.
 Keep migrations in the plugin repository under
 `priv/plugins/<plugin_name>/migrations/`, or
 `priv/plugins/<plugin_name>/live_positions_repo/migrations/` for the second

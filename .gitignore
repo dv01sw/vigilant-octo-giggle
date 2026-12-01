@@ -53,6 +53,7 @@ npm-debug.log
 /assets/js/plugins/*/
 /assets/tests/plugins/*/
 /assets/js/plugin_hooks.private.js
+/assets/css/app.plugins.css
 /priv/static/plugins/*/
 /priv/repo/migrations/*_plugin_*.exs
 /priv/live_positions_repo/migrations/*_plugin_*.exs

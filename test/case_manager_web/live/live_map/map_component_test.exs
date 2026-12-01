@@ -36,11 +36,51 @@ defmodule CaseManagerWeb.LiveMap.MapComponentTest do
         })
 
       assert html =~ ~s(id="monthly-cases-map")
+      assert html =~ ~s(id="monthly-cases-map-right-side-menu")
+      assert html =~ ~s(id="monthly-cases-map-base-layers-menu")
       assert html =~ "case_layers"
       assert html =~ "background_layers"
       refute html =~ ~s(id="add-marker-btn")
       refute html =~ ~s(id="playback-toggle-btn")
       refute html =~ ~s(id="import-export-btn")
+    end
+
+    test "serializes statistics datasets on the map element" do
+      departure_counts = [
+        %{
+          place_id: 7,
+          name: "Zuwara",
+          country: "Libya",
+          latitude: 32.934,
+          longitude: 12.079,
+          departure_count: 14
+        }
+      ]
+
+      case_route_density = [
+        %{latitude: 35.02, longitude: 12.04, case_count: 3}
+      ]
+
+      map =
+        render_component(&MapComponent.map/1, %{
+          id: "statistics-map",
+          case_positions: [],
+          departure_counts: departure_counts,
+          case_route_density: case_route_density,
+          render_empty: false,
+          map_token: "test-token"
+        })
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#statistics-map")
+
+      assert [encoded_departure_counts] = LazyHTML.attribute(map, "data-departure-counts")
+      assert [encoded_case_route_density] = LazyHTML.attribute(map, "data-case-route-density")
+
+      assert JSON.decode!(encoded_departure_counts) ==
+               JSON.decode!(JSON.encode!(departure_counts))
+
+      assert JSON.decode!(encoded_case_route_density) ==
+               JSON.decode!(JSON.encode!(case_route_density))
     end
 
     test "shows a placeholder without initializing Mapbox when the token is missing" do

@@ -67,6 +67,7 @@ plugin or all plugins from the private Git repository before compiling:
 
 ```sh
 mix plugin.install GIT_REPO PLUGIN_NAME
+mix plugin.install GIT_REPO PLUGIN_NAME --reinstall
 mix plugin.install GIT_REPO -a --yes
 mix plugin.install GIT_REPO -a --exclude PLUGIN_NAME --no-migrate
 ```
@@ -78,9 +79,15 @@ The installer also accepts a local Git checkout and installs all plugins when no
 name is given. It copies declared code, tests, assets, and migrations into the
 current app tree, rejects conflicting paths, and generates the browser hook imports.
 Installed paths and the generated private hook file are ignored by Git.
+The generated `assets/css/app.plugins.css` Tailwind wrapper is ignored as well;
+it lets Tailwind scan installed plugins without publishing their names in core.
 Plugin migration filenames use `<14-digit-version>_plugin_<description>.exs`
 so installed migrations in the flat Ecto directories are ignored without
 listing individual files. Existing migration versions are preserved.
+Pass `--reinstall` to refresh an already installed plugin from its source. The
+installer overwrites that plugin's existing files, preserves installed migration
+files, and adds any new migrations; without the flag, destination conflicts
+remain an error.
 When plugins add migrations, the task asks whether to run pending migrations.
 Use `--yes` to run them without a prompt or `--no-migrate` when assembling a
 release without a database.
