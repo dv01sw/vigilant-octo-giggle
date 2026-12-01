@@ -65,14 +65,21 @@ config :esbuild,
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
 
-# Configure tailwind (the version is required)
+# Configure tailwind (the version is required). Plugin installation generates a
+# private wrapper with literal source paths because Tailwind does not descend into
+# git-ignored directories from a parent @source.
+tailwind_input =
+  if File.exists?(Path.expand("../assets/css/app.plugins.css", __DIR__)),
+    do: "assets/css/app.plugins.css",
+    else: "assets/css/app.css"
+
 config :tailwind,
   version: "4.1.7",
   case_manager: [
-    args: ~w(
-      --input=assets/css/app.css
-      --output=priv/static/assets/main.css
-    ),
+    args: [
+      "--input=#{tailwind_input}",
+      "--output=priv/static/assets/main.css"
+    ],
     cd: Path.expand("..", __DIR__)
   ]
 

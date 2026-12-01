@@ -9,6 +9,7 @@ defmodule Mix.Tasks.Plugin.Install do
       mix plugin.install GIT_REPO -a
       mix plugin.install GIT_REPO -a --exclude PLUGIN_NAME
       mix plugin.install GIT_REPO -a --yes
+      mix plugin.install GIT_REPO PLUGIN_NAME --reinstall
 
   With no plugin name, all plugins are installed. A local Git checkout is accepted
   as GIT_REPO, so distribution builds can use their pinned plugin submodule.
@@ -16,7 +17,9 @@ defmodule Mix.Tasks.Plugin.Install do
   them without prompting; `--no-migrate` skips them for build pipelines.
   Plugin Mix dependencies are fetched automatically. `--no-deps --no-migrate`
   defers dependency fetching and migrations to the caller.
-  Existing destination files are never overwritten. The ignored
+  Existing destination files are never overwritten unless `--reinstall` is
+  passed. Reinstalling refreshes files owned by the selected plugins, preserves
+  existing migration files, and installs new migrations. The ignored
   `assets/js/plugin_hooks.private.js` is generated from selected plugin hooks.
   `--exclude NAME` may be repeated with `-a` to omit plugins from an edition.
   """
@@ -30,6 +33,7 @@ defmodule Mix.Tasks.Plugin.Install do
           yes: :boolean,
           no_migrate: :boolean,
           no_deps: :boolean,
+          reinstall: :boolean,
           exclude: [:string, :keep]
         ],
         aliases: [a: :all, y: :yes]
@@ -38,7 +42,7 @@ defmodule Mix.Tasks.Plugin.Install do
     if invalid != [] or positional == [] or length(positional) > 2 or
          (opts[:all] && length(positional) == 2) do
       Mix.raise(
-        "usage: mix plugin.install GIT_REPO [PLUGIN_NAME | -a] [--exclude NAME] [--yes | --no-migrate]"
+        "usage: mix plugin.install GIT_REPO [PLUGIN_NAME | -a] [--exclude NAME] [--reinstall] [--yes | --no-migrate]"
       )
     end
 
@@ -62,7 +66,8 @@ defmodule Mix.Tasks.Plugin.Install do
       end
 
     try do
-      {migration_count, new_dependencies?} = install(source, List.first(selection), excluded)
+      {migration_count, new_dependencies?} =
+        install(source, List.first(selection), excluded, opts[:reinstall] == true)
 
       if new_dependencies? and opts[:no_deps] != true do
         run_mix!(["deps.get"])
@@ -81,7 +86,7 @@ defmodule Mix.Tasks.Plugin.Install do
     end
   end
 
-  defp install(source, selected, excluded) do
+  defp install(source, selected, excluded, reinstall?) do
     manifest_path = Path.join(source, "plugins.json")
     unless File.regular?(manifest_path), do: Mix.raise("missing plugins.json in #{source}")
     manifest = manifest_path |> File.read!() |> :json.decode()
@@ -176,11 +181,15 @@ defmodule Mix.Tasks.Plugin.Install do
     if length(destinations) != length(Enum.uniq(destinations)),
       do: Mix.raise("conflicting destination paths in plugin manifest")
 
+    existing_destinations = MapSet.new(for {_from, to} <- files, File.exists?(to), do: to)
+
     for {from, to} <- files do
       validate_path!(from)
       validate_path!(to)
       require_source!(source, from)
-      if File.exists?(to), do: Mix.raise("conflicting destination path: #{to}")
+
+      if File.exists?(to) and not reinstall?,
+        do: Mix.raise("conflicting destination path: #{to}")
     end
 
     dependency_files =
@@ -188,12 +197,39 @@ defmodule Mix.Tasks.Plugin.Install do
           Regex.match?(~r|^lib/plugins/[^/]+/mix_deps\.exs$|, from),
           do: Path.join(source, from)
 
-    CaseManager.PluginDependencies.merge(
-      [],
-      CaseManager.PluginDependencies.files() ++ dependency_files
-    )
+    installed_dependency_files = CaseManager.PluginDependencies.files()
 
-    CaseManager.PluginDependencies.merge(Mix.Project.config()[:deps], dependency_files)
+    dependency_destinations =
+      files
+      |> Enum.filter(fn {from, _to} ->
+        Regex.match?(~r|^lib/plugins/[^/]+/mix_deps\.exs$|, from)
+      end)
+      |> Enum.map(&elem(&1, 1))
+      |> MapSet.new()
+
+    retained_dependency_files =
+      Enum.reject(installed_dependency_files, &MapSet.member?(dependency_destinations, &1))
+
+    CaseManager.PluginDependencies.merge([], retained_dependency_files ++ dependency_files)
+
+    project_dependencies =
+      if reinstall? do
+        replaced_dependency_names =
+          []
+          |> CaseManager.PluginDependencies.merge(
+            Enum.filter(installed_dependency_files, &MapSet.member?(dependency_destinations, &1))
+          )
+          |> Enum.map(&elem(&1, 0))
+          |> MapSet.new()
+
+        Enum.reject(Mix.Project.config()[:deps], fn dependency ->
+          MapSet.member?(replaced_dependency_names, elem(dependency, 0))
+        end)
+      else
+        Mix.Project.config()[:deps]
+      end
+
+    CaseManager.PluginDependencies.merge(project_dependencies, dependency_files)
 
     if dependency_files != [] do
       lockfile = CaseManager.PluginDependencies.lockfile()
@@ -202,8 +238,10 @@ defmodule Mix.Tasks.Plugin.Install do
     end
 
     for {from, to} <- files do
-      File.mkdir_p!(Path.dirname(to))
-      File.cp!(Path.join(source, from), to)
+      unless reinstall? and MapSet.member?(existing_destinations, to) and migration_path?(to) do
+        File.mkdir_p!(Path.dirname(to))
+        File.cp!(Path.join(source, from), to)
+      end
     end
 
     imports =
@@ -220,14 +258,17 @@ defmodule Mix.Tasks.Plugin.Install do
       Enum.join(imports, "\n") <> "\nexport const pluginHooks = {#{names}};\n"
     )
 
+    write_tailwind_input!()
+
+    action = if reinstall?, do: "Reinstalled", else: "Installed"
+
     Mix.shell().info(
-      "Installed #{length(chosen)} plugin(s): #{Enum.map_join(chosen, ", ", & &1["id"])}"
+      "#{action} #{length(chosen)} plugin(s): #{Enum.map_join(chosen, ", ", & &1["id"])}"
     )
 
     migration_count =
       Enum.count(files, fn {_from, to} ->
-        String.starts_with?(to, "priv/repo/migrations/") or
-          String.starts_with?(to, "priv/live_positions_repo/migrations/")
+        not MapSet.member?(existing_destinations, to) and migration_path?(to)
       end)
 
     {migration_count, dependency_files != []}
@@ -243,12 +284,33 @@ defmodule Mix.Tasks.Plugin.Install do
 
   defp valid_id?(id), do: is_binary(id) and Regex.match?(~r/^[a-z][a-z0-9_]*$/, id)
 
+  defp migration_path?(path) do
+    String.starts_with?(path, "priv/repo/migrations/") or
+      String.starts_with?(path, "priv/live_positions_repo/migrations/")
+  end
+
+  defp write_tailwind_input! do
+    sources =
+      "lib/plugins/*"
+      |> Path.wildcard()
+      |> Enum.filter(&File.dir?/1)
+      |> Enum.sort()
+      |> Enum.map_join("\n", &~s(@source "../../#{&1}";))
+
+    File.mkdir_p!("assets/css")
+    File.write!("assets/css/app.plugins.css", ~s(@import "./app.css";\n#{sources}\n))
+  end
+
   defp validate_path!(path) when is_binary(path) do
     parts = Path.split(path)
 
     if Path.type(path) != :relative or Enum.any?(parts, &(&1 in [".", "..", ""])) or
          String.contains?(path, "\\") or
-         path in ["assets/js/plugin_hooks.private.js", "priv/build-sources.json"] do
+         path in [
+           "assets/css/app.plugins.css",
+           "assets/js/plugin_hooks.private.js",
+           "priv/build-sources.json"
+         ] do
       Mix.raise("invalid or reserved plugin path: #{path}")
     end
   end
