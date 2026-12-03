@@ -65,9 +65,8 @@ defmodule CaseManager.LivePositions do
     # Get all positions from last xx hours for those aircraft
     # Exclude OpenSky, was returning bogus data
     from(p in ADSBPosition,
-      where:
-        p.timestamp >= ^twelve_hours_ago and p.icao in subquery(active_aircraft) and
-          p.source_id != 1
+      where: p.timestamp >= ^twelve_hours_ago and p.icao in subquery(active_aircraft)
+      # and p.source_id != 1
     )
     |> LivePositionsRepo.all()
   end

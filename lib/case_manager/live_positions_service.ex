@@ -222,13 +222,13 @@ defmodule CaseManager.LivePositionsService do
     {:noreply, state}
   end
 
-  # Ignore DB updates from OpenSky (recently started to return low quality data)
-  def handle_info(
-        {{CaseManager.LivePositions.ADSBPosition, :inserted}, %{source_id: 1}},
-        state
-      ) do
-    {:noreply, state}
-  end
+  # # Ignore DB updates from OpenSky (recently started to return low quality data)
+  # def handle_info(
+  #       {{CaseManager.LivePositions.ADSBPosition, :inserted}, %{source_id: 1}},
+  #       state
+  #     ) do
+  #   {:noreply, state}
+  # end
 
   def handle_info(
         {{CaseManager.LivePositions.ADSBPosition, :inserted},
