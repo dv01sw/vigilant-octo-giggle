@@ -33,8 +33,6 @@ The descriptor exports:
 - Optionally, `live_positions_policy/0`: a module that can process track events
   through `handle_event/2` and decorate track metadata through `decorate_track/2`.
   Only one installed plugin may provide a policy.
-- Optionally, `reporting_cutoff/0`: a date or `nil` exposed to other plugins.
-  Only one installed plugin may provide a cutoff.
 
 Routes are installed inside the existing Phoenix router at compile time so
 Phoenix can build verified routes. The `:auth` value chooses a router group:
