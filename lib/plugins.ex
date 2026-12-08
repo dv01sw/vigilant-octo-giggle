@@ -329,20 +329,6 @@ defmodule CaseManager.Plugins do
     Enum.find(available_map_tools(), &(&1.id == id))
   end
 
-  def reporting_cutoff(modules \\ @plugins) do
-    providers =
-      modules
-      |> registry()
-      |> Map.values()
-      |> Enum.filter(&function_exported?(&1, :reporting_cutoff, 0))
-
-    case providers do
-      [] -> :unavailable
-      [provider] -> {:ok, provider.reporting_cutoff()}
-      _ -> raise ArgumentError, "multiple plugin reporting cutoff providers"
-    end
-  end
-
   def live_positions_policy(modules \\ @plugins) do
     providers =
       modules
