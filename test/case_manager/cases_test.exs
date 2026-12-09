@@ -700,6 +700,27 @@ defmodule CaseManager.CasesTest do
   end
 
   describe "role-aware status changes" do
+    test "documentation light role can only access cases with an allowed prefix" do
+      eb_case = case_fixture(%{name: "EB1001-2026"})
+      three_sc_case = case_fixture(%{name: "3SC1002-2026"})
+      other_case = case_fixture(%{name: "DC1003-2026"})
+      user = user_fixture(%{role: :documentation_light})
+
+      accessible_cases =
+        user
+        |> CaseManager.Auth.Authorization.accessible_by!(:read, Case)
+        |> CaseManager.Repo.all()
+
+      assert MapSet.new(accessible_cases, & &1.id) ==
+               MapSet.new([eb_case.id, three_sc_case.id])
+
+      permissions = CaseManager.Auth.Authorization.can(user)
+      assert CaseManager.Auth.Authorization.read?(permissions, eb_case)
+      assert CaseManager.Auth.Authorization.update?(permissions, three_sc_case)
+      refute CaseManager.Auth.Authorization.read?(permissions, other_case)
+      refute CaseManager.Auth.Authorization.update?(permissions, other_case)
+    end
+
     test "ops, ops_admin, and user roles cannot set restricted statuses" do
       case = case_fixture(%{status: :open})
 
@@ -733,7 +754,7 @@ defmodule CaseManager.CasesTest do
     end
 
     test "admin and documentation roles can set every status" do
-      for role <- [:admin, :documentation],
+      for role <- [:admin, :documentation, :documentation_light],
           status <- Ecto.Enum.values(Case, :status) do
         scope = %{role: role} |> user_fixture() |> Scope.for_user()
         case = case_fixture(%{status: :open})

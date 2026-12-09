@@ -21,6 +21,7 @@ defmodule CaseManager.Accounts.User do
         :ops,
         :ops_admin,
         :documentation,
+        :documentation_light,
         :map_only,
         :commenter
       ]

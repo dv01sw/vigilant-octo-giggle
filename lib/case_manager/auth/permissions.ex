@@ -2,6 +2,10 @@ defmodule CaseManager.Auth.Permissions do
   @moduledoc false
   use Permit.Ecto.Permissions, actions_module: CaseManager.Auth.Actions
 
+  import Ecto.Query, only: [dynamic: 2, from: 2]
+
+  alias CaseManager.Cases.Case
+
   def can(user) do
     user
     |> base_permissions()
@@ -46,6 +50,21 @@ defmodule CaseManager.Auth.Permissions do
     |> read(CaseManager.Zones.Zone)
     |> read(CaseManager.MailTemplates.MailTemplate)
     |> all(CaseManager.Events.Event)
+    |> all(CaseManager.Positions.Position)
+    |> all(CaseManager.Passengers.Passenger)
+    |> all(CaseManager.Tags.Tag)
+    |> all(CaseManager.Accounts.User, id: user_id)
+  end
+
+  defp base_permissions(%{role: :documentation_light, id: user_id}) do
+    permit()
+    |> all(CaseManager.Cases.Case, name: {:like, "EB%"})
+    |> all(CaseManager.Cases.Case, name: {:like, "3SC%"})
+    |> all(CaseManager.Places.Place)
+    |> all(CaseManager.Actors.Actor)
+    |> read(CaseManager.Zones.Zone)
+    |> read(CaseManager.MailTemplates.MailTemplate)
+    |> all(CaseManager.Events.Event, documentation_light_event_condition())
     |> all(CaseManager.Positions.Position)
     |> all(CaseManager.Passengers.Passenger)
     |> all(CaseManager.Tags.Tag)
@@ -134,4 +153,33 @@ defmodule CaseManager.Auth.Permissions do
   end
 
   defp base_permissions(_user), do: permit()
+
+  defp documentation_light_event_condition do
+    allowed_event_ids =
+      from cases_event in "cases_events",
+        join: case_record in Case,
+        on: case_record.id == cases_event.case_id,
+        where: like(case_record.name, "EB%") or like(case_record.name, "3SC%"),
+        select: cases_event.event_id
+
+    {
+      fn event ->
+        case event.cases do
+          cases when is_list(cases) ->
+            Enum.any?(cases, &allowed_case_name?(&1.name))
+
+          _not_loaded ->
+            false
+        end
+      end,
+      fn _event ->
+        dynamic([event], event.id in subquery(allowed_event_ids))
+      end
+    }
+  end
+
+  defp allowed_case_name?(name) when is_binary(name),
+    do: String.starts_with?(name, ["EB", "3SC"])
+
+  defp allowed_case_name?(_name), do: false
 end

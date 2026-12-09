@@ -557,7 +557,7 @@ defmodule CaseManager.Cases.Case do
   end
 
   def allowed_case_status_by_role(%CaseManager.Accounts.User{role: role}, _case)
-      when role in [:admin, :documentation] do
+      when role in [:admin, :documentation, :documentation_light] do
     Ecto.Enum.values(CaseManager.Cases.Case, :status)
   end
 

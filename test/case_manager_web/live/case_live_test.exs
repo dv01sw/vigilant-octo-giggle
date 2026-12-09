@@ -117,6 +117,47 @@ defmodule CaseManagerWeb.CaseLiveTest do
     end
   end
 
+  describe "documentation light user" do
+    setup %{conn: conn} do
+      eb_case = case_fixture(%{name: "EB1001-2026"})
+      three_sc_case = case_fixture(%{name: "3SC1002-2026"})
+      other_case = case_fixture(%{name: "DC1003-2026"})
+      %{conn: conn} = login_documentation_light(%{conn: conn})
+
+      %{
+        conn: conn,
+        eb_case: eb_case,
+        three_sc_case: three_sc_case,
+        other_case: other_case
+      }
+    end
+
+    test "only lists cases whose names start with EB or 3SC", %{
+      conn: conn,
+      eb_case: eb_case,
+      three_sc_case: three_sc_case,
+      other_case: other_case
+    } do
+      {:ok, view, _html} = live(conn, ~p"/cases")
+
+      assert has_element?(view, "#cases-#{eb_case.id}")
+      assert has_element?(view, "#cases-#{three_sc_case.id}")
+      refute has_element?(view, "#cases-#{other_case.id}")
+    end
+
+    test "cannot open a case outside the allowed prefixes", %{
+      conn: conn,
+      other_case: other_case
+    } do
+      assert {:error, {:live_redirect, %{to: "/"}}} = live(conn, ~p"/cases/#{other_case}")
+    end
+
+    test "can open and edit an allowed case", %{conn: conn, eb_case: eb_case} do
+      assert {:ok, view, _html} = live(conn, ~p"/cases/#{eb_case}")
+      assert has_element?(view, "a[href='/cases/#{eb_case.id}/show/edit']")
+    end
+  end
+
   describe "Index" do
     setup [:create_case, :login_admin]
 

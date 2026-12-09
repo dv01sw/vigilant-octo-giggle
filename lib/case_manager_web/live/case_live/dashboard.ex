@@ -59,7 +59,7 @@ defmodule CaseManagerWeb.CaseLive.Dashboard do
 
   @impl true
   def handle_info({:case_created, case}, socket) do
-    if case.status == :open do
+    if case.status == :open && can(socket.assigns.current_scope.user) |> read?(case) do
       case = Cases.preload_assoc(case)
       {:noreply, stream_insert(socket, :cases, case, at: 0)}
     else
@@ -71,7 +71,7 @@ defmodule CaseManagerWeb.CaseLive.Dashboard do
   def handle_info({:case_updated, case}, socket) do
     case = Cases.preload_assoc(case)
 
-    if case.status == :open do
+    if case.status == :open && can(socket.assigns.current_scope.user) |> read?(case) do
       {:noreply, stream_insert(socket, :cases, case)}
     else
       {:noreply, stream_delete(socket, :cases, case)}

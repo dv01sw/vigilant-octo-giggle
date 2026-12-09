@@ -3,6 +3,7 @@ defmodule CaseManagerWeb.EventLiveTest do
 
   import Phoenix.LiveViewTest
   import CaseManager.AttachmentsFixtures
+  import CaseManager.CasesFixtures
   import CaseManager.EventsFixtures
 
   import CaseManagerWeb.LoginUtils
@@ -40,6 +41,76 @@ defmodule CaseManagerWeb.EventLiveTest do
       {:ok, index_live, _html} = live(conn, ~p"/events")
 
       refute has_element?(index_live, "#events-#{event.id} a", "Delete")
+    end
+  end
+
+  describe "documentation light user" do
+    setup %{conn: conn} do
+      eb_case = case_fixture(%{name: "EB0487-2025"})
+      three_sc_case = case_fixture(%{name: "3SC1002-2026"})
+      other_case = case_fixture(%{name: "DC1003-2026"})
+      eb_event = event_fixture(%{title: "Message without a case prefix", cases: [eb_case]})
+      three_sc_event = event_fixture(%{title: "Another message", cases: [three_sc_case]})
+
+      other_event =
+        event_fixture(%{title: "EB misleading title", cases: [other_case]})
+
+      %{conn: conn} = login_documentation_light(%{conn: conn})
+
+      %{
+        conn: conn,
+        eb_event: eb_event,
+        eb_case: eb_case,
+        three_sc_event: three_sc_event,
+        other_event: other_event,
+        other_case: other_case
+      }
+    end
+
+    test "only lists events associated with EB or 3SC cases", %{
+      conn: conn,
+      eb_event: eb_event,
+      three_sc_event: three_sc_event,
+      other_event: other_event
+    } do
+      {:ok, view, _html} = live(conn, ~p"/events")
+
+      assert has_element?(view, "#events-#{eb_event.id}")
+      assert has_element?(view, "#events-#{three_sc_event.id}")
+      refute has_element?(view, "#events-#{other_event.id}")
+    end
+
+    test "does not stream newly created events for another case prefix", %{
+      conn: conn,
+      other_case: other_case
+    } do
+      {:ok, view, _html} = live(conn, ~p"/events")
+
+      other_event = event_fixture(%{title: "3SC misleading title", cases: [other_case]})
+
+      refute has_element?(view, "#events-#{other_event.id}")
+    end
+
+    test "streams newly created events associated with an allowed case", %{
+      conn: conn,
+      eb_case: eb_case
+    } do
+      {:ok, view, _html} = live(conn, ~p"/events")
+
+      event = event_fixture(%{title: "Title without a prefix", cases: [eb_case]})
+
+      assert has_element?(view, "#events-#{event.id}")
+    end
+
+    test "cannot open an event outside the allowed prefixes", %{
+      conn: conn,
+      other_event: other_event
+    } do
+      assert {:error, {:live_redirect, %{to: "/"}}} = live(conn, ~p"/events/#{other_event}")
+    end
+
+    test "can open an event associated with an allowed case", %{conn: conn, eb_event: eb_event} do
+      assert {:ok, _view, _html} = live(conn, ~p"/events/#{eb_event}")
     end
   end
 
@@ -97,6 +168,49 @@ defmodule CaseManagerWeb.EventLiveTest do
 
       assert html =~ "Show Event"
       assert html =~ event.body
+    end
+
+    test "links back to the case editor when opened from an associated case", %{conn: conn} do
+      case_record = case_fixture()
+      event = event_fixture(%{cases: [case_record]})
+
+      path = ~p"/events/#{event}?#{[case_id: case_record.id, case_view: "edit"]}"
+      {:ok, view, _html} = live(conn, path)
+
+      assert has_element?(
+               view,
+               "#back-to-case a[href='/cases/#{case_record.id}/show/edit']",
+               "Back to case"
+             )
+
+      refute has_element?(view, "#back-to-events")
+    end
+
+    test "links back to the case show page when opened from there", %{conn: conn} do
+      case_record = case_fixture()
+      event = event_fixture(%{cases: [case_record]})
+
+      path = ~p"/events/#{event}?#{[case_id: case_record.id, case_view: "show"]}"
+      {:ok, view, _html} = live(conn, path)
+
+      assert has_element?(
+               view,
+               "#back-to-case a[href='/cases/#{case_record.id}']",
+               "Back to case"
+             )
+    end
+
+    test "ignores case return context when the case is not associated with the event", %{
+      conn: conn,
+      event: event
+    } do
+      unrelated_case = case_fixture()
+
+      path = ~p"/events/#{event}?#{[case_id: unrelated_case.id, case_view: "edit"]}"
+      {:ok, view, _html} = live(conn, path)
+
+      refute has_element?(view, "#back-to-case")
+      assert has_element?(view, "#back-to-events", "Back to events")
     end
 
     test "displays event attachments", %{conn: conn} do

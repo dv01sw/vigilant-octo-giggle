@@ -8,7 +8,7 @@
           EventTypes.editable?(@loaded_resource.type) &&
             can(@current_scope.user) |> update?(Event)
         }
-        patch={~p"/events/#{@loaded_resource}/show/edit"}
+        patch={@event_edit_path}
         phx-click={JS.push_focus()}
       >
         <.button>Edit event</.button>
@@ -42,13 +42,18 @@
     </:item>
   </.list>
 
-  <.back navigate={~p"/events"}>Back to events</.back>
+  <div :if={@case_return_path} id="back-to-case">
+    <.back navigate={@case_return_path}>Back to case</.back>
+  </div>
+  <div :if={!@case_return_path} id="back-to-events">
+    <.back navigate={~p"/events"}>Back to events</.back>
+  </div>
 
   <.modal
     :if={@live_action == :edit}
     id="event-modal"
     show
-    on_cancel={JS.patch(~p"/events/#{@loaded_resource}")}
+    on_cancel={JS.patch(@event_show_path)}
   >
     <.live_component
       module={CaseManagerWeb.EventLive.FormComponent}
@@ -57,7 +62,7 @@
       action={@live_action}
       event={@loaded_resource}
       current_scope={@current_scope}
-      patch={~p"/events/#{@loaded_resource}"}
+      patch={@event_show_path}
     />
   </.modal>
 </Layouts.app>
