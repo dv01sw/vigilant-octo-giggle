@@ -56,7 +56,7 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
-  defp base_permissions(%{role: :eb_3sc_documentation, id: user_id}) do
+  defp base_permissions(%{role: :documentation_light, id: user_id}) do
     permit()
     |> all(CaseManager.Cases.Case, name: {:like, "EB%"})
     |> all(CaseManager.Cases.Case, name: {:like, "3SC%"})
@@ -64,7 +64,7 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Actors.Actor)
     |> read(CaseManager.Zones.Zone)
     |> read(CaseManager.MailTemplates.MailTemplate)
-    |> all(CaseManager.Events.Event, eb_3sc_event_condition())
+    |> all(CaseManager.Events.Event, documentation_light_event_condition())
     |> all(CaseManager.Positions.Position)
     |> all(CaseManager.Passengers.Passenger)
     |> all(CaseManager.Tags.Tag)
@@ -154,7 +154,7 @@ defmodule CaseManager.Auth.Permissions do
 
   defp base_permissions(_user), do: permit()
 
-  defp eb_3sc_event_condition do
+  defp documentation_light_event_condition do
     allowed_event_ids =
       from cases_event in "cases_events",
         join: case_record in Case,

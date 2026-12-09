@@ -117,12 +117,12 @@ defmodule CaseManagerWeb.CaseLiveTest do
     end
   end
 
-  describe "EB/3SC documentation user" do
+  describe "documentation light user" do
     setup %{conn: conn} do
       eb_case = case_fixture(%{name: "EB1001-2026"})
       three_sc_case = case_fixture(%{name: "3SC1002-2026"})
       other_case = case_fixture(%{name: "DC1003-2026"})
-      %{conn: conn} = login_eb_3sc_docs(%{conn: conn})
+      %{conn: conn} = login_documentation_light(%{conn: conn})
 
       %{
         conn: conn,

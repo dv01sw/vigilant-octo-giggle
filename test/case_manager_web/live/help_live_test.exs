@@ -54,7 +54,7 @@ defmodule CaseManagerWeb.HelpLiveTest do
 
   describe "navigation" do
     test "puts help in advanced for roles with advanced navigation" do
-      for role <- [:admin, :documentation, :eb_3sc_documentation, :ops, :ops_admin] do
+      for role <- [:admin, :documentation, :documentation_light, :ops, :ops_admin] do
         items = NavigationComponent.nav_items(%User{role: role})
         advanced = Enum.find(items, &(&1.type == :group && &1.label == "Advanced"))
 

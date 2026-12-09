@@ -44,7 +44,7 @@ defmodule CaseManagerWeb.EventLiveTest do
     end
   end
 
-  describe "EB/3SC documentation user" do
+  describe "documentation light user" do
     setup %{conn: conn} do
       eb_case = case_fixture(%{name: "EB0487-2025"})
       three_sc_case = case_fixture(%{name: "3SC1002-2026"})
@@ -55,7 +55,7 @@ defmodule CaseManagerWeb.EventLiveTest do
       other_event =
         event_fixture(%{title: "EB misleading title", cases: [other_case]})
 
-      %{conn: conn} = login_eb_3sc_docs(%{conn: conn})
+      %{conn: conn} = login_documentation_light(%{conn: conn})
 
       %{
         conn: conn,

@@ -700,11 +700,11 @@ defmodule CaseManager.CasesTest do
   end
 
   describe "role-aware status changes" do
-    test "EB/3SC documentation role can only access cases with an allowed prefix" do
+    test "documentation light role can only access cases with an allowed prefix" do
       eb_case = case_fixture(%{name: "EB1001-2026"})
       three_sc_case = case_fixture(%{name: "3SC1002-2026"})
       other_case = case_fixture(%{name: "DC1003-2026"})
-      user = user_fixture(%{role: :eb_3sc_documentation})
+      user = user_fixture(%{role: :documentation_light})
 
       accessible_cases =
         user
@@ -754,7 +754,7 @@ defmodule CaseManager.CasesTest do
     end
 
     test "admin and documentation roles can set every status" do
-      for role <- [:admin, :documentation, :eb_3sc_documentation],
+      for role <- [:admin, :documentation, :documentation_light],
           status <- Ecto.Enum.values(Case, :status) do
         scope = %{role: role} |> user_fixture() |> Scope.for_user()
         case = case_fixture(%{status: :open})
