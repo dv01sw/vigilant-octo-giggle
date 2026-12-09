@@ -70,17 +70,29 @@ defmodule CaseManagerWeb.CaseLive.Index do
 
   @impl true
   def handle_info({:case_created, case}, socket) do
-    {:noreply, stream_insert(socket, :loaded_resources, case, at: 0)}
+    if can(socket.assigns.current_scope.user) |> read?(case) do
+      {:noreply, stream_insert(socket, :loaded_resources, case, at: 0)}
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true
   def handle_info({:case_updated, case}, socket) do
-    {:noreply, stream_insert(socket, :loaded_resources, case)}
+    if can(socket.assigns.current_scope.user) |> read?(case) do
+      {:noreply, stream_insert(socket, :loaded_resources, case)}
+    else
+      {:noreply, stream_delete(socket, :loaded_resources, case)}
+    end
   end
 
   @impl true
   def handle_info({CaseManagerWeb.CaseForm, {:saved, case}}, socket) do
-    {:noreply, stream_insert(socket, :loaded_resources, case)}
+    if can(socket.assigns.current_scope.user) |> read?(case) do
+      {:noreply, stream_insert(socket, :loaded_resources, case)}
+    else
+      {:noreply, stream_delete(socket, :loaded_resources, case)}
+    end
   end
 
   @impl true

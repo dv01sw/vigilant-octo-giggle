@@ -52,6 +52,21 @@ defmodule CaseManager.Auth.Permissions do
     |> all(CaseManager.Accounts.User, id: user_id)
   end
 
+  defp base_permissions(%{role: :eb_3sc_documentation, id: user_id}) do
+    permit()
+    |> all(CaseManager.Cases.Case, name: {:like, "EB%"})
+    |> all(CaseManager.Cases.Case, name: {:like, "3SC%"})
+    |> all(CaseManager.Places.Place)
+    |> all(CaseManager.Actors.Actor)
+    |> read(CaseManager.Zones.Zone)
+    |> read(CaseManager.MailTemplates.MailTemplate)
+    |> all(CaseManager.Events.Event)
+    |> all(CaseManager.Positions.Position)
+    |> all(CaseManager.Passengers.Passenger)
+    |> all(CaseManager.Tags.Tag)
+    |> all(CaseManager.Accounts.User, id: user_id)
+  end
+
   defp base_permissions(%{role: :readonly, id: user_id}) do
     permit()
     |> read(CaseManager.Cases.Case)

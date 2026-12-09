@@ -21,6 +21,7 @@ defmodule CaseManager.Accounts.User do
         :ops,
         :ops_admin,
         :documentation,
+        :eb_3sc_documentation,
         :map_only,
         :commenter
       ]

@@ -25,6 +25,10 @@ defmodule(CaseManagerWeb.LoginUtils) do
     login_as(context, :documentation)
   end
 
+  def login_eb_3sc_docs(context) do
+    login_as(context, :eb_3sc_documentation)
+  end
+
   def login_ops_admin(context) do
     login_as(context, :ops_admin)
   end
