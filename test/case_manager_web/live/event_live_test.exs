@@ -170,6 +170,49 @@ defmodule CaseManagerWeb.EventLiveTest do
       assert html =~ event.body
     end
 
+    test "links back to the case editor when opened from an associated case", %{conn: conn} do
+      case_record = case_fixture()
+      event = event_fixture(%{cases: [case_record]})
+
+      path = ~p"/events/#{event}?#{[case_id: case_record.id, case_view: "edit"]}"
+      {:ok, view, _html} = live(conn, path)
+
+      assert has_element?(
+               view,
+               "#back-to-case a[href='/cases/#{case_record.id}/show/edit']",
+               "Back to case"
+             )
+
+      refute has_element?(view, "#back-to-events")
+    end
+
+    test "links back to the case show page when opened from there", %{conn: conn} do
+      case_record = case_fixture()
+      event = event_fixture(%{cases: [case_record]})
+
+      path = ~p"/events/#{event}?#{[case_id: case_record.id, case_view: "show"]}"
+      {:ok, view, _html} = live(conn, path)
+
+      assert has_element?(
+               view,
+               "#back-to-case a[href='/cases/#{case_record.id}']",
+               "Back to case"
+             )
+    end
+
+    test "ignores case return context when the case is not associated with the event", %{
+      conn: conn,
+      event: event
+    } do
+      unrelated_case = case_fixture()
+
+      path = ~p"/events/#{event}?#{[case_id: unrelated_case.id, case_view: "edit"]}"
+      {:ok, view, _html} = live(conn, path)
+
+      refute has_element?(view, "#back-to-case")
+      assert has_element?(view, "#back-to-events", "Back to events")
+    end
+
     test "displays event attachments", %{conn: conn} do
       attachment =
         attachment_fixture(%{

@@ -169,7 +169,11 @@
       <div phx-update="stream" id="assoc_events">
         <%= for {id, event} <- @streams.assoc_events do %>
           <div id={id} phx-hook="FadeIn" class="py-3">
-            <.event_card event={event} display_time={true} navigate_to={~p"/events/#{event}"} />
+            <.event_card
+              event={event}
+              display_time={true}
+              navigate_to={~p"/events/#{event}?#{[case_id: @case.id, case_view: "show"]}"}
+            />
           </div>
         <% end %>
       </div>
