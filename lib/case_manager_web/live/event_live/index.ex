@@ -65,17 +65,29 @@ defmodule CaseManagerWeb.EventLive.Index do
 
   @impl true
   def handle_info({:event_created, event}, socket) do
-    {:noreply, stream_insert(socket, :loaded_resources, event, at: 0)}
+    if can(socket.assigns.current_scope.user) |> read?(event) do
+      {:noreply, stream_insert(socket, :loaded_resources, event, at: 0)}
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true
   def handle_info({:event_updated, event}, socket) do
-    {:noreply, stream_insert(socket, :loaded_resources, event, at: 0)}
+    if can(socket.assigns.current_scope.user) |> read?(event) do
+      {:noreply, stream_insert(socket, :loaded_resources, event, at: 0)}
+    else
+      {:noreply, stream_delete(socket, :loaded_resources, event)}
+    end
   end
 
   @impl true
   def handle_info({CaseManagerWeb.EventLive.FormComponent, {:saved, event}}, socket) do
-    {:noreply, stream_insert(socket, :loaded_resources, event)}
+    if can(socket.assigns.current_scope.user) |> read?(event) do
+      {:noreply, stream_insert(socket, :loaded_resources, event)}
+    else
+      {:noreply, stream_delete(socket, :loaded_resources, event)}
+    end
   end
 
   @impl true
