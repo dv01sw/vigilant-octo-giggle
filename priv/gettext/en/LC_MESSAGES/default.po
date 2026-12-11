@@ -279,10 +279,25 @@ msgstr "LY SAR"
 msgid "mt_sar"
 msgstr "MT SAR"
 
+#: lib/plugins/statistics/reporting/graphs/civil_op_intervals.ex:178
+#, elixir-autogen, elixir-format
+msgid "out_of_aoo"
+msgstr "Out of AOO"
+
 #: lib/case_manager/statistics/graphs/civil_op_intervals.ex:53
 #, elixir-autogen, elixir-format
 msgid "tn_sar"
 msgstr "TN SAR"
+
+#: lib/plugins/statistics/reporting/graphs/civil_op_intervals.ex:58
+#, elixir-autogen, elixir-format
+msgid "tn_ly_sar"
+msgstr "Overlap TN/LY"
+
+#: lib/plugins/statistics/reporting/graphs/civil_op_intervals.ex:59
+#, elixir-autogen, elixir-format
+msgid "tn_mt_sar"
+msgstr "Overlap TN/MT"
 
 #: lib/case_manager_web/live/documentation_queue_live/overview.html.heex:42
 #, elixir-autogen, elixir-format
