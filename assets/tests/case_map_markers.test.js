@@ -55,7 +55,7 @@ describe("case map markers", () => {
         ["downcase", ["coalesce", ["get", "position_type"], ""]],
         "orbit",
       ],
-      "hsla(51.2, 100%, 50%, 1)",
+      "#ffda00",
       [
         "coalesce",
         ["get", "color"],
@@ -71,7 +71,7 @@ describe("case map markers", () => {
         ["downcase", ["coalesce", ["get", "position_type"], ""]],
         "orbit",
       ],
-      "hsla(51.2, 100%, 50%, 1)",
+      "#ffda00",
       [
         "coalesce",
         ["get", "color"],
