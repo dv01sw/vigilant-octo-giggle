@@ -21,6 +21,7 @@ describe("case map markers", () => {
       color: "#000000",
       show_label: false,
       short_name: null,
+      position_type: null,
     });
   });
 
@@ -48,16 +49,56 @@ describe("case map markers", () => {
     expect(marker.paint["text-halo-blur"]).toBe(0);
     expect(marker.paint["text-emissive-strength"]).toBe(0.95);
     expect(marker.paint["text-color"]).toEqual([
-      "coalesce",
-      ["get", "color"],
-      ["case", ["==", ["get", "is_latest"], true], "#d900ff", "#a67fad"],
+      "case",
+      [
+        "==",
+        ["downcase", ["coalesce", ["get", "position_type"], ""]],
+        "orbit",
+      ],
+      "hsla(51.2, 100%, 50%, 1)",
+      [
+        "coalesce",
+        ["get", "color"],
+        ["case", ["==", ["get", "is_latest"], true], "#d900ff", "#a67fad"],
+      ],
     ]);
 
     const darkMarker = getLayerStyles(true).caseLayers.find(({ id }) => id === "cases");
     expect(darkMarker.paint["text-color"]).toEqual([
-      "coalesce",
-      ["get", "color"],
-      ["case", ["==", ["get", "is_latest"], true], "#e680ff", "#c2a2d9"],
+      "case",
+      [
+        "==",
+        ["downcase", ["coalesce", ["get", "position_type"], ""]],
+        "orbit",
+      ],
+      "hsla(51.2, 100%, 50%, 1)",
+      [
+        "coalesce",
+        ["get", "color"],
+        ["case", ["==", ["get", "is_latest"], true], "#e680ff", "#c2a2d9"],
+      ],
     ]);
+  });
+
+  it("forwards Orbit position types to marker features", () => {
+    const [older, latest] = casePositionsToFeatures([
+      {
+        id: "case-3",
+        position_types: { 1: "DC", 2: "Orbit" },
+        positions: [
+          [1, 35, 15],
+          [2, 36, 16],
+        ],
+      },
+    ]).filter(({ geometry }) => geometry.type === "Point");
+
+    expect(older.properties).toMatchObject({
+      position_type: "DC",
+      is_latest: false,
+    });
+    expect(latest.properties).toMatchObject({
+      position_type: "Orbit",
+      is_latest: true,
+    });
   });
 });

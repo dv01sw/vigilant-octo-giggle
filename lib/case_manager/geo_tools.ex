@@ -300,6 +300,7 @@ defmodule CaseManager.GeoTools do
   def prepare_case_for_livemap(case) do
     %{
       positions: positions_for_livemap(case.positions),
+      position_types: position_types_for_livemap(case.positions),
       id: case.id,
       type: :case,
       name: case.name
@@ -310,7 +311,7 @@ defmodule CaseManager.GeoTools do
   Reduces a list of %Position{} to the basic info needed for the livemap.
 
   ## Returns
-    List of a list of [[lat, lon, timestamp], [lat, lon, timestamp], ...]
+    List of a list of [[timestamp, lat, lon], [timestamp, lat, lon], ...]
   """
   def positions_for_livemap(positions) when is_list(positions) do
     positions
@@ -324,6 +325,16 @@ defmodule CaseManager.GeoTools do
   end
 
   def positions_for_livemap(_positions), do: []
+
+  def position_types_for_livemap(positions) when is_list(positions) do
+    positions
+    |> Enum.filter(&valid_position_for_livemap?/1)
+    |> Map.new(fn position ->
+      {DateTime.to_unix(position.timestamp), position.type}
+    end)
+  end
+
+  def position_types_for_livemap(_positions), do: %{}
 
   defp valid_position_for_livemap?(%{
          pos_geo: %Geo.Point{coordinates: {_lon, _lat}},

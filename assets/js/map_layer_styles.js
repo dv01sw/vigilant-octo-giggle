@@ -16,6 +16,7 @@ const lightColors = {
   caseTrack: "#d900ff",
   casePoint: "#d900ff",
   casePointOld: "#a67fad",
+  casePointOrbit: "#ffda00",
   fplTrack: "#ff69b4",
 };
 
@@ -33,6 +34,7 @@ const darkColors = {
   caseTrack: "#e680ff",
   casePoint: "#e680ff",
   casePointOld: "#c2a2d9",
+  casePointOrbit: "#ffda00",
   fplTrack: "#ff69b4",
 };
 
@@ -73,15 +75,7 @@ export const getStatisticsLayerStyles = (isDark) => ({
         10,
         2.4,
       ],
-      "heatmap-radius": [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        4,
-        12,
-        10,
-        34,
-      ],
+      "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 4, 12, 10, 34],
       "heatmap-color": [
         "interpolate",
         ["linear"],
@@ -324,7 +318,10 @@ export const getLayerStyles = (isDark) => {
         filter: [
           "all",
           ["==", ["get", "type"], "aircraft"],
-          ["!", ["in", ["get", "actor"], ["literal", ["ngo", "state", "frontex"]]]],
+          [
+            "!",
+            ["in", ["get", "actor"], ["literal", ["ngo", "state", "frontex"]]],
+          ],
         ],
         layout: { visibility: otherAircraftTrackVisibility },
         paint: {
@@ -407,7 +404,10 @@ export const getLayerStyles = (isDark) => {
         filter: [
           "all",
           ["==", ["get", "type"], "aircraft"],
-          ["!", ["in", ["get", "actor"], ["literal", ["ngo", "state", "frontex"]]]],
+          [
+            "!",
+            ["in", ["get", "actor"], ["literal", ["ngo", "state", "frontex"]]],
+          ],
         ],
         minzoom: 0,
         layout: {
@@ -525,13 +525,22 @@ export const getLayerStyles = (isDark) => {
         },
         paint: {
           "text-color": [
-            "coalesce",
-            ["get", "color"],
+            "case",
             [
-              "case",
-              ["==", ["get", "is_latest"], true],
-              colors.casePoint,
-              colors.casePointOld,
+              "==",
+              ["downcase", ["coalesce", ["get", "position_type"], ""]],
+              "orbit",
+            ],
+            colors.casePointOrbit,
+            [
+              "coalesce",
+              ["get", "color"],
+              [
+                "case",
+                ["==", ["get", "is_latest"], true],
+                colors.casePoint,
+                colors.casePointOld,
+              ],
             ],
           ],
           "text-opacity": 1,

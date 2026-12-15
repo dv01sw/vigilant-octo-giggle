@@ -3,6 +3,8 @@ defmodule CaseManager.Positions.Position do
   import Ecto.Changeset
   import CaseManager.GeoTools
 
+  @types ["DC", "EB", "MR", "Orbit"]
+
   @derive {
     Flop.Schema,
     filterable: [:id],
@@ -47,6 +49,8 @@ defmodule CaseManager.Positions.Position do
     internal_changeset(position, attrs)
     |> validate_required([:case_id])
   end
+
+  def types, do: @types
 
   def internal_changeset(position, attrs) do
     position

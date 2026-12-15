@@ -172,7 +172,7 @@ defmodule CaseManagerWeb.CaseForm do
                   type="select"
                   field={ef[:type]}
                   label="Position Type"
-                  options={["DC", "EB", "MR"]}
+                  options={CaseManager.Positions.Position.types()}
                   prompt="Select Type"
                   wrapper_class="!mb-0"
                 />
@@ -749,14 +749,13 @@ defmodule CaseManagerWeb.CaseForm do
     case = Ecto.Changeset.apply_changes(changeset)
     positions = case |> Map.get(:positions) |> loaded_positions()
 
-    [
-      %{
-        positions: CaseManager.GeoTools.positions_for_livemap(positions),
-        id: case.id || "case-preview",
-        type: :case,
-        name: case.name
-      }
-    ]
+    case_map =
+      case
+      |> Map.put(:positions, positions)
+      |> CaseManager.GeoTools.prepare_case_for_livemap()
+      |> Map.put(:id, case.id || "case-preview")
+
+    [case_map]
   end
 
   defp loaded_positions(%Ecto.Association.NotLoaded{}), do: []

@@ -4,6 +4,7 @@ defmodule CaseManagerWeb.CaseLiveTest do
 
   import Phoenix.LiveViewTest
   import CaseManager.CasesFixtures
+  import CaseManager.PositionsFixtures
   import CaseManagerWeb.LoginUtils
   alias CaseManager.Cases
 
@@ -318,6 +319,17 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert html =~ remove_year_from_name(case.name)
     end
 
+    test "displays the position type in associated positions", %{
+      conn: conn,
+      caseStruct: case
+    } do
+      position = position_fixture(%{case_id: case.id, type: "Orbit"})
+
+      {:ok, show_live, _html} = live(conn, ~p"/cases/#{case}")
+
+      assert has_element?(show_live, "#assoc_positions-#{position.id}", "Orbit")
+    end
+
     test "edit button leads to correct URL", %{conn: conn, caseStruct: case} do
       {:ok, show_live, _html} = live(conn, ~p"/cases/#{case}")
 
@@ -472,7 +484,8 @@ defmodule CaseManagerWeb.CaseLiveTest do
           "positions" => %{
             "0" => %{
               "short_code" => "35 01 / 012 05",
-              "timestamp" => "2023-01-01T10:00"
+              "timestamp" => "2023-01-01T10:00",
+              "type" => "Orbit"
             }
           }
         }
@@ -487,7 +500,8 @@ defmodule CaseManagerWeb.CaseLiveTest do
             id: ^case_id,
             name: ^case_name,
             type: :case,
-            positions: [[^timestamp, lat, lon]]
+            positions: [[^timestamp, lat, lon]],
+            position_types: %{^timestamp => "Orbit"}
           }
         ]
       }

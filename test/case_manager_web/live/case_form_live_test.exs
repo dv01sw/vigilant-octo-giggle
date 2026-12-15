@@ -67,6 +67,40 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       refute result =~ "Case created successfully"
     end
 
+    test "offers and saves Orbit as a position type", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/cases/new")
+
+      view
+      |> element("#case-form")
+      |> render_change(%{"case" => %{"positions_sort" => ["new"]}})
+
+      assert has_element?(
+               view,
+               "#case-form select[name='case[positions][0][type]'] option[value='Orbit']"
+             )
+
+      attrs = %{
+        name: "AP0405-2001",
+        occurred_at: ~U[2023-01-01 10:00:00Z],
+        positions: %{
+          "0" => %{
+            short_code: "35 01 / 012 05",
+            timestamp: ~U[2023-01-01 10:00:00Z],
+            type: "Orbit"
+          }
+        }
+      }
+
+      assert {:ok, _view, _html} =
+               view
+               |> form("#case-form", case: attrs)
+               |> render_submit()
+               |> follow_redirect(conn)
+
+      case_record = Cases.get_cases_by_name(attrs.name) |> hd() |> Cases.preload_assoc()
+      assert hd(case_record.positions).type == "Orbit"
+    end
+
     test "saves new case", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/cases/new")
 

@@ -175,6 +175,8 @@ export function casePositionsToFeatures(casePositions) {
           name: caseData.name,
           short_name: isLatest && showLabel ? shortName : null,
           timestamp: pos[0],
+          position_type:
+            pos[3] || caseData.position_types?.[pos[0]] || null,
           is_latest: isLatest,
           color,
           shape,
