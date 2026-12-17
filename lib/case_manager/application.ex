@@ -7,6 +7,8 @@ defmodule CaseManager.Application do
 
   @impl true
   def start(_type, _args) do
+    :ok = CaseManager.LoggerSecretFilter.install()
+
     service_children = Application.get_env(:case_manager, :service_configs, [])
     worker_children = supervisor_opts()
     CaseManager.Plugins.validate_datasource_configs!(service_children, worker_children)
