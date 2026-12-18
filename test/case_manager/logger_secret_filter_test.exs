@@ -47,19 +47,48 @@ defmodule CaseManager.LoggerSecretFilterTest do
 
   test "redacts atom and string sensitive keys in nested data" do
     value = %{
+      _csrf_token: "form-csrf-secret",
       password: "first-secret",
-      nested: [{"token", "second-secret"}, %{authorization: "third-secret"}],
+      nested: [
+        {"token", "second-secret"},
+        %{authorization: "third-secret"},
+        {"_csrf_token", "session-csrf-secret"},
+        {"x-csrf-token", "header-csrf-secret"}
+      ],
       safe: "visible"
     }
 
     assert LoggerSecretFilter.redact(value) == %{
+             _csrf_token: "[REDACTED]",
              password: "[REDACTED]",
              nested: [
                {"token", "[REDACTED]"},
-               %{authorization: "[REDACTED]"}
+               %{authorization: "[REDACTED]"},
+               {"_csrf_token", "[REDACTED]"},
+               {"x-csrf-token", "[REDACTED]"}
              ],
              safe: "visible"
            }
+  end
+
+  test "redacts the raw long-poll body from a real GenServer crash report" do
+    body = "_csrf_token=long-poll-csrf-secret"
+
+    log =
+      capture_log(fn ->
+        {:ok, pid} = CaseManager.LoggerCrashingGenServer.start()
+        monitor = Process.monitor(pid)
+
+        send(pid, {:dispatch, self(), {body, :text}, make_ref()})
+
+        assert_receive {:DOWN, ^monitor, :process, ^pid, {%Jason.DecodeError{} = error, _stack}}
+        assert LoggerSecretFilter.redact(error).data == "[REDACTED]"
+      end)
+
+    assert log =~ "Jason.DecodeError"
+    assert log =~ "Last message: {:dispatch"
+    assert log =~ ~s({"[REDACTED]", :text})
+    refute log =~ "long-poll-csrf-secret"
   end
 
   test "ignores events without secrets" do

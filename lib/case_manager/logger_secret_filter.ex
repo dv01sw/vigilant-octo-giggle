@@ -3,18 +3,22 @@ defmodule CaseManager.LoggerSecretFilter do
 
   @redacted "[REDACTED]"
   @sensitive_keys [
+    :_csrf_token,
     :api_token,
     :authorization,
     :password,
     :secret,
     :secret_key_base,
     :token,
+    :"x-csrf-token",
+    "_csrf_token",
     "api_token",
     "authorization",
     "password",
     "secret",
     "secret_key_base",
-    "token"
+    "token",
+    "x-csrf-token"
   ]
 
   def install do
@@ -43,11 +47,21 @@ defmodule CaseManager.LoggerSecretFilter do
 
   def redact({key, _value}) when key in @sensitive_keys, do: {key, @redacted}
 
+  # Phoenix long-poll termination reports include the raw client message.
+  def redact({:dispatch, client_ref, {body, opcode}, ref})
+      when is_binary(body) and opcode in [:text, :binary] do
+    {:dispatch, client_ref, {@redacted, opcode}, ref}
+  end
+
   def redact(tuple) when is_tuple(tuple) do
     tuple
     |> Tuple.to_list()
     |> Enum.map(&redact/1)
     |> List.to_tuple()
+  end
+
+  def redact(%Jason.DecodeError{} = error) do
+    %{error | data: @redacted, token: @redacted}
   end
 
   def redact(%module{} = struct) do
