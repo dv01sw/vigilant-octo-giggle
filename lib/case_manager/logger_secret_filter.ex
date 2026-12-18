@@ -31,9 +31,9 @@ defmodule CaseManager.LoggerSecretFilter do
     end
   end
 
-  def filter(%{msg: {:report, report}} = event, _options) do
+  def filter(event, _options) do
     try do
-      redacted_event = put_in(event, [:msg], {:report, redact(report)})
+      redacted_event = redact_event(event)
 
       if redacted_event == event, do: :ignore, else: redacted_event
     rescue
@@ -43,9 +43,32 @@ defmodule CaseManager.LoggerSecretFilter do
     end
   end
 
-  def filter(_event, _options), do: :ignore
+  defp redact_event(%{msg: {:report, report}} = event) do
+    %{event | msg: {:report, redact(report)}}
+  end
+
+  # Bandit formats the original stacktrace before sending it to Logger.
+  defp redact_event(
+         %{
+           msg: {:string, _message},
+           meta: %{domain: domain, crash_reason: {%FunctionClauseError{}, stacktrace} = crash}
+         } = event
+       )
+       when domain in [[:elixir, :bandit], [:bandit]] and is_list(stacktrace) do
+    {error, safe_stacktrace} = safe_crash = redact(crash)
+    message = Exception.format(:error, error, safe_stacktrace)
+
+    meta = event.meta |> Map.delete(:conn) |> Map.put(:crash_reason, safe_crash)
+    %{event | msg: {:string, message}, meta: meta}
+  end
+
+  defp redact_event(event), do: event
 
   def redact({key, _value}) when key in @sensitive_keys, do: {key, @redacted}
+
+  def redact({%FunctionClauseError{} = error, stacktrace}) when is_list(stacktrace) do
+    {redact(error), Enum.map(stacktrace, &strip_frame_arguments/1)}
+  end
 
   # Phoenix long-poll termination reports include the raw client message.
   def redact({:dispatch, client_ref, {body, opcode}, ref})
@@ -62,6 +85,10 @@ defmodule CaseManager.LoggerSecretFilter do
 
   def redact(%Jason.DecodeError{} = error) do
     %{error | data: @redacted, token: @redacted}
+  end
+
+  def redact(%FunctionClauseError{} = error) do
+    %{error | args: nil, clauses: nil}
   end
 
   def redact(%module{} = struct) do
@@ -82,4 +109,10 @@ defmodule CaseManager.LoggerSecretFilter do
   def redact([]), do: []
   def redact([head | tail]), do: [redact(head) | redact(tail)]
   def redact(value), do: value
+
+  defp strip_frame_arguments({module, function, args, location}) when is_list(args) do
+    {module, function, length(args), location}
+  end
+
+  defp strip_frame_arguments(frame), do: frame
 end

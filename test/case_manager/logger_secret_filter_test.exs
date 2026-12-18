@@ -4,6 +4,9 @@ defmodule CaseManager.LoggerSecretFilterTest do
   import ExUnit.CaptureLog
 
   alias CaseManager.LoggerSecretFilter
+  alias CaseManagerWeb.FallbackController
+
+  require Logger
 
   test "redacts secrets from an OTP GenServer termination report" do
     secret = "mailbox-password-that-must-not-be-logged"
@@ -89,6 +92,41 @@ defmodule CaseManager.LoggerSecretFilterTest do
     assert log =~ "Last message: {:dispatch"
     assert log =~ ~s({"[REDACTED]", :text})
     refute log =~ "long-poll-csrf-secret"
+  end
+
+  test "redacts connection data from a formatted Bandit exception and its metadata" do
+    cookie = "synthetic-session-cookie"
+    conn = Plug.Conn.put_req_header(Plug.Test.conn(:get, "/attachment"), "cookie", cookie)
+    args = [conn, :timeout]
+    location = [file: ~c"fallback_controller.ex", line: 11]
+    stacktrace = [{FallbackController, :call, args, location}]
+
+    error = %FunctionClauseError{
+      module: FallbackController,
+      function: :call,
+      arity: 2,
+      args: args
+    }
+
+    message = Exception.format(:error, %{error | args: nil}, stacktrace)
+    assert message =~ cookie
+
+    metadata = Bandit.Logger.logger_metadata_for(:error, error, stacktrace, conn: conn)
+    event = %{level: :error, msg: {:string, message}, meta: Map.new(metadata)}
+
+    assert %{meta: %{crash_reason: {safe_error, safe_stacktrace}} = safe_meta} =
+             LoggerSecretFilter.filter(event, [])
+
+    assert safe_error.args == nil
+    assert safe_stacktrace == [{FallbackController, :call, 2, location}]
+    refute Map.has_key?(safe_meta, :conn)
+    refute inspect(safe_meta) =~ cookie
+
+    log = capture_log(fn -> Logger.error(message, metadata) end)
+    assert log =~ "FunctionClauseError"
+    assert log =~ "fallback_controller.ex:11: CaseManagerWeb.FallbackController.call/2"
+    refute log =~ cookie
+    refute log =~ "%Plug.Conn{"
   end
 
   test "ignores events without secrets" do
