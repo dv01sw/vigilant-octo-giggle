@@ -8,8 +8,7 @@ defmodule CaseManager.Repo.Migrations.CreateCaseNationalities do
 
       add :case_id, references(:cases, on_delete: :delete_all, type: :string),
         null: false,
-        primary_key: true,
-        from: references(:cases, on_delete: :nothing, type: :string)
+        primary_key: true
     end
 
     create unique_index(:case_nationalities, [:country, :case_id])
