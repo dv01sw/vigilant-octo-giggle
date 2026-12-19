@@ -123,7 +123,7 @@ defmodule CaseManager.MixProject do
       {:bandit, "~> 1.7"},
       {:flop, "~> 0.26.7"},
       {:flop_phoenix, "~> 0.25.3"},
-      {:mdex, "~> 0.14.0"},
+      {:mdex, "~> 0.15.0"},
       {:geo_postgis, "~> 3.6"},
       {:credo, "~> 1.7.17", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.14", only: [:dev, :test], runtime: false, warn_if_outdated: true},
