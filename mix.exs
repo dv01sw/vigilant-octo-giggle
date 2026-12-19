@@ -95,7 +95,7 @@ defmodule CaseManager.MixProject do
       {:ecto_sql, "~> 3.13"},
       {:db_connection, "~> 2.10.3"},
       {:ecto_enum, "~> 1.4"},
-      {:ecto_watch, "~> 1.0.0"},
+      {:ecto_watch, "~> 1.1.0"},
       {:phoenix_copy, "~> 0.1.4"},
       {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
