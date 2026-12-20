@@ -103,15 +103,7 @@ compile:
     - saas-linux-large-amd64
   # use cache to speed up subsequent builds
   cache:
-    key:
-      # Keyed on the dependency files so pipelines with different deps never
-      # share a _build. Overlapping main pipelines (e.g. several Renovate MRs
-      # merged in a row) otherwise overwrite each other's cache, leaving
-      # _build/dev compiled for other dep versions ("does not match the requirement").
-      files:
-        - mix.exs
-        - mix.lock
-      prefix: mix-v2
+    key: ${CACHE_KEY}
     paths:
       - _build
       - deps
@@ -122,6 +114,11 @@ compile:
       - deps
   script:
     - mix deps.get --no-archives-check
+    # The cached _build can hold deps compiled for other versions (e.g. when
+    # several dependency MRs land at once). deps.get only checks deps/, so
+    # recompile stale deps; this is a no-op when nothing changed.
+    - mix deps.compile
+    - MIX_ENV=test mix deps.compile
     - mix compile --warnings-as-errors
     - MIX_ENV=test mix compile
 
@@ -213,17 +210,14 @@ lint:
     - saas-linux-large-amd64
   # use cache
   cache:
-    key:
-      files:
-        - mix.exs
-        - mix.lock
-      prefix: mix-v2
+    key: ${CACHE_KEY}
     policy: pull
     paths:
       - _build
       - deps
   script:
     - mix deps.get --no-archives-check
+    - mix deps.compile
     - mix format --check-formatted
 
 static-analysis:
@@ -234,17 +228,14 @@ static-analysis:
     - saas-linux-large-amd64
   # use cache
   cache:
-    key:
-      files:
-        - mix.exs
-        - mix.lock
-      prefix: mix-v2
+    key: ${CACHE_KEY}
     policy: pull
     paths:
       - _build
       - deps
   script:
     - mix deps.get --no-archives-check
+    - mix deps.compile
     - mix credo --all
 
 s3-integration:
@@ -276,11 +267,7 @@ s3-integration:
     S3_SECRET_ACCESS_KEY: "minioadmin"
     S3_ADDRESSING_STYLE: "virtual_host"
   cache:
-    key:
-      files:
-        - mix.exs
-        - mix.lock
-      prefix: s3-mix-v2
+    key: ${CACHE_KEY}
     paths:
       - _build
       - deps
@@ -304,17 +291,14 @@ dialyzer:
     - saas-linux-large-amd64
   # use cache
   cache:
-    key:
-      files:
-        - mix.exs
-        - mix.lock
-      prefix: mix-v2
+    key: ${CACHE_KEY}
     policy: pull
     paths:
       - _build
       - deps
   script:
     - mix deps.get --no-archives-check
+    - mix deps.compile
     - mix dialyzer
 
 js-test:
