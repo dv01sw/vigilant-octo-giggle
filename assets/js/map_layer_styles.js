@@ -140,6 +140,10 @@ export const getLayerStyles = (isDark) => {
   const textColor = isDark ? "#ffffff" : "#000000";
   const textHaloColor = isDark ? "#000000" : "#ffffff";
   const textHaloWidth = 1;
+  // Aircraft and ship names sit on busy map areas; a wider halo keeps them readable.
+  const actorTextHaloWidth = 1.5;
+  const actorTextSize = 11;
+  const actorTextFont = ["Open Sans Semibold"];
   const textRadialOffset = 1.4;
 
   const vis = settingsProvider.get().visibility;
@@ -386,15 +390,15 @@ export const getLayerStyles = (isDark) => {
           "text-variable-anchor": variableAnchors,
           visibility: stateAircraftPosVisibility,
           "text-field": ["get", "name"],
-          "text-font": ["Open Sans Regular"],
-          "text-size": 10,
+          "text-font": actorTextFont,
+          "text-size": actorTextSize,
           "text-radial-offset": textRadialOffset,
           "text-justify": "auto",
         },
         paint: {
           "text-color": textColor,
           "text-halo-color": textHaloColor,
-          "text-halo-width": textHaloWidth,
+          "text-halo-width": actorTextHaloWidth,
         },
       },
       {
@@ -420,8 +424,8 @@ export const getLayerStyles = (isDark) => {
           "text-variable-anchor": variableAnchors,
           visibility: otherAircraftPosVisibility,
           "text-field": ["get", "name"],
-          "text-font": ["Open Sans Regular"],
-          "text-size": 10,
+          "text-font": actorTextFont,
+          "text-size": actorTextSize,
           "text-radial-offset": textRadialOffset,
           "text-justify": "auto",
         },
@@ -429,7 +433,7 @@ export const getLayerStyles = (isDark) => {
           "icon-opacity": isDark ? 0.9 : 0.4,
           "text-color": textColor,
           "text-halo-color": textHaloColor,
-          "text-halo-width": textHaloWidth,
+          "text-halo-width": actorTextHaloWidth,
         },
       },
       {
@@ -452,15 +456,15 @@ export const getLayerStyles = (isDark) => {
           "text-variable-anchor": variableAnchors,
           visibility: ngoAircraftPosVisibility,
           "text-field": ["get", "name"],
-          "text-font": ["Open Sans Regular"],
-          "text-size": 10,
+          "text-font": actorTextFont,
+          "text-size": actorTextSize,
           "text-radial-offset": textRadialOffset,
           "text-justify": "auto",
         },
         paint: {
           "text-color": textColor,
           "text-halo-color": textHaloColor,
-          "text-halo-width": textHaloWidth,
+          "text-halo-width": actorTextHaloWidth,
         },
       },
 
@@ -484,8 +488,8 @@ export const getLayerStyles = (isDark) => {
           "text-variable-anchor": variableAnchors,
           visibility: favShipPosVisibility,
           "text-field": ["coalesce", ["get", "name"], ["get", "id"]],
-          "text-font": ["Open Sans Regular"],
-          "text-size": 10,
+          "text-font": actorTextFont,
+          "text-size": actorTextSize,
           "text-radial-offset": textRadialOffset,
           "text-justify": "auto",
         },
@@ -494,7 +498,7 @@ export const getLayerStyles = (isDark) => {
           "icon-opacity": 1,
           "text-color": textColor,
           "text-halo-color": textHaloColor,
-          "text-halo-width": textHaloWidth,
+          "text-halo-width": actorTextHaloWidth,
         },
       },
     ],

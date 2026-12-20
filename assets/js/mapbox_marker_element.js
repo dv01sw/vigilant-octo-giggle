@@ -83,7 +83,7 @@ class MapboxMarker extends HTMLElement {
 
         .label {
           position: absolute;
-          bottom: -16px;
+          top: calc(100% - 6px);
           /* Centred by layout, not a translate. */
           left: -150px;
           right: -150px;
@@ -91,13 +91,19 @@ class MapboxMarker extends HTMLElement {
           background-color: transparent;
           color: black;
           padding: 2px 5px;
-          font-size: 10px;
+          /* Font and line height are explicit so Safari and Firefox match.
+             Safari's "Never use font sizes smaller than" setting can still
+             enlarge it. */
+          font: 500 11px/1.2 "Helvetica Neue", Arial, Helvetica, sans-serif;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
           white-space: nowrap;
-          text-shadow: 1px 1px 0.2px white, -1px -1px 0.2px white, 1px -1px 0.2px white, -1px 1px 0.2px white;
-        }
-        .label.dark {
-          color: black;
-          text-shadow: 1px 1px 0.2px white, -1px -1px 0.2px white, 1px -1px 0.2px white, -1px 1px 0.2px white;
+          /* A crisp 1px halo, the same on every side: unblurred shadows in all
+             eight directions (four diagonal ones alone look lopsided in Safari). */
+          text-shadow:
+            -1px -1px 0 white, 0 -1px 0 white, 1px -1px 0 white,
+            -1px 0 0 white, 1px 0 0 white,
+            -1px 1px 0 white, 0 1px 0 white, 1px 1px 0 white;
         }
       </style>
       <svg class="pin" viewBox="0 0 27 41" xmlns="http://www.w3.org/2000/svg">
