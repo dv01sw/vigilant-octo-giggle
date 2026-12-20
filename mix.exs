@@ -139,7 +139,7 @@ defmodule CaseManager.MixProject do
       {:mime, "~> 2.0"},
       {:appsignal_phoenix, "~> 2.0"},
       {:html_entities, "~> 0.5.2"},
-      {:image, "~> 0.54.4"},
+      {:image, "~> 0.75.0"},
       {:permit, "~> 0.4.0"},
       {:permit_ecto, "~> 0.3.0"},
       {:permit_phoenix, "~> 0.5.0"},
