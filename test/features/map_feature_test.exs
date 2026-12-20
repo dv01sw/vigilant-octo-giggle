@@ -37,6 +37,14 @@ defmodule CaseManagerWeb.MapFeatureTest do
     |> visit("/live-map")
     |> assert_has(Query.css("#case-map"))
     |> refute_has(Query.css("#case-map canvas.mapboxgl-canvas"))
+    # The map fills the space under the header without a page scrollbar.
+    |> execute_script(
+      "return [document.documentElement.scrollHeight - window.innerHeight, document.getElementById('case-map').getBoundingClientRect().height]",
+      fn [overflow, map_height] ->
+        assert overflow <= 0
+        assert map_height > 0
+      end
+    )
     |> execute_script(
       "return performance.getEntriesByType('resource').filter(entry => new URL(entry.name).hostname.endsWith('mapbox.com')).map(entry => entry.name)",
       fn requests -> assert requests == [] end

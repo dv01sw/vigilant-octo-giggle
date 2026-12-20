@@ -61,8 +61,11 @@ defmodule CaseManagerWeb.Layouts do
 
   def fullscreen(assigns) do
     ~H"""
-    <main class="tabular-nums slashed-zero flex flex-col flex-1 overflow-hidden">
-      <div class="flex-1 w-full flex">
+    <main
+      data-fullscreen-layout
+      class="tabular-nums slashed-zero flex flex-col flex-1 min-h-0 overflow-hidden"
+    >
+      <div class="flex-1 min-h-0 w-full flex">
         <.flash_group flash={@flash} />
         {render_slot(@inner_block)}
       </div>

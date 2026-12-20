@@ -159,6 +159,14 @@ body:has([data-dual-pane-layout]) {
     overflow: clip;
 }
 
+/* The fullscreen map fills the space under the header without a page scrollbar. */
+body:has([data-fullscreen-layout]) {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: clip;
+}
+
 .dual-pane-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
