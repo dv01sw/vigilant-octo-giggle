@@ -6,7 +6,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Al Jurf",
-        "description": "- Oil field platform\\n- Operated by TotalEnergies, Wintershall Dea, and the National Oil Corporation"
+        "description": "- Oil field platform\n- Operated by TotalEnergies, Wintershall Dea, and the National Oil Corporation"
       },
       "geometry": {
         "type": "Point",
@@ -17,7 +17,7 @@
       "type": "Feature",
       "properties": {
         "Name": "ALNG GBS Platform",
-        "description": "- Liquefied Natural Gas Offshore Depot\\n- Owned and operated by Edison, ExxonMobil and Qatar Gas\\n- In Sovereign Italian Waters"
+        "description": "- Liquefied Natural Gas Offshore Depot\n- Owned and operated by Edison, ExxonMobil and Qatar Gas\n- In Sovereign Italian Waters"
       },
       "geometry": {
         "type": "Point",
@@ -28,7 +28,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Annamarie Gas Field",
-        "description": "- Italian Waters\\n- Garibaldi K Platform\\n- Operated by ENI Group"
+        "description": "- Italian Waters\n- Garibaldi K Platform\n- Operated by ENI Group"
       },
       "geometry": {
         "type": "Point",
@@ -39,7 +39,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Aquila Oil Field",
-        "description": "- Owned by:ENI Group\\n- Italian Waters\\n- served by 1 FPSO named 'Frenze'"
+        "description": "- Owned by:ENI Group\n- Italian Waters\n- served by 1 FPSO named 'Frenze'"
       },
       "geometry": {
         "type": "Point",
@@ -50,7 +50,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Ashtart Terminal",
-        "description": "- Located in Tunisian Sovereign waters\\n- Consists of 2 unmanned platforms and one FPSO\\n- Crude oil only\\n- Operated by Serinus Energy"
+        "description": "- Located in Tunisian Sovereign waters\n- Consists of 2 unmanned platforms and one FPSO\n- Crude oil only\n- Operated by Serinus Energy"
       },
       "geometry": {
         "type": "Point",
@@ -61,7 +61,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Bouri - DP3",
-        "description": "- Offshore drilling platform\\n- Located in the El Bouri field"
+        "description": "- Offshore drilling platform\n- Located in the El Bouri field"
       },
       "geometry": {
         "type": "Point",
@@ -72,7 +72,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Bouri - DP4",
-        "description": "- Offshore complex located in the El Bouri field\\n- Consists of 2 stationary platforms and one FPSO (Floating Production Storage and Offloading)"
+        "description": "- Offshore complex located in the El Bouri field\n- Consists of 2 stationary platforms and one FPSO (Floating Production Storage and Offloading)"
       },
       "geometry": {
         "type": "Point",
@@ -83,7 +83,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Castor UGS",
-        "description": "- Owned and operated by EuroGas, Enagas and Castor Ltd Partnership\\n- Underground gas storage field\\n- Spanish Flag, Spanish Sovereign waters"
+        "description": "- Owned and operated by EuroGas, Enagas and Castor Ltd Partnership\n- Underground gas storage field\n- Spanish Flag, Spanish Sovereign waters"
       },
       "geometry": {
         "type": "Point",
@@ -105,7 +105,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Didon Field",
-        "description": "- Operated by PA Resources\\n- Consists of 1 platform and 1 FSO\\n- Tunisian Sovereign waters"
+        "description": "- Operated by PA Resources\n- Consists of 1 platform and 1 FSO\n- Tunisian Sovereign waters"
       },
       "geometry": {
         "type": "Point",
@@ -116,7 +116,7 @@
       "type": "Feature",
       "properties": {
         "Name": "ENSCO 5006",
-        "description": "- Operated by Noble Energy\\n- In Israeli waters\\n- Flying Vanuatu flag"
+        "description": "- Operated by Noble Energy\n- In Israeli waters\n- Flying Vanuatu flag"
       },
       "geometry": {
         "type": "Point",
@@ -127,7 +127,7 @@
       "type": "Feature",
       "properties": {
         "Name": "El Qaher II",
-        "description": "- Egyptian waters\\n- Operated by Petrobel\\n- Flying Panamanian flag"
+        "description": "- Egyptian waters\n- Operated by Petrobel\n- Flying Panamanian flag"
       },
       "geometry": {
         "type": "Point",
@@ -138,7 +138,7 @@
       "type": "Feature",
       "properties": {
         "Name": "El Qaher I",
-        "description": "- Egyptian waters\\n- Operated by Petrobel\\n- Flying Panamanian flag"
+        "description": "- Egyptian waters\n- Operated by Petrobel\n- Flying Panamanian flag"
       },
       "geometry": {
         "type": "Point",
@@ -149,7 +149,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Farwah FPSO",
-        "description": "- Floating Production Storage and Offloading vessel\\n- Oil production facility"
+        "description": "- Floating Production Storage and Offloading vessel\n- Oil production facility"
       },
       "geometry": {
         "type": "Point",
@@ -160,7 +160,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Gaza Marine Terminal",
-        "description": "- Floating Storage and Offloading vessel\\n- Bouri Offshore Field\\n- Oil production facility"
+        "description": "- Floating Storage and Offloading vessel\n- Bouri Offshore Field\n- Oil production facility"
       },
       "geometry": {
         "type": "Point",
@@ -171,7 +171,7 @@
       "type": "Feature",
       "properties": {
         "Name": "GFS Constellation II",
-        "description": "- Egyptian Waters\\n- Operated by Pharaonic Petroleum\\n- Flying Vanuatu Flag"
+        "description": "- Egyptian Waters\n- Operated by Pharaonic Petroleum\n- Flying Vanuatu Flag"
       },
       "geometry": {
         "type": "Point",
@@ -182,7 +182,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Guendalina Gas Field",
-        "description": "- Rig located in the Guendalina Gas Field\\n- 16 kilometers offshore of Ravenna, Italian Waters\\n- Operated by Eni (Italian owned)"
+        "description": "- Rig located in the Guendalina Gas Field\n- 16 kilometers offshore of Ravenna, Italian Waters\n- Operated by Eni (Italian owned)"
       },
       "geometry": {
         "type": "Point",
@@ -193,7 +193,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Hasdrubal Gas Field",
-        "description": "- Gas Field\\n- Operated by BG Resouces (Tunisian Company)\\n- Unmanned Platform\\n- Tunisian Waters"
+        "description": "- Gas Field\n- Operated by BG Resouces (Tunisian Company)\n- Unmanned Platform\n- Tunisian Waters"
       },
       "geometry": {
         "type": "Point",
@@ -204,7 +204,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Ivana/Ika Gas Field",
-        "description": "- Ivana A Platform Gas platform\\n- Croatian Territory\\n- Operated by: INA Croatia"
+        "description": "- Ivana A Platform Gas platform\n- Croatian Territory\n- Operated by: INA Croatia"
       },
       "geometry": {
         "type": "Point",
@@ -215,7 +215,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Miskar Gas Field",
-        "description": "- Operated by BG Group\\n- Tunisian waters\\n- Gas field"
+        "description": "- Operated by BG Group\n- Tunisian waters\n- Gas field"
       },
       "geometry": {
         "type": "Point",
@@ -226,7 +226,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Marcia Gas Field",
-        "description": "- Operated by: ENI Group\\n- Italian Waters\\n- Barbara T2 Platform"
+        "description": "- Operated by: ENI Group\n- Italian Waters\n- Barbara T2 Platform"
       },
       "geometry": {
         "type": "Point",
@@ -237,7 +237,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Prezioso Field",
-        "description": "- Oil Field\\n- Italian territory\\n- Operated by ENI Group"
+        "description": "- Oil Field\n- Italian territory\n- Operated by ENI Group"
       },
       "geometry": {
         "type": "Point",
@@ -248,7 +248,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Oudina Field",
-        "description": "- Operated by Lundin Resources\\n- Tunisian waters\\n- Crude oil\\n- FPSO"
+        "description": "- Operated by Lundin Resources\n- Tunisian waters\n- Crude oil\n- FPSO"
       },
       "geometry": {
         "type": "Point",
@@ -259,7 +259,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Tazerka Field",
-        "description": "- Tunisian waters\\n- FPS (Floating Production System)\\n- Crude Oil production\\n- Operated by BG Resources"
+        "description": "- Tunisian waters\n- FPS (Floating Production System)\n- Crude Oil production\n- Operated by BG Resources"
       },
       "geometry": {
         "type": "Point",
@@ -271,7 +271,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Perro Negro 8 Platform",
-        "description": "- Operated by Eni-Saipem\\n- Located in Italian Waters\\n- Flying Bahamas Registration Flag"
+        "description": "- Operated by Eni-Saipem\n- Located in Italian Waters\n- Flying Bahamas Registration Flag"
       },
       "geometry": {
         "type": "Point",
@@ -283,7 +283,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Sabratah",
-        "description": "- Oil and gas platform\\n- Offshore production facility"
+        "description": "- Oil and gas platform\n- Offshore production facility"
       },
       "geometry": {
         "type": "Point",
@@ -294,7 +294,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Sedco Express Platform",
-        "description": "- Operated by Noble Energy\\n- Located in Israeli waters\\n- Leviathan Gas Field\\n- Flying Liberian Flag"
+        "description": "- Operated by Noble Energy\n- Located in Israeli waters\n- Leviathan Gas Field\n- Flying Liberian Flag"
       },
       "geometry": {
         "type": "Point",
@@ -306,7 +306,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Scarabeo 4",
-        "description": "- In Egyptian waters\\n- Flying Portuguese flag\\n- Operated by IEOC"
+        "description": "- In Egyptian waters\n- Flying Portuguese flag\n- Operated by IEOC"
       },
       "geometry": {
         "type": "Point",
@@ -317,7 +317,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Vali",
-        "description": "- Oil and gas platform\\n- Offshore production facility"
+        "description": "- Oil and gas platform\n- Offshore production facility"
       },
       "geometry": {
         "type": "Point",
@@ -328,7 +328,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Vega Terminal",
-        "description": "- Italian Waters\\n- Operated by Edison Group (Italian)\\n- Oil and Gas Offloading and loading"
+        "description": "- Italian Waters\n- Operated by Edison Group (Italian)\n- Oil and Gas Offloading and loading"
       },
       "geometry": {
         "type": "Point",
@@ -339,7 +339,7 @@
       "type": "Feature",
       "properties": {
         "Name": "KS MEDSTAR 1",
-        "description": "- Flying Liberian Flag\\n- Operated by Petrobel\\n- Egyptian Waters"
+        "description": "- Flying Liberian Flag\n- Operated by Petrobel\n- Egyptian Waters"
       },
       "geometry": {
         "type": "Point",
@@ -350,7 +350,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Scarabeo-9",
-        "description": "Oil Drilling Platform \\n- Operated by NOC (Libyan National Oil Corporation)"
+        "description": "Oil Drilling Platform \n- Operated by NOC (Libyan National Oil Corporation)"
       },
       "geometry": {
         "type": "Point",
@@ -361,7 +361,7 @@
       "type": "Feature",
       "properties": {
         "Name": "Maersk Discoverer",
-        "description": "- In Egyptian Waters\\n- Flying Singapore flag\\n- Operated by BP Resources"
+        "description": "- In Egyptian Waters\n- Flying Singapore flag\n- Operated by BP Resources"
       },
       "geometry": {
         "type": "Point",

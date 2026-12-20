@@ -107,7 +107,7 @@ export const popupTemplates = {
       <p><b>Position: </b>${formatLatLonDMS(props.lat, props.lon)}</p>
       ${
         props.description
-          ? `<p><b>Description:</b><br> ${escapeHtml(props.description).replace(/\n/g, "<br>")}</p>`
+          ? `<p><b>Description:</b></p><p class="whitespace-pre-line">${escapeHtml(props.description)}</p>`
           : ""
       }
     </div>

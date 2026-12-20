@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 
 import { getPopupContent, popupTemplates } from "../js/popup_templates.js";
+import oilAndGasPlatforms from "../map_data/oilAndGasPlatforms.json";
 
 describe("popup templates", () => {
   it("escapes interpolated aircraft fields used by setHTML", () => {
@@ -102,5 +103,26 @@ describe("popup templates", () => {
     expect(shipHtml).toContain(
       'class="btn btn-xs btn-ghost mt-2  text-blue-500 hover:text-blue-700"',
     );
+  });
+
+  it("keeps oil and gas description line breaks as escaped plain text", () => {
+    const html = popupTemplates.oilAndGas({
+      Name: "Rig",
+      lat: 33,
+      lon: 12,
+      description: "- First line\n- <b>Second</b> line",
+    });
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    const description = container.querySelector(".whitespace-pre-line");
+
+    expect(description.textContent).toBe("- First line\n- <b>Second</b> line");
+    expect(description.querySelector("b, br")).toBeNull();
+  });
+
+  it("stores real line breaks in oil and gas descriptions", () => {
+    for (const feature of oilAndGasPlatforms.features) {
+      expect(feature.properties.description || "").not.toContain("\\n");
+    }
   });
 });
