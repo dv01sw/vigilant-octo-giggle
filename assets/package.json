@@ -8,7 +8,7 @@
     "@github/markdown-toolbar-element": "^2.2.3",
     "coordinate-formats": "^3.3.0",
     "echarts": "^6.0.0",
-    "mapbox-gl": "3.19.1"
+    "mapbox-gl": "3.37.1"
   },
   "scripts": {
     "test": "jest",
