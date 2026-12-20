@@ -85,6 +85,22 @@ defmodule CaseManager.LivePositionsServiceTest do
     assert unix == DateTime.to_unix(now)
   end
 
+  test "a full snapshot waits for the service and returns every track" do
+    start_service()
+
+    %ADSBPosition{
+      icao: "SNAP123",
+      timestamp: DateTime.truncate(DateTime.utc_now(), :second),
+      source_id: 2,
+      pos_geo: %Geo.Point{coordinates: {12.34, 36.78}, srid: 4326}
+    }
+    |> notify_insert()
+
+    snapshot = LivePositionsService.get_all_tracks_snapshot()
+    assert Enum.any?(snapshot, &(&1.id == "SNAP123"))
+    assert Enum.sort(snapshot) == Enum.sort(LivePositionsService.get_all_tracks())
+  end
+
   test "handles an AIS insert notification" do
     start_service()
 

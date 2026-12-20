@@ -25,6 +25,33 @@ defmodule CaseManagerWeb.LiveMap.MapComponentTest do
       assert LazyHTML.text(indicator) =~ "Loading tracks..."
     end
 
+    test "renders the data freshness indicator only on the full live map" do
+      full =
+        render_component(&MapComponent.map/1, %{
+          case_positions: [],
+          map_token: "test-token",
+          tools: MapComponent.full_tools(),
+          controls: MapComponent.full_controls()
+        })
+        |> LazyHTML.from_fragment()
+
+      indicator = LazyHTML.query(full, "#map-sync-status[phx-update='ignore'][role='status']")
+      assert Enum.count(indicator) == 1
+      assert Enum.count(LazyHTML.query(indicator, "[data-sync-dot]")) == 1
+
+      read_only =
+        render_component(&MapComponent.map/1, %{
+          id: "monthly-cases-map",
+          case_positions: [],
+          map_token: "test-token",
+          tools: MapComponent.read_only_tools(),
+          controls: MapComponent.read_only_controls()
+        })
+        |> LazyHTML.from_fragment()
+
+      assert Enum.empty?(LazyHTML.query(read_only, "#map-sync-status"))
+    end
+
     test "renders read-only maps without full live-map controls" do
       html =
         render_component(&MapComponent.map/1, %{

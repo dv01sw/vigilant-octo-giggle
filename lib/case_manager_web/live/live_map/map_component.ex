@@ -43,7 +43,8 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
     :import_export,
     :playback,
     :coordinates,
-    :tracks_loading
+    :tracks_loading,
+    :sync_status
   ]
 
   @read_only_controls [:background_toggles]
@@ -176,6 +177,10 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       |> assign(:show_playback?, enabled?(assigns.controls, :playback))
       |> assign(:show_coordinates?, enabled?(assigns.controls, :coordinates))
       |> assign(:show_tracks_loading?, enabled?(assigns.controls, :tracks_loading))
+      |> assign(
+        :show_sync_status?,
+        enabled?(assigns.controls, :sync_status) and enabled?(assigns.tools, :live_tracks)
+      )
       |> assign(:show_marker_tools?, enabled?(assigns.tools, :marker_tools))
       |> assign(:left_controls_class, left_controls_class(assigns.control_position))
       |> assign(:bottom_left_controls_class, bottom_left_controls_class(assigns.control_position))
@@ -202,6 +207,19 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       >
         <.icon name="hero-arrow-path" class="size-4 animate-spin text-sky-600 dark:text-sky-400" />
         <span>Loading tracks...</span>
+      </div>
+      <%!-- Freshness of the track data kept in the browser; updated by offline_sync.js --%>
+      <div
+        :if={@show_sync_status?}
+        id="map-sync-status"
+        phx-update="ignore"
+        role="status"
+        data-level="unknown"
+        title="Local track data"
+        class="fixed top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/40 px-2 py-0.5 text-[0.65rem] text-gray-700/80 opacity-80 transition-opacity hover:opacity-100 dark:bg-gray-800/40 dark:text-white/70"
+      >
+        <span data-sync-dot class="inline-block size-2 rounded-full bg-gray-400"></span>
+        <span data-sync-label>…</span>
       </div>
       <div :if={@show_primary_tools?} class={@left_controls_class}>
         <MapButtons.round_button

@@ -18,9 +18,31 @@ import { FPLManager } from "./fpl_manager.js";
 import { MapDataManager } from "./map_data_manager.js";
 import { installMapExtensions } from "./map_extensions.js";
 import { MapInteractionManager } from "./map_interaction_manager.js";
+import { addMarkerImages } from "./map_marker_images.js";
+import {
+  offlineStyle,
+  isOfflineStyle,
+  withoutText,
+  addOfflineShipLabelImage,
+} from "./offline_map.js";
+
+const lightStyle = "mapbox://styles/docsaibo/cmbunee06016101sc8rd97n9v/";
+const darkStyle = "mapbox://styles/docsaibo/cmgj2vexx003101qz9swt5c6n/";
+const remoteStyle = (isDark) => (isDark ? darkStyle : lightStyle);
 
 export const Mapbox = {
   mounted() {
+    this.mapTools = new Set(JSON.parse(this.el.dataset.mapTools || "[]"));
+    // Only the full live map keeps tracks in the browser and works offline.
+    this.offlineCapable = this.mapTools.has("live_tracks");
+    if (this.offlineCapable && !this.isOfflineBootstrap) {
+      window.mapHookMounted = true;
+      if (window.offlineMapHook) {
+        Mapbox.destroyed.call(window.offlineMapHook);
+        window.offlineMapHook = null;
+      }
+      window.positionStore?.setConnected(true);
+    }
     window.eventBus = eventBus;
     window.settingsProvider = settingsProvider;
     initializeTimezone();
@@ -28,7 +50,6 @@ export const Mapbox = {
     const self = this;
     const el = this.el;
     this.fplManager = null;
-    this.mapTools = new Set(JSON.parse(el.dataset.mapTools || "[]"));
     this.hasTool = (tool) => this.mapTools.has(tool);
     this.backgroundMapLayers = JSON.parse(el.dataset.backgroundMapLayers || "[]");
     settingsProvider.registerBackgroundLayers(this.backgroundMapLayers);
@@ -48,13 +69,19 @@ export const Mapbox = {
     this.dataManager = null;
     this.interactionManager = null;
 
+    this.socketReady = !this.isOfflineBootstrap;
+    this.pushIfConnected = (name, payload) => {
+      if (!this.socketReady || !this.liveSocket?.isConnected()) return;
+      this.pushEvent(name, payload)?.catch?.(() => {});
+    };
+
     // Sync state with server on initial load
     this.handleEvent("set_initial_tool", ({ tool, payload }) => {
       toolStateManager.setActiveTool(
         tool,
         payload,
         "server",
-        self.pushEvent.bind(self),
+        self.pushIfConnected,
       );
     });
 
@@ -75,24 +102,25 @@ export const Mapbox = {
           }
         });
 
-        // Cull track data for non-visible grids
-        if (this.dataManager) {
+        // Cull track data for non-visible grids. Offline, culled tracks could
+        // not be requested again, so everything cached stays.
+        if (this.dataManager && this.socketReady) {
           this.cullTracks(currentGrids);
         }
 
         // Notify server of currently visible grids for server-side filtering
-        self.pushEvent("set_visible_grids", { grids: Array.from(currentGrids) });
+        self.pushIfConnected("set_visible_grids", { grids: Array.from(currentGrids) });
 
         if (newGrids.length > 0) {
           newGrids.forEach((gridStr) => this.loadedGrids.add(gridStr));
-          self.pushEvent("request_tracks", { grids: newGrids });
+          self.pushIfConnected("request_tracks", { grids: newGrids });
         }
       };
       eventBus.on("data:tracks_requested", this.onTracksRequested);
 
       this.onTrackRequested = (event) => {
         const { id } = event.detail;
-        self.pushEvent("request_track", { id });
+        self.pushIfConnected("request_track", { id });
       };
       eventBus.on("data:track_requested", this.onTrackRequested);
     }
@@ -108,12 +136,12 @@ export const Mapbox = {
 
     mapboxgl.accessToken = el.dataset.token;
     const isDark = getThemeIsDark();
-    const lightStyle = "mapbox://styles/docsaibo/cmbunee06016101sc8rd97n9v/";
-    const darkStyle = "mapbox://styles/docsaibo/cmgj2vexx003101qz9swt5c6n/";
 
+    // The live map starts with the offline style, which needs no network, and
+    // switches to the detailed Mapbox style once the socket is connected.
     this.map = new mapboxgl.Map({
       container: el,
-      style: isDark ? darkStyle : lightStyle,
+      style: this.offlineCapable ? offlineStyle(isDark) : remoteStyle(isDark),
       language: ["en-US", "en"],
       center: [15, 35],
       zoom: 6,
@@ -123,6 +151,16 @@ export const Mapbox = {
       this.map.addControl(new mapboxgl.NavigationControl());
     }
     this.map.getCanvas().style.cursor = "crosshair";
+
+    if (this.offlineCapable) {
+      // The offline style has no glyphs: drop text from every symbol layer
+      // added while it is shown (vessels, cases, plugins, FPL).
+      const addLayer = this.map.addLayer.bind(this.map);
+      this.map.addLayer = (layer, beforeId) =>
+        addLayer(isOfflineStyle(this.map) ? withoutText(layer) : layer, beforeId);
+      this.onStyleImageMissing = ({ id }) => addOfflineShipLabelImage(this.map, id);
+      this.map.on("styleimagemissing", this.onStyleImageMissing);
+    }
 
     if (this.hasTool("live_tracks")) {
       this.map.on("load", () => {
@@ -134,8 +172,15 @@ export const Mapbox = {
       });
     }
 
-    this.dataManager = new MapDataManager(this, this.map);
+    this.dataManager = new MapDataManager(
+      this,
+      this.map,
+      this.offlineCapable ? window.positionStore : null,
+    );
     this.setTracksLoading(this.hasTool("live_tracks"));
+    if (!this.socketReady) {
+      this.dataManager.ready.then(() => this.setTracksLoading(false));
+    }
     this.interactionManager = new MapInteractionManager(
       this,
       this.map,
@@ -144,11 +189,16 @@ export const Mapbox = {
 
     this.onThemeChange = () => {
       const isDark = getThemeIsDark();
+      if (this.offlineCapable && !this.socketReady) {
+        this.map.setStyle(offlineStyle(isDark), { diff: false });
+        return;
+      }
+
       const currentStyle = this.map.getStyle().name;
       const targetStyleName = isDark ? "Mapbox Dark" : "Mapbox Light";
 
       if (currentStyle !== targetStyleName) {
-        this.map.setStyle(isDark ? darkStyle : lightStyle, { diff: false });
+        this.useRemoteStyle();
       }
     };
     window.addEventListener("phx:set-theme", this.onThemeChange);
@@ -156,6 +206,10 @@ export const Mapbox = {
     this.map.on("style.load", () => {
       console.log("MAP LOADED");
       const isDark = getThemeIsDark();
+      const offline = isOfflineStyle(this.map);
+      if (!offline) this.remoteStylePending = false;
+      // Mapbox sprites are not available offline; draw the vessel icons instead.
+      if (offline) addMarkerImages(this.map, isDark);
 
       if (this.hasTool("fpl") && !this.fplManager) {
         this.fplManager = new FPLManager(this.map);
@@ -166,7 +220,7 @@ export const Mapbox = {
       }
 
       if (this.hasTool("vessel_layers")) {
-        addVesselLayers(this.map, isDark);
+        addVesselLayers(this.map, isDark, offline);
       }
 
       if (this.hasTool("case_layers")) {
@@ -229,7 +283,59 @@ export const Mapbox = {
       }
     });
 
+    if (this.offlineCapable) {
+      this.map.on("error", (event) => {
+        if (!this.remoteStylePending) return;
+        console.warn("Detailed map unavailable; using offline style", event.error);
+        this.remoteStylePending = false;
+        this.map.setStyle(offlineStyle(getThemeIsDark()), { diff: false });
+      });
+
+      if (this.socketReady) {
+        this.map.once("load", () => {
+          this.requestFullSync();
+          this.useRemoteStyle();
+        });
+      }
+    }
+
     this.dataManager.syncInitialData(el.dataset);
+  },
+
+  useRemoteStyle() {
+    if (!this.map) return;
+    this.remoteStylePending = true;
+    this.map.setStyle(remoteStyle(getThemeIsDark()), { diff: false });
+  },
+
+  requestFullSync() {
+    window.positionStore?.beginSync();
+    this.pushIfConnected("request_full_tracks", {});
+  },
+
+  disconnected() {
+    if (!this.offlineCapable) return;
+    this.socketReady = false;
+    window.positionStore?.setConnected(false);
+    this.dataManager
+      ?.loadCachedTracks()
+      .then(() => this.setTracksLoading(false));
+    if (this.map && !isOfflineStyle(this.map)) {
+      this.remoteStylePending = false;
+      this.map.setStyle(offlineStyle(getThemeIsDark()), { diff: false });
+    }
+  },
+
+  reconnected() {
+    if (!this.offlineCapable) return;
+    this.socketReady = true;
+    window.positionStore?.setConnected(true);
+    this.loadedGrids.clear();
+    this.requestFullSync();
+    if (this.map) {
+      this.onTracksRequested?.();
+      if (isOfflineStyle(this.map)) this.useRemoteStyle();
+    }
   },
 
   updated() {
@@ -239,6 +345,7 @@ export const Mapbox = {
   },
 
   destroyed() {
+    if (this.offlineCapable && !this.isOfflineBootstrap) window.mapHookMounted = false;
     if (this.dataManager) this.dataManager.destroy();
     if (this.interactionManager) this.interactionManager.destroy();
     if (this.onTracksRequested)
@@ -247,6 +354,8 @@ export const Mapbox = {
       eventBus.off("data:track_requested", this.onTrackRequested);
     if (this.onThemeChange)
       window.removeEventListener("phx:set-theme", this.onThemeChange);
+    if (this.map && this.onStyleImageMissing)
+      this.map.off("styleimagemissing", this.onStyleImageMissing);
     if (this.map) this.map.remove();
 
     window.eventBus = null;

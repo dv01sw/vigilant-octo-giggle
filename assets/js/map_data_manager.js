@@ -13,11 +13,16 @@ import {
   AIRCRAFTS,
   SHIPS,
 } from "./settings_provider.js";
+import { mergeTrack } from "./position_store.js";
+
+const FULL_SYNC_RETRY_START = 5000;
+const FULL_SYNC_RETRY_MAX = 60000;
 
 export class MapDataManager {
-  constructor(hook, map) {
+  constructor(hook, map, store = null) {
     this.hook = hook;
     this.map = map;
+    this.store = store;
     this.tracksData = {};
     this.casePositions = [];
     this.departureCounts = [];
@@ -28,8 +33,42 @@ export class MapDataManager {
     this.updateScheduled = false;
     this.awaitingInitialTracks = true;
     this.hasTool = hook.hasTool || (() => false);
+    this.fullSyncRetryDelay = FULL_SYNC_RETRY_START;
+    this.fullSyncRetryTimer = null;
 
     this.setupEventListeners();
+    this.ready = this.loadCachedTracks();
+  }
+
+  // Shows the tracks kept in the browser before (or without) the server answering.
+  async loadCachedTracks() {
+    if (!this.store || !this.hasTool("live_tracks")) return;
+    try {
+      const tracks = await (this.store.initialTracksPromise || this.store.loadTracks());
+      this.store.initialTracksPromise = null;
+      if (this.destroyed) return;
+      tracks.forEach((track) => {
+        track.dirty = true;
+        this.tracksData[track.id] = track;
+      });
+      if (tracks.length > 0) this.markInitialTracksReceived();
+      this.scheduleTrackUpdate();
+      eventBus.dispatch("data:tracks_loaded", { tracks });
+    } catch (error) {
+      console.warn("Unable to load cached positions", error);
+    }
+  }
+
+  scheduleFullSyncRetry() {
+    if (this.fullSyncRetryTimer || this.destroyed) return;
+    console.warn("Full track snapshot was empty; retrying while keeping cached positions");
+    this.fullSyncRetryTimer = setTimeout(() => {
+      this.fullSyncRetryTimer = null;
+      if (this.hook.socketReady) {
+        this.hook.pushIfConnected?.("request_full_tracks", {});
+      }
+    }, this.fullSyncRetryDelay);
+    this.fullSyncRetryDelay = Math.min(this.fullSyncRetryDelay * 2, FULL_SYNC_RETRY_MAX);
   }
 
   setTracksLoading(isLoading) {
@@ -57,13 +96,15 @@ export class MapDataManager {
 
   setupEventListeners() {
     if (this.hasTool("live_tracks")) {
-      this.hook.handlePositionUpdate = (payload) => {
+      this.hook.handlePositionUpdate = async (payload) => {
+        await this.ready;
         this.processPositionUpdate(payload, this.hook.loadedGrids);
         this.scheduleTrackUpdate();
         eventBus.dispatch("data:position_updated", payload);
       };
 
-      this.hook.handlePositionsUpdate = ({ positions }) => {
+      this.hook.handlePositionsUpdate = async ({ positions }) => {
+        await this.ready;
         positions.forEach((pos) =>
           this.processPositionUpdate(pos, this.hook.loadedGrids),
         );
@@ -71,22 +112,28 @@ export class MapDataManager {
         eventBus.dispatch("data:positions_updated", { positions });
       };
 
-      this.hook.handleTrackUpdate = (payload) => {
+      this.hook.handleTrackUpdate = async (payload) => {
+        await this.ready;
         const { track } = payload;
-        track.dirty = true;
-        this.tracksData[track.id] = track;
+        const mergedTrack = mergeTrack(this.tracksData[track.id], track);
+        mergedTrack.dirty = true;
+        this.tracksData[track.id] = mergedTrack;
+        this.store?.saveTrack(mergedTrack).catch(() => {});
         this.markInitialTracksReceived();
         this.scheduleTrackUpdate();
         eventBus.dispatch("data:track_updated", payload);
       };
 
-      this.hook.handleTracksLoaded = ({ tracks }) => {
+      this.hook.handleTracksLoaded = async ({ tracks }) => {
+        await this.ready;
         this.markInitialTracksReceived();
 
         // Merge new tracks into existing data
         tracks.forEach((track) => {
-          track.dirty = true;
-          this.tracksData[track.id] = track;
+          const mergedTrack = mergeTrack(this.tracksData[track.id], track);
+          mergedTrack.dirty = true;
+          this.tracksData[track.id] = mergedTrack;
+          this.store?.saveTrack(mergedTrack).catch(() => {});
         });
 
         if (!this.isPlaybackActive) {
@@ -97,6 +144,36 @@ export class MapDataManager {
           }
         }
         eventBus.dispatch("data:tracks_loaded", { tracks });
+      };
+
+      this.hook.handleFullTracks = async ({ tracks }) => {
+        await this.ready;
+        if (!tracks.some((track) => track.positions?.length)) {
+          // A freshly restarted server may answer before it has loaded positions.
+          // Keep the offline cache and retry instead of recording an empty sync.
+          this.markInitialTracksReceived();
+          this.scheduleFullSyncRetry();
+          return;
+        }
+        clearTimeout(this.fullSyncRetryTimer);
+        this.fullSyncRetryTimer = null;
+        this.fullSyncRetryDelay = FULL_SYNC_RETRY_START;
+        const cachedTracks = await this.store?.replaceTracks(tracks).catch(() => null);
+        const mergedTracks = cachedTracks || tracks;
+        const next = {};
+        mergedTracks.forEach((track) => {
+          track.dirty = true;
+          next[track.id] = track;
+        });
+        this.tracksData = next;
+        this.latestPositionsCache = {};
+        this.markInitialTracksReceived();
+        if (this.map.isStyleLoaded?.() === false) {
+          this.pendingTracks = this.tracksData;
+        } else {
+          this.scheduleTrackUpdate();
+        }
+        eventBus.dispatch("data:tracks_loaded", { tracks: mergedTracks });
       };
 
       this.hook.cullTracks = (currentGrids) => {
@@ -158,6 +235,7 @@ export class MapDataManager {
       this.hook.handleEvent("positions_update", this.hook.handlePositionsUpdate);
       this.hook.handleEvent("track_update", this.hook.handleTrackUpdate);
       this.hook.handleEvent("load_tracks", this.hook.handleTracksLoaded);
+      this.hook.handleEvent("full_tracks_snapshot", this.hook.handleFullTracks);
     }
 
     if (this.hasTool("case_layers")) {
@@ -183,6 +261,8 @@ export class MapDataManager {
   };
 
   destroy() {
+    this.destroyed = true;
+    clearTimeout(this.fullSyncRetryTimer);
     if (this.hasTool("playback")) {
       eventBus.off("map:playback_started", this.onPlaybackStarted);
       eventBus.off("map:playback_stopped", this.onPlaybackStopped);
@@ -192,16 +272,26 @@ export class MapDataManager {
   processPositionUpdate(payload, loadedGrids) {
     const { id, timestamp, lat, lon, grid } = payload;
 
-    // If grid info is provided, ignore updates for grids that are not currently loaded/visible
+    // Persist every incoming position, including tracks outside the viewport.
+    this.store?.applyPosition(payload).catch(() => {});
+
+    // If grid info is provided, ignore rendering updates for grids outside the viewport.
     if (grid && loadedGrids && !loadedGrids.has(grid)) {
       return;
     }
 
     const track = this.tracksData[id];
     if (track) {
-      const last = track.positions[0];
-      if (!(last && last[1] === lat && last[2] === lon)) {
-        track.positions.unshift([timestamp, lat, lon]);
+      const exists = track.positions.some(
+        (pos) => pos[0] === timestamp && pos[1] === lat && pos[2] === lon,
+      );
+      if (!exists) {
+        const index = track.positions.findIndex((pos) => pos[0] < timestamp);
+        track.positions.splice(
+          index === -1 ? track.positions.length : index,
+          0,
+          [timestamp, lat, lon],
+        );
         track.dirty = true;
       }
     } else {
@@ -216,6 +306,7 @@ export class MapDataManager {
     Object.values(this.tracksData).forEach((track) => {
       if (track.dirty || !this.latestPositionsCache[track.id]) {
         const firstPos = track.positions[0];
+        if (!firstPos) return;
         const secondPos = track.positions[1];
         const course = calculateHeading(secondPos, firstPos) || 0;
         const speed = calculateSpeed(secondPos, firstPos);

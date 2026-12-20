@@ -194,6 +194,10 @@ defmodule CaseManager.LivePositionsService do
     {:reply, :ok, %{last_refresh: nil}}
   end
 
+  def handle_call(:all_tracks_snapshot, _from, state) do
+    {:reply, get_all_tracks(), state}
+  end
+
   def handle_info(:load_initial_data, state) do
     Logger.info("Loading initial position data")
     {:noreply, load_tracks(state)}
@@ -573,6 +577,16 @@ defmodule CaseManager.LivePositionsService do
 
     log_track_stats()
     new_state
+  end
+
+  # The initial load is queued in init/1. A call to the process waits until that
+  # load has finished before returning a snapshot to a (re)connecting map.
+  def get_all_tracks_snapshot do
+    if Process.whereis(__MODULE__) do
+      GenServer.call(__MODULE__, :all_tracks_snapshot, :infinity)
+    else
+      get_all_tracks()
+    end
   end
 
   def get_all_tracks do

@@ -12,6 +12,7 @@ import {
   SHIPS,
 } from "./settings_provider.js";
 import { VESSEL_LAYER_STATES } from "./constants.js";
+import { withoutText, offlineShipLabelLayer } from "./offline_map.js";
 
 import sarZone from "../map_data/sarZone.json";
 import oilAndGasPlatforms from "../map_data/oilAndGasPlatforms.json";
@@ -124,6 +125,7 @@ export function latestPositionsToFeatures(latestPositions) {
       type: pos.type,
       id: pos.id,
       name: pos.name,
+      displayName: pos.name || String(pos.id),
       timestamp: pos.timestamp,
       course: pos.course || 0,
       speed: pos.speed,
@@ -310,7 +312,7 @@ export function addBackgroundLayers(map, isDark, extensions = []) {
   });
 }
 
-export function addVesselLayers(map, isDark) {
+export function addVesselLayers(map, isDark, isOffline = false) {
   /////////////////////////////////
   // VESSEL TRACKS  ///////////////
   /////////////////////////////////
@@ -332,7 +334,8 @@ export function addVesselLayers(map, isDark) {
   });
 
   const { vesselLayers } = getLayerStyles(isDark);
-  vesselLayers.forEach((layer) => map.addLayer(layer));
+  vesselLayers.forEach((layer) => map.addLayer(isOffline ? withoutText(layer) : layer));
+  if (isOffline) map.addLayer(offlineShipLabelLayer());
 }
 
 export function addCaseLayers(map, caseFeatures, isDark) {

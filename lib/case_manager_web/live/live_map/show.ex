@@ -26,6 +26,15 @@ defmodule CaseManagerWeb.LiveMap.Show do
     - For tools that require server-side data, the client
       state manager pushes an `activate_tool` event to the LiveView, which then
       assigns the necessary data (e.g., form changesets) for rendering.
+
+  ## Offline use
+
+  The browser keeps every track it receives in IndexedDB (`assets/js/position_store.js`),
+  and `priv/static/service-worker.js` caches this page and its assets. Once the map is
+  loaded, and after every reconnect, the client sends `request_full_tracks`. The
+  `full_tracks_snapshot` reply is merged into the browser's copy. Without a connection,
+  the page is served from the cache and shows the stored tracks on a map style that needs
+  no network. A small indicator at the top of the map shows how fresh that data is.
   """
   use CaseManagerWeb, :live_view
   require Logger
@@ -50,7 +59,6 @@ defmodule CaseManagerWeb.LiveMap.Show do
       Phoenix.PubSub.subscribe(CaseManager.PubSub, "live_positions")
       # Subscribe to case updates
       Phoenix.PubSub.subscribe(CaseManager.PubSub, "cases")
-      send(self(), :push_initial_data)
     end
 
     {:ok, socket}
@@ -84,23 +92,6 @@ defmodule CaseManagerWeb.LiveMap.Show do
       socket
     end
     |> then(&{:noreply, &1})
-  end
-
-  @impl true
-  def handle_info(:push_initial_data, socket) do
-    tracks = CaseManager.LivePositionsService.get_all_tracks()
-
-    Logger.info(
-      "[#{DateTime.utc_now()}] Tracks loaded from LivePositionsService: #{length(tracks)} tracks"
-    )
-
-    socket =
-      socket
-      |> push_event("load_tracks", %{
-        tracks: tracks
-      })
-
-    {:noreply, socket}
   end
 
   @impl true
@@ -173,6 +164,19 @@ defmodule CaseManagerWeb.LiveMap.Show do
     else
       {:noreply, socket}
     end
+  end
+
+  @impl true
+  # The client asks for every track once its map is ready and after each reconnect,
+  # and merges them into the tracks it keeps in the browser for offline use.
+  def handle_event("request_full_tracks", _params, socket) do
+    tracks = CaseManager.LivePositionsService.get_all_tracks_snapshot()
+
+    Logger.info(
+      "[#{DateTime.utc_now()}] Tracks loaded from LivePositionsService: #{length(tracks)} tracks"
+    )
+
+    {:noreply, push_event(socket, "full_tracks_snapshot", %{tracks: tracks})}
   end
 
   @impl true

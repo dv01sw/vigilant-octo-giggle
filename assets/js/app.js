@@ -41,6 +41,7 @@ import { observeMonthPolyfills } from "./month_polyfill.js";
 import { pluginHooks } from "ccm-plugin-hooks";
 import Uploaders from "./uploaders.js";
 import { AttachmentLightbox } from "./attachment_lightbox.js";
+import { initOfflineMap, bootstrapOfflineMap } from "./offline_sync.js";
 
 // Formatting buttons
 import "@github/markdown-toolbar-element";
@@ -323,8 +324,13 @@ window.addEventListener("phx:dispatch_change", (e) => {
 
 observeMonthPolyfills();
 
+initOfflineMap();
+
 // connect if there are any LiveViews on the page
 liveSocket.connect();
+
+// A cached live map page can load without a socket; show it from the cache.
+bootstrapOfflineMap(Mapbox);
 
 // expose liveSocket on window for web console debug logs and latency simulation:
 // >> liveSocket.enableDebug()

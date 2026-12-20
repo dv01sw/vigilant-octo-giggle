@@ -14,6 +14,7 @@ import {
   VISIBILITY,
   BACKGROUND,
   AIRCRAFTS,
+  SHIPS,
 } from "./settings_provider.js";
 
 export class MapInteractionManager {
@@ -50,7 +51,7 @@ export class MapInteractionManager {
           "marker",
           { action: "add" },
           "user",
-          this.hook.pushEvent.bind(this.hook),
+          this.hook.pushIfConnected,
         );
         break;
       case ",":
@@ -59,7 +60,7 @@ export class MapInteractionManager {
           "settings",
           {},
           "user",
-          this.hook.pushEvent.bind(this.hook),
+          this.hook.pushIfConnected,
         );
         break;
       case "Escape":
@@ -69,7 +70,7 @@ export class MapInteractionManager {
             null,
             {},
             "user",
-            this.hook.pushEvent.bind(this.hook),
+            this.hook.pushIfConnected,
           );
         }
         break;
@@ -298,6 +299,10 @@ export class MapInteractionManager {
           point: [`${category}.${subCategory}.point`],
           track: [`${category}.${subCategory}.track`],
         };
+        if (category === SHIPS && subCategory === "ngo") {
+          // Name labels drawn as images while the offline map style is shown.
+          mapping.visibility[category][subCategory].point.push("ships.ngo.label");
+        }
         if (category === AIRCRAFTS) {
           mapping.visibility[category][subCategory].track.push(
             `${category}.${subCategory}.trackpoints`,
