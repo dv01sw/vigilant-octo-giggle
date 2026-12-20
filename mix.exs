@@ -121,7 +121,7 @@ defmodule CaseManager.MixProject do
       {:gettext, "~> 1.1.0"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.7"},
-      {:flop, "~> 0.26.7"},
+      {:flop, "~> 0.29.0"},
       {:flop_phoenix, "~> 0.25.3"},
       {:mdex, "~> 0.15.0"},
       {:geo_postgis, "~> 3.6"},
