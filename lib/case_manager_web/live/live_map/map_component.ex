@@ -208,19 +208,6 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         <.icon name="hero-arrow-path" class="size-4 animate-spin text-sky-600 dark:text-sky-400" />
         <span>Loading tracks...</span>
       </div>
-      <%!-- Freshness of the track data kept in the browser; updated by offline_sync.js --%>
-      <div
-        :if={@show_sync_status?}
-        id="map-sync-status"
-        phx-update="ignore"
-        role="status"
-        data-level="unknown"
-        title="Local track data"
-        class="fixed top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/40 px-2 py-0.5 text-[0.65rem] text-gray-700/80 opacity-80 transition-opacity hover:opacity-100 dark:bg-gray-800/40 dark:text-white/70"
-      >
-        <span data-sync-dot class="inline-block size-2 rounded-full bg-gray-400"></span>
-        <span data-sync-label>…</span>
-      </div>
       <div :if={@show_primary_tools?} class={@left_controls_class}>
         <MapButtons.round_button
           :if={@show_marker_tools?}
@@ -369,10 +356,29 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         :if={@show_playback?}
         assigns={assigns}
       />
-      <CaseManagerWeb.LiveMap.CoordinatesDisplay.render_coordinates
-        :if={@show_coordinates?}
-        assigns={assigns}
-      />
+      <div
+        :if={@show_coordinates? || @show_sync_status?}
+        id="map-bottom-status"
+        class="fixed bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-stretch gap-1"
+      >
+        <%!-- Freshness of the track data kept in the browser; updated by offline_sync.js --%>
+        <div
+          :if={@show_sync_status?}
+          id="map-sync-status"
+          phx-update="ignore"
+          role="status"
+          data-level="unknown"
+          title="Local track data"
+          class="flex items-center gap-1.5 rounded bg-white/80 px-2 py-1 text-xs text-gray-700 shadow dark:bg-gray-800/80 dark:text-white/80"
+        >
+          <span data-sync-dot class="inline-block size-2 rounded-full bg-gray-400"></span>
+          <span>PSN data: <span data-sync-label>…</span></span>
+        </div>
+        <CaseManagerWeb.LiveMap.CoordinatesDisplay.render_coordinates
+          :if={@show_coordinates?}
+          assigns={assigns}
+        />
+      </div>
     </div>
 
     <script :type={Phoenix.LiveView.ColocatedHook} name=".LayerToggle">

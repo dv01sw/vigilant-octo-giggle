@@ -5,7 +5,7 @@ defmodule CaseManagerWeb.LiveMap.CoordinatesDisplay do
     ~H"""
     <div
       id="coordinates-display"
-      class="fixed bottom-2 left-1/2 transform -translate-x-1/2 bg-white/80 px-3 py-1 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white"
+      class="bg-white/80 px-3 py-1 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white"
     >
       <span id="coordinates-text" phx-hook=".CoordinatesDisplay" phx-update="ignore">0, 0</span>
     </div>

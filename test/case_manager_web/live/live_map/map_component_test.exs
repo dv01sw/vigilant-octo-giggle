@@ -35,9 +35,16 @@ defmodule CaseManagerWeb.LiveMap.MapComponentTest do
         })
         |> LazyHTML.from_fragment()
 
-      indicator = LazyHTML.query(full, "#map-sync-status[phx-update='ignore'][role='status']")
+      indicator =
+        LazyHTML.query(
+          full,
+          "#map-bottom-status > #map-sync-status[phx-update='ignore'][role='status'] + #coordinates-display"
+        )
+
       assert Enum.count(indicator) == 1
-      assert Enum.count(LazyHTML.query(indicator, "[data-sync-dot]")) == 1
+      assert Enum.count(LazyHTML.query(full, "#map-sync-status [data-sync-dot]")) == 1
+      assert Enum.count(LazyHTML.query(full, "#map-sync-status [data-sync-label]")) == 1
+      assert LazyHTML.text(LazyHTML.query(full, "#map-sync-status")) =~ "PSN data:"
 
       read_only =
         render_component(&MapComponent.map/1, %{

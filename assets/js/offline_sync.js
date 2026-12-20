@@ -53,6 +53,7 @@ export function renderSyncIndicator(element, status, now = Date.now()) {
   if (dot) dot.className = `${DOT_CLASS} ${LEVEL_CLASSES[level]}`;
   if (label) label.textContent = formatAge(age);
   element.title = [
+    `PSN data: ${formatAge(age)}`,
     `Connection: ${status.connected ? "online" : "offline"}`,
     `Local data: ${status.state}${status.error ? ` (${status.error})` : ""}`,
     `${status.tracks} tracks, ${status.positions} positions`,

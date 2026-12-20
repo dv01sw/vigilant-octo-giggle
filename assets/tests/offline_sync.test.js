@@ -49,6 +49,7 @@ test("renders the indicator dot, label and details", () => {
   expect(element.dataset.level).toBe("yellow");
   expect(element.querySelector("[data-sync-dot]").className).toContain("bg-warning");
   expect(element.querySelector("[data-sync-label]").textContent).toBe("15 min");
+  expect(element.title).toContain("PSN data: 15 min");
   expect(element.title).toContain("3 tracks, 9 positions");
 });
 
