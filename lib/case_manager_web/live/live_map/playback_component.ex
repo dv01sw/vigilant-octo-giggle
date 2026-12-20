@@ -5,7 +5,7 @@ defmodule CaseManagerWeb.LiveMap.PlaybackComponent do
     ~H"""
     <div
       id="playback-container"
-      class="fixed bottom-2 left-1/2 transform -translate-x-1/2 w-[57%] bg-white/80 p-2 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white flex items-center gap-4 z-20 hidden"
+      class="fixed inset-x-0 bottom-2 mx-auto w-[57%] bg-white/80 p-2 rounded text-sm shadow dark:bg-gray-800/80 dark:text-white flex items-center gap-4 z-20 hidden"
       phx-hook="WindowTool"
       data-tool-id="playback"
     >

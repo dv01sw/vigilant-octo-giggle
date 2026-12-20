@@ -21,6 +21,8 @@ jest.mock("mapbox-gl", () => ({
 describe("TrackInspection", () => {
   let mockMap;
   let popupMock;
+  // Kept separately: pixelAlignPopup wraps the popup's setHTML.
+  let popupSetHTML;
 
   const buildInspection = () =>
     new TrackInspection(mockMap, {
@@ -37,10 +39,11 @@ describe("TrackInspection", () => {
     });
 
   beforeEach(() => {
+    popupSetHTML = jest.fn().mockReturnThis();
     popupMock = {
       setLngLat: jest.fn().mockReturnThis(),
       setOffset: jest.fn().mockReturnThis(),
-      setHTML: jest.fn().mockReturnThis(),
+      setHTML: popupSetHTML,
       addClassName: jest.fn().mockReturnThis(),
       addTo: jest.fn().mockReturnThis(),
       remove: jest.fn(),
@@ -109,6 +112,6 @@ describe("TrackInspection", () => {
     inspection.onMove({ lngLat: { lng: 12.05, lat: 35.05 } });
 
     expect(pointSource.setData).toHaveBeenCalled();
-    expect(popupMock.setHTML).toHaveBeenCalled();
+    expect(popupSetHTML).toHaveBeenCalled();
   });
 });

@@ -202,11 +202,13 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
         id={@dom_ids.tracks_loading_indicator}
         data-map-role="tracks-loading-indicator"
         phx-update="ignore"
-        class="pointer-events-none absolute top-1/2 left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-sky-200 bg-white/95 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-lg shadow-slate-900/10 transition duration-200 dark:border-sky-900/60 dark:bg-slate-950/90 dark:text-slate-100"
+        class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
         aria-live="polite"
       >
-        <.icon name="hero-arrow-path" class="size-4 animate-spin text-sky-600 dark:text-sky-400" />
-        <span>Loading tracks...</span>
+        <span class="flex items-center gap-2 rounded-full border border-sky-200 bg-white/95 px-3 py-1.5 text-sm font-medium text-slate-700 shadow-lg shadow-slate-900/10 transition duration-200 dark:border-sky-900/60 dark:bg-slate-950/90 dark:text-slate-100">
+          <.icon name="hero-arrow-path" class="size-4 animate-spin text-sky-600 dark:text-sky-400" />
+          <span>Loading tracks...</span>
+        </span>
       </div>
       <div :if={@show_primary_tools?} class={@left_controls_class}>
         <MapButtons.round_button
@@ -359,8 +361,10 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
       <div
         :if={@show_coordinates? || @show_sync_status?}
         id="map-bottom-status"
-        class="fixed bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-stretch gap-1"
+        class="pointer-events-none fixed inset-x-0 bottom-2 z-10 flex items-stretch justify-center gap-1"
       >
+        <%!-- Centred with flexbox, not a translate (see assets/css/app.css).
+             The full-width row lets clicks through to the map; only the indicator takes hover. --%>
         <%!-- Freshness of the track data kept in the browser; updated by offline_sync.js --%>
         <div
           :if={@show_sync_status?}
@@ -369,7 +373,7 @@ defmodule CaseManagerWeb.LiveMap.MapComponent do
           role="status"
           data-level="unknown"
           title="Local track data"
-          class="flex items-center gap-1.5 rounded bg-white/80 px-2 py-1 text-xs text-gray-700 shadow dark:bg-gray-800/80 dark:text-white/80"
+          class="pointer-events-auto flex items-center gap-1.5 rounded bg-white/80 px-2 py-1 text-xs text-gray-700 shadow dark:bg-gray-800/80 dark:text-white/80"
         >
           <span data-sync-dot class="inline-block size-2 rounded-full bg-gray-400"></span>
           <span>PSN data: <span data-sync-label>…</span></span>

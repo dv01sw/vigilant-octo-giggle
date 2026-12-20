@@ -6,7 +6,7 @@ defmodule CaseManagerWeb.LiveMap.SettingsWindowComponent do
     <div
       id="settings-window-container"
       class={[
-        "card w-96 bg-base-100 shadow-xl fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50",
+        "card w-96 h-fit bg-base-100 shadow-xl fixed inset-0 m-auto z-50",
         @live_action != :settings && "hidden"
       ]}
       phx-hook=".Settings"

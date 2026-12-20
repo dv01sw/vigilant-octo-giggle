@@ -1,6 +1,7 @@
 import "./mapbox_marker_element.js";
 import mapboxgl from "mapbox-gl";
 import { popupTemplates } from "./popup_templates.js";
+import { pixelAlignPopup } from "./popup_alignment.js";
 import { eventBus } from "./event_bus.js";
 import { loadFile } from "./file_tools.js";
 
@@ -103,11 +104,13 @@ export class MarkerManager {
       .setLngLat(lngLat)
       .addTo(this.map);
 
-    const popup = new mapboxgl.Popup({
-      closeButton: true,
-      closeOnClick: false,
-      offset: [0, -30],
-    })
+    const popup = pixelAlignPopup(
+      new mapboxgl.Popup({
+        closeButton: true,
+        closeOnClick: false,
+        offset: [0, -30],
+      }),
+    )
       .setHTML(
         popupTemplates.tempMarker({
           lat: lngLat.lat,

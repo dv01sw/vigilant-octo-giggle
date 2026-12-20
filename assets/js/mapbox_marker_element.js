@@ -72,9 +72,11 @@ class MapboxMarker extends HTMLElement {
           pointer-events: none; /* Let clicks pass through to map */
         }
 
+        /* Whole, even pixel sizes: Mapbox centres the marker with
+           translate(-50%, -100%), and Safari blurs half-pixel positions. */
         .pin {
-          width: 21.6px;
-          height: 32.8px;
+          width: 22px;
+          height: 34px;
           pointer-events: all; /* Make the pin clickable */
           cursor: pointer;
         }
@@ -82,8 +84,10 @@ class MapboxMarker extends HTMLElement {
         .label {
           position: absolute;
           bottom: -16px;
-          left: 50%;
-          transform: translateX(-50%);
+          /* Centred by layout, not a translate. */
+          left: -150px;
+          right: -150px;
+          text-align: center;
           background-color: transparent;
           color: black;
           padding: 2px 5px;

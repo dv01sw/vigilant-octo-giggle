@@ -4,6 +4,7 @@ import { eventBus } from "./event_bus.js";
 import { escapeHtml } from "./html_safety.js";
 import { settingsProvider, TIME_ZONE } from "./settings_provider.js";
 import { formatTimestamp } from "./timezone.js";
+import { pixelAlignPopup } from "./popup_alignment.js";
 
 // Utility to calculate the closest point on a line segment
 function closestPointOnSegment(p, v, w) {
@@ -22,7 +23,7 @@ export class TrackInspection {
     this.active = false;
     this.lineId = "inspection-line";
     this.pointId = "inspection-point";
-    this.popup = new mapboxgl.Popup({ closeButton: false });
+    this.popup = pixelAlignPopup(new mapboxgl.Popup({ closeButton: false }));
     this.moveHandler = this.onMove.bind(this);
     this.moveEvents = ["mousemove", "touchstart", "touchmove"];
     this.touchEndHandler = this.onTouchEnd.bind(this);

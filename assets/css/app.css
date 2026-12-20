@@ -159,6 +159,9 @@ body:has([data-dual-pane-layout]) {
     overflow: clip;
 }
 
+/* Centre floating UI with layout (inset + auto margins, or flexbox), not with
+   translate(-50%): Safari blurs text that a transform puts on half pixels. */
+
 /* The fullscreen map fills the space under the header without a page scrollbar. */
 body:has([data-fullscreen-layout]) {
     height: 100vh;

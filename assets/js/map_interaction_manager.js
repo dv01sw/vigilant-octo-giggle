@@ -9,6 +9,7 @@ import { ContextMenuTools } from "./context_menu_tools.js";
 import { MeasurementTools } from "./measurement_tools.js";
 import { PlaybackManager } from "./playback_tools.js";
 import { initializeLayerTogglesUI } from "./map_layer_manager.js";
+import { pixelAlignPopup } from "./popup_alignment.js";
 import {
   settingsProvider,
   VISIBILITY,
@@ -127,7 +128,7 @@ export class MapInteractionManager {
       while (Math.abs(e.lngLat.lng - coordinates[0]) > 180) {
         coordinates[0] += e.lngLat.lng > coordinates[0] ? 360 : -360;
       }
-      const popup = new mapboxgl.Popup()
+      const popup = pixelAlignPopup(new mapboxgl.Popup())
         .setLngLat(coordinates)
         .setHTML(getPopupContent(properties))
         .addClassName("dark:text-black")

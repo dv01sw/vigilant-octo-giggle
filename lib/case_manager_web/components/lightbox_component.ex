@@ -26,7 +26,7 @@ defmodule CaseManagerWeb.LightboxComponent do
           :if={multiple_items?(@items)}
           type="button"
           data-lightbox-prev
-          class="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
+          class="absolute inset-y-0 left-4 my-auto h-fit rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
           aria-label="Previous image"
         >
           <.icon name="hero-chevron-left" class="h-6 w-6" />
@@ -51,7 +51,7 @@ defmodule CaseManagerWeb.LightboxComponent do
           :if={multiple_items?(@items)}
           type="button"
           data-lightbox-next
-          class="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
+          class="absolute inset-y-0 right-4 my-auto h-fit rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
           aria-label="Next image"
         >
           <.icon name="hero-chevron-right" class="h-6 w-6" />
@@ -59,7 +59,7 @@ defmodule CaseManagerWeb.LightboxComponent do
         <div
           :if={multiple_items?(@items)}
           data-lightbox-counter
-          class="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-3 py-1 text-xs font-medium text-white"
+          class="absolute inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-black/40 px-3 py-1 text-xs font-medium text-white"
         >
         </div>
       </div>
