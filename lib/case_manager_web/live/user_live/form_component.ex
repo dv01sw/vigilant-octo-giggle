@@ -28,16 +28,7 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
           field={@form[:role]}
           type="select"
           label="Role"
-          options={Ecto.Enum.values(CaseManager.Accounts.User, :role)}
-        />
-
-        <.input
-          field={@form[:permissions]}
-          type="select"
-          label="Permissions"
-          prompt="No additional permissions"
-          options={Ecto.Enum.values(CaseManager.Accounts.User, :permissions)}
-          multiple
+          options={CaseManager.Accounts.User.role_options()}
         />
 
         <:actions>

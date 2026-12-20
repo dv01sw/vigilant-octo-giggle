@@ -22,16 +22,13 @@ defmodule CaseManager.AdminCLITest do
                  "--password",
                  valid_user_password(),
                  "--role",
-                 "admin",
-                 "--permission",
-                 "api_access"
+                 "api"
                ])
 
       assert message =~ "User created successfully"
       assert user = Accounts.get_user_by_email(email)
       assert user.name == "CLI User"
-      assert user.role == :admin
-      assert user.permissions == [:api_access]
+      assert user.role == :api
     end
 
     test "generates a password when one is not provided" do

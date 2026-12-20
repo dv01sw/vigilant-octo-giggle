@@ -491,7 +491,7 @@ defmodule CaseManagerWeb.UserAuthTest do
   describe "API authentication" do
     test "returns a user if the token is valid", %{conn: conn, user: user} do
       {:ok, {user, _expired_tokens}} =
-        Accounts.update_user_admin_attrs(user, %{permissions: [:api_access]})
+        Accounts.update_user_admin_attrs(user, %{role: :api})
 
       token = Accounts.create_user_api_token(user)
 
@@ -503,7 +503,7 @@ defmodule CaseManagerWeb.UserAuthTest do
 
     test "returns 401 if the token belongs to an inactive user", %{conn: conn} do
       inactive_date = DateTime.utc_now() |> DateTime.add(-91, :day) |> DateTime.truncate(:second)
-      user = user_fixture(%{last_login_date: inactive_date, permissions: [:api_access]})
+      user = user_fixture(%{last_login_date: inactive_date, role: :api})
       token = Accounts.create_user_api_token(user)
 
       conn =

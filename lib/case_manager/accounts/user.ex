@@ -23,13 +23,25 @@ defmodule CaseManager.Accounts.User do
         :documentation,
         :documentation_light,
         :map_only,
-        :commenter
+        :commenter,
+        :api
       ]
 
-    field :permissions, {:array, Ecto.Enum}, values: [:api_access]
     field :authenticated_at, :utc_datetime, virtual: true
 
     timestamps(type: :utc_datetime)
+  end
+
+  @doc """
+  Role options for select inputs. The API role is unrestricted, so its label says so.
+  """
+  def role_options do
+    __MODULE__
+    |> Ecto.Enum.values(:role)
+    |> Enum.map(fn
+      :api -> {"api (full access)", :api}
+      role -> {role, role}
+    end)
   end
 
   @doc """
@@ -90,7 +102,7 @@ defmodule CaseManager.Accounts.User do
   """
   def admin_changeset(user, attrs, opts \\ []) do
     user
-    |> cast(attrs, [:name, :role, :email, :password, :permissions, :color, :last_login_date])
+    |> cast(attrs, [:name, :role, :email, :password, :color, :last_login_date])
     |> validate_required([:name, :role])
     |> validate_email(opts)
     |> maybe_validate_password(opts)

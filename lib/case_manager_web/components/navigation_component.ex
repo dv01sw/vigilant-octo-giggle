@@ -232,6 +232,9 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
     ]
   end
 
+  # API users work through the API only.
+  defp core_nav_items(%User{role: :api}), do: []
+
   defp open_cases do
     [
       %{type: :link, label: "Open Cases", to: ~p"/dashboard"}

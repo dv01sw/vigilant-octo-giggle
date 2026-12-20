@@ -7,7 +7,7 @@ defmodule CaseManagerWeb.ApiLoginController do
     # Verify email and password
     user = Accounts.get_user_by_email_and_password(email, password)
 
-    if user && Enum.member?(user.permissions || [], :api_access) do
+    if user && user.role == :api do
       if Accounts.active?(user) do
         # Generate API token
         {:ok, user} = Accounts.update_last_login(user)

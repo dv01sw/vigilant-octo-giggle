@@ -9,17 +9,15 @@ defmodule CaseManager.AdminCLI do
   alias CaseManager.Accounts.User
 
   @roles Ecto.Enum.values(User, :role)
-  @permissions Ecto.Enum.values(User, :permissions)
 
   @usage """
   Usage:
-    admin user create --email EMAIL --name NAME [--password PASSWORD] [--role ROLE] [--permission PERMISSION]
+    admin user create --email EMAIL --name NAME [--password PASSWORD] [--role ROLE]
     admin user delete --email EMAIL
     admin user reactivate --email EMAIL
     admin user --help
 
   Roles: #{Enum.map_join(@roles, ", ", &Atom.to_string/1)}
-  Permissions: #{Enum.map_join(@permissions, ", ", &Atom.to_string/1)}
   """
 
   def main(argv \\ System.argv()) do
@@ -34,8 +32,7 @@ defmodule CaseManager.AdminCLI do
                email: :string,
                name: :string,
                password: :string,
-               role: :string,
-               permission: :string
+               role: :string
              ]
            ),
          {:ok, attrs} <- create_attrs(opts),
@@ -145,7 +142,6 @@ defmodule CaseManager.AdminCLI do
        name: option_value(opts, :name),
        password: generated_password || option_value(opts, :password),
        role: option_value(opts, :role, "admin"),
-       permissions: Keyword.get_values(opts, :permission),
        generated_password: generated_password
      }}
   end

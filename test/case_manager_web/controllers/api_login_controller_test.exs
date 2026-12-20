@@ -7,35 +7,33 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
 
   describe "POST /api/login" do
     setup do
-      # Create a test user with api_access permission
-      user_with_api_access_attrs = %{
+      # Create a test user with the API role
+      user_with_api_role_attrs = %{
         email: "api_user@example.com",
         password: "password12345678",
         name: "API User",
-        role: :user,
-        permissions: [:api_access]
+        role: :api
       }
 
-      {:ok, user_with_api_access} = Accounts.admin_register_user(user_with_api_access_attrs)
+      {:ok, user_with_api_role} = Accounts.admin_register_user(user_with_api_role_attrs)
 
-      # Create a test user without api_access permission
-      user_without_api_access_attrs = %{
+      # Create a test user without the API role
+      user_without_api_role_attrs = %{
         email: "regular_user@example.com",
         password: "password12345678",
         name: "Regular User",
-        role: :user,
-        permissions: []
+        role: :user
       }
 
-      {:ok, user_without_api_access} = Accounts.admin_register_user(user_without_api_access_attrs)
+      {:ok, user_without_api_role} = Accounts.admin_register_user(user_without_api_role_attrs)
 
       %{
-        user_with_api_access: user_with_api_access,
-        user_without_api_access: user_without_api_access
+        user_with_api_role: user_with_api_role,
+        user_without_api_role: user_without_api_role
       }
     end
 
-    test "returns api token with valid credentials and api_access permission", %{conn: conn} do
+    test "returns api token with valid credentials and API role", %{conn: conn} do
       conn =
         post(conn, ~p"/api/log_in", %{
           email: "api_user@example.com",
@@ -45,7 +43,7 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
       assert json_response(conn, 200)["data"]["api_token"]
     end
 
-    test "returns unauthorized with valid credentials but without api_access permission", %{
+    test "returns unauthorized with valid credentials but without API role", %{
       conn: conn
     } do
       conn =
@@ -67,7 +65,7 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
       assert json_response(conn, 401)["error"] == "Invalid credentials"
     end
 
-    test "returns unauthorized for inactive accounts", %{conn: conn, user_with_api_access: user} do
+    test "returns unauthorized for inactive accounts", %{conn: conn, user_with_api_role: user} do
       # Set last_login_date to more than 90 days ago
       ninety_one_days_ago =
         DateTime.utc_now() |> DateTime.add(-91, :day) |> DateTime.truncate(:second)
@@ -104,8 +102,7 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
         email: "test@example.com",
         password: "password12345678",
         name: "Test User",
-        role: :user,
-        permissions: [:api_access]
+        role: :api
       }
 
       {:ok, user} = Accounts.admin_register_user(user_attrs)
@@ -135,9 +132,9 @@ defmodule CaseManagerWeb.ApiLoginControllerTest do
       {:ok, conn: put_req_header(conn, "accept", "application/json")}
     end
 
-    test "API bypass: user without :api_access cannot use API", %{conn: conn} do
-      # User with NO permissions
-      user = user_fixture(%{role: :user, permissions: []})
+    test "API bypass: user without :api role cannot use API", %{conn: conn} do
+      # User without the API role
+      user = user_fixture(%{role: :user})
       token = Accounts.create_user_api_token(user)
 
       conn =

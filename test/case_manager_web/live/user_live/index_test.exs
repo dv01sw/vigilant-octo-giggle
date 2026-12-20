@@ -38,6 +38,18 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
       assert html =~ user.email
     end
 
+    test "offers the API role as full access and no permissions field", %{conn: conn} do
+      {:ok, index_live, _html} = live(conn, ~p"/users/new")
+
+      assert has_element?(
+               index_live,
+               ~s|#user-form select[name="user[role]"] option[value="api"]|,
+               "api (full access)"
+             )
+
+      refute has_element?(index_live, ~s|#user-form [name="user[permissions][]"]|)
+    end
+
     test "saves new user", %{conn: conn} do
       {:ok, index_live, _html} = live(conn, ~p"/users")
 

@@ -80,7 +80,7 @@ The recommended and only officially supported install method is using a containe
 
 ### API Access
 
-If you would like to enable the API in production, set `ENABLE_API=true` in the `.env` file. For security reasons not every user can use the API; assign the `api_access` permission on the user management page.
+If you would like to enable the API in production, set `ENABLE_API=true` in the `.env` file. For security reasons not every user can use the API; give the user the `api` role on the user management page. The API role has full access to the API and is not restricted by other roles.
 
 ### Case prefixes
 

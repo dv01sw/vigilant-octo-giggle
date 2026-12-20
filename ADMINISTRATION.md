@@ -63,8 +63,7 @@ docker compose exec core /app/bin/admin user create \
   --email api@example.org \
   --name "API User" \
   --password "a long temporary password" \
-  --role readonly \
-  --permission api_access
+  --role api
 ```
 
 Delete a user:

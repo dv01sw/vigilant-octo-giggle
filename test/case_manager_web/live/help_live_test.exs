@@ -53,6 +53,10 @@ defmodule CaseManagerWeb.HelpLiveTest do
   end
 
   describe "navigation" do
+    test "API users get no web navigation" do
+      assert NavigationComponent.nav_items(%User{role: :api}) == []
+    end
+
     test "puts help in advanced for roles with advanced navigation" do
       for role <- [:admin, :documentation, :documentation_light, :ops, :ops_admin] do
         items = NavigationComponent.nav_items(%User{role: role})

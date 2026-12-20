@@ -383,7 +383,7 @@ defmodule CaseManagerWeb.UserAuth do
     with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
          {:ok, user} <- Accounts.fetch_user_by_api_token(token),
          true <- Accounts.active?(user),
-         true <- is_list(user.permissions) and :api_access in user.permissions do
+         true <- user.role == :api do
       assign(conn, :current_scope, Scope.for_user(user))
     else
       _ ->

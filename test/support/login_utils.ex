@@ -71,7 +71,7 @@ defmodule(CaseManagerWeb.LoginUtils) do
   end
 
   def api_login(%{conn: conn}) do
-    user = user_fixture(%{role: :user, permissions: [:api_access]})
+    user = user_fixture(%{role: :api})
     token = Accounts.create_user_api_token(user)
     conn = conn |> put_req_header("authorization", "Bearer #{token}")
     %{user: user, conn: conn}
