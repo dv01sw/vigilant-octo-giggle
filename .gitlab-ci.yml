@@ -55,7 +55,7 @@ build_ci_image_elixir:
   tags:
     - saas-linux-large-amd64
   image:
-    name: ghcr.io/osscontainertools/kaniko:v1.24.1-debug
+    name: ghcr.io/osscontainertools/kaniko:v1.29.3-debug
     entrypoint: [""]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -75,7 +75,7 @@ build_ci_image_wallaby:
   tags:
     - saas-linux-large-amd64
   image:
-    name: ghcr.io/osscontainertools/kaniko:v1.24.1-debug
+    name: ghcr.io/osscontainertools/kaniko:v1.29.3-debug
     entrypoint: [""]
   needs:
     - job: build_ci_image_elixir
@@ -340,7 +340,7 @@ build_images:
   tags:
     - saas-linux-large-amd64
   image:
-    name: ghcr.io/osscontainertools/kaniko:v1.24.1-debug
+    name: ghcr.io/osscontainertools/kaniko:v1.29.3-debug
     entrypoint: [""]
   rules:
     - if: $CI_COMMIT_TAG
