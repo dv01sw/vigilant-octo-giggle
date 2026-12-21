@@ -303,7 +303,7 @@ dialyzer:
 
 js-test:
   stage: test
-  image: node:20
+  image: node:26
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
@@ -320,7 +320,7 @@ js-test:
 
 js-lint:
   stage: test
-  image: node:20
+  image: node:26
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
