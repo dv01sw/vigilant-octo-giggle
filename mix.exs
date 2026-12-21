@@ -129,7 +129,7 @@ defmodule CaseManager.MixProject do
       {:sobelow, "~> 0.14", only: [:dev, :test], runtime: false, warn_if_outdated: true},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:csv, "~> 3.2.1"},
-      {:phoenix_live_dashboard, "~> 0.8.7"},
+      {:phoenix_live_dashboard, "~> 0.9.0"},
       {:phoenix_html_sanitizer, "~> 1.2"},
       {:tz, "~> 0.28.1"},
       {:emojix, "~> 0.4.0"},
