@@ -138,7 +138,7 @@ defmodule CaseManagerWeb.CoreComponents do
       <.button phx-click="go" variant="primary">Send!</.button>
       <.button navigate={~p"/"}>Home</.button>
   """
-  attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
+  attr :rest, :global, include: ~w(href navigate patch method download name value disabled type)
   attr :class, :any
   attr :variant, :string, values: ~w(primary)
   slot :inner_block, required: true
@@ -525,8 +525,7 @@ defmodule CaseManagerWeb.CoreComponents do
                 "peer-checked:ring-2 peer-checked:ring-offset-2 dark:peer-checked:ring-offset-zinc-800 peer-checked:ring-blue-500"
               ]}
               aria-label={color}
-            >
-            </label>
+            ></label>
           </div>
         </div>
       </label>
