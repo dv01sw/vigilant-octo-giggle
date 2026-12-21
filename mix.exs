@@ -99,7 +99,7 @@ defmodule CaseManager.MixProject do
       {:phoenix_copy, "~> 0.1.4"},
       {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
-      {:phoenix_live_reload, "~> 1.6.0", only: :dev},
+      {:phoenix_live_reload, "~> 1.7.0", only: :dev},
       {:phoenix_live_view, "~> 1.1.0"},
       {:lazy_html, ">= 0.0.0", only: :test},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
