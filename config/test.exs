@@ -80,3 +80,6 @@ config :wallaby,
   ],
   js_logger: :stder,
   screenshot_dir: "_build/screenshots"
+
+# Warn when a query passed to Flop already has an ORDER BY clause
+config :flop, diagnostics: true

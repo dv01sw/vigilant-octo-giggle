@@ -1,16 +1,16 @@
 defmodule CaseManager.Actors.Actor do
   use Ecto.Schema
+  use Flop.Schema
   import Ecto.Changeset
 
-  @derive {
-    Flop.Schema,
+  @flop_options [
     filterable: [:name, :type, :mmsi, :icao, :asset_of_interest],
     sortable: [:name],
     default_order: %{
       order_by: [:name],
       order_directions: [:asc, :desc]
     }
-  }
+  ]
 
   schema "actors" do
     field :name, :string

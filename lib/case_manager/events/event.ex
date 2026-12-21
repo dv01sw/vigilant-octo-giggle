@@ -1,14 +1,15 @@
 defmodule CaseManager.Events.Event do
   use Ecto.Schema
+  use Flop.Schema
   import Ecto.Changeset
   alias CaseManager.Cases
   alias CaseManager.Cases.Case
   import CaseManager.ChangesetValidators
 
-  @derive {
-    Flop.Schema,
-    filterable: [:type, :title], sortable: [:received_at]
-  }
+  @flop_options [
+    filterable: [:type, :title],
+    sortable: [:received_at]
+  ]
 
   schema "events" do
     field :body, :string
