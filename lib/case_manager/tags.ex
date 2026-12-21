@@ -115,6 +115,8 @@ defmodule CaseManager.Tags do
       {:error, failed_operation, failed_value, changes_so_far}
 
   """
+  # Ecto.Multi false positive on OTP 28+: https://github.com/elixir-lang/elixir/issues/15391
+  @dialyzer {:no_opaque, merge_tags: 2}
   # sobelow_skip ["DOS.BinToAtom"]
   def merge_tags(%Tag{} = from, %Tag{} = into) do
     table = "cases_tags"

@@ -336,6 +336,8 @@ defmodule CaseManager.Cases do
       {:error, %Ecto.Changeset{}}
 
   """
+  # Ecto.Multi false positive on OTP 28+: https://github.com/elixir-lang/elixir/issues/15391
+  @dialyzer {:no_opaque, delete_case: 1}
   def delete_case(%Case{} = case) do
     Ecto.Multi.new()
     |> Ecto.Multi.delete(:delete_case, case)

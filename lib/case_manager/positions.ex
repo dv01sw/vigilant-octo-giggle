@@ -105,6 +105,8 @@ defmodule CaseManager.Positions do
       {:error, %Ecto.Changeset{}}
 
   """
+  # Ecto.Multi false positive on OTP 28+: https://github.com/elixir-lang/elixir/issues/15391
+  @dialyzer {:no_opaque, create_position: 1}
   def create_position(attrs \\ %{}) do
     position_changeset = Position.changeset(%Position{}, attrs)
 
