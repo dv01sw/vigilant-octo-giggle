@@ -119,7 +119,7 @@ defmodule CaseManager.MixProject do
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 1.1.0"},
-      {:dns_cluster, "~> 0.2.0"},
+      {:dns_cluster, "~> 0.3.0"},
       {:bandit, "~> 1.7"},
       {:flop, "~> 0.29.2"},
       {:flop_phoenix, "~> 0.27.0"},
