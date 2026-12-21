@@ -240,7 +240,7 @@ static-analysis:
 
 s3-integration:
   stage: test
-  image: elixir:1.18-otp-27
+  image: elixir:1.20-otp-27
   tags:
     - saas-linux-large-amd64
   services:
