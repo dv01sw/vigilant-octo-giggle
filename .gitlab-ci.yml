@@ -21,9 +21,9 @@ workflow:
 variables:
   IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   IMAGE_NAME_CACHE: $CI_REGISTRY_IMAGE/cache
-  CI_ELIXIR_IMAGE: $CI_REGISTRY_IMAGE/ci-elixir:elixir-1.18-otp-27
+  CI_ELIXIR_IMAGE: $CI_REGISTRY_IMAGE/ci-elixir:elixir-1.20-otp-29
   CI_ELIXIR_CACHE_IMAGE: $CI_REGISTRY_IMAGE/cache/ci-elixir
-  CI_WALLABY_IMAGE: $CI_REGISTRY_IMAGE/ci-wallaby:elixir-1.18-otp-27
+  CI_WALLABY_IMAGE: $CI_REGISTRY_IMAGE/ci-wallaby:elixir-1.20-otp-29
   CI_WALLABY_CACHE_IMAGE: $CI_REGISTRY_IMAGE/cache/ci-wallaby
   CACHE_KEY: $CI_COMMIT_REF_SLUG-v1
   AST_ENABLE_MR_PIPELINES: "true"
@@ -240,7 +240,7 @@ static-analysis:
 
 s3-integration:
   stage: test
-  image: elixir:1.20-otp-27
+  image: elixir:1.20-otp-29
   tags:
     - saas-linux-large-amd64
   services:

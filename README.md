@@ -16,8 +16,8 @@ You can find a full overview of the project in the [OVERVIEW.md](guides/OVERVIEW
 
 ## Tech Stack
 
-- Erlang/OTP 27 or later
-- Elixir 1.18 or later
+- Erlang/OTP 29 or later
+- Elixir 1.20 or later
 - PostgreSQL 13 or later
 - PostGIS
 

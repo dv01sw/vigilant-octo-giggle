@@ -1,8 +1,6 @@
 defmodule CaseManagerWeb.CaseLive.Dashboard do
   use CaseManagerWeb, :live_view
 
-  require Logger
-
   alias CaseManager.Cases
   alias CaseManager.Cases.Case
 

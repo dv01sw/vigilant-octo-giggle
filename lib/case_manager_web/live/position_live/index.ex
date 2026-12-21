@@ -4,8 +4,6 @@ defmodule CaseManagerWeb.PositionLive.Index do
   alias CaseManager.Positions
   alias CaseManager.Positions.Position
 
-  require Logger
-
   @impl true
   def resource_module, do: Position
 

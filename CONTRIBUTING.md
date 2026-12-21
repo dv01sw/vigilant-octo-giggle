@@ -6,7 +6,7 @@ Heyyyyy, thanks for your interest!
 
 Here is what you need to start developing CaseManager:
 
-- [Elixir 1.18 or later](https://elixir-lang.org/install.html) installed. In Ubuntu the included DEB is too old. Use the install script or the `asdf` package manager
+- [Elixir 1.20 or later](https://elixir-lang.org/install.html) installed. In Ubuntu the included DEB is too old. Use the install script or the `asdf` package manager
 - Postgres (13 or later) and PostGIS installed and running
 - A Postgres user with the name `casemanager` and password `casemanager`
 - A DB `casemanager` and a DB `sarchive` with user `casemanager` as the owner.
@@ -17,13 +17,13 @@ Here is what you need to start developing CaseManager:
 export KERL_CONFIGURE_OPTIONS="--without-javac"
 # install erlang
 asdf plugin add erlang https://github.com/asdf-vm/asdf-erlang.git
-asdf install erlang 27.1
+asdf install erlang 29.2.1
 
 # install elixir
 asdf plugin add elixir https://github.com/asdf-vm/asdf-elixir.git
-asdf install elixir 1.18.4-otp-27
+asdf install elixir 1.20.5-otp-29
 
-asdf global elixir 1.18.4-otp-27
+asdf global elixir 1.20.5-otp-29
 export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
 
 ```

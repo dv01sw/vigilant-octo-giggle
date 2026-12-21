@@ -8,7 +8,7 @@ defmodule CaseManager.MixProject do
     [
       app: :case_manager,
       version: "2.3.0",
-      elixir: "~> 1.15",
+      elixir: "~> 1.20",
       name: "CaseManager",
       source_url: "https://gitlab.com/civilcasemanager/civilcasemanager",
       homepage_url: "https://gitlab.com/civilcasemanager/civilcasemanager",
@@ -134,6 +134,8 @@ defmodule CaseManager.MixProject do
       {:tz, "~> 0.28.1"},
       {:emojix, "~> 0.4.0"},
       {:mock, "~> 0.3.0", only: :test},
+      # mock pins meck ~> 0.9.2, which does not compile on OTP 29
+      {:meck, "~> 1.3", only: :test, override: true},
       {:ezstd, "~> 1.2"},
       {:mix_test_watch, "~> 1.0", only: [:dev, :test], runtime: false},
       {:mime, "~> 2.0"},

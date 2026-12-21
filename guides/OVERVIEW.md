@@ -65,8 +65,8 @@ All critical paths of the application are covered by extensive unit tests. The w
 
 ### Requirements
 
-- Erlang/OTP 24 or later
-- Elixir 1.18 or later
+- Erlang/OTP 29 or later
+- Elixir 1.20 or later
 - PostgreSQL 14 or later with PostGIS installed.
 - 512 MB RAM suggested. Can run also with 256MB.
 - 200 MB Storage (when using Docker).

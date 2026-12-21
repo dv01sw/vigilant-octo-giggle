@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=elixir:1.20-otp-27
+ARG BASE_IMAGE=elixir:1.20-otp-29
 FROM ${BASE_IMAGE}
 
 RUN apt-get update && \

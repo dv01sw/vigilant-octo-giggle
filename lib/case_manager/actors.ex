@@ -1,6 +1,4 @@
 defmodule CaseManager.Actors do
-  require Logger
-
   @moduledoc """
   The Actors context.
   """

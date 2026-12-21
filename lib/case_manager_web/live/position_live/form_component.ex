@@ -1,6 +1,5 @@
 defmodule CaseManagerWeb.PositionLive.FormComponent do
   use CaseManagerWeb, :live_component
-  require Logger
   alias CaseManager.Positions
 
   @impl true

@@ -1,7 +1,6 @@
 defmodule CaseManagerWeb.EventLive.FormComponent do
   use CaseManagerWeb, :live_component
   import CaseManagerWeb.DynamicEventComponent
-  require Logger
   alias CaseManager.Events
   alias CaseManager.EventTypes
 
