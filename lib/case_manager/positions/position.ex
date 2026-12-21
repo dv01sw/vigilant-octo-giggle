@@ -1,19 +1,19 @@
 defmodule CaseManager.Positions.Position do
   use Ecto.Schema
+  use Flop.Schema
   import Ecto.Changeset
   import CaseManager.GeoTools
 
   @types ["DC", "EB", "MR", "Orbit"]
 
-  @derive {
-    Flop.Schema,
+  @flop_options [
     filterable: [:id],
     sortable: [:timestamp],
     default_order: %{
       order_by: [:timestamp],
       order_directions: [:desc, :asc]
     }
-  }
+  ]
 
   @primary_key {:id, CaseManager.StringId, autogenerate: true}
   schema "case_positions" do

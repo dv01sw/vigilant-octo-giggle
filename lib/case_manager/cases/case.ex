@@ -1,5 +1,6 @@
 defmodule CaseManager.Cases.Case do
   use Ecto.Schema
+  use Flop.Schema
   import Ecto.Query, warn: false
 
   import Ecto.Changeset
@@ -37,8 +38,7 @@ defmodule CaseManager.Cases.Case do
     ]
   end
 
-  @derive {
-    Flop.Schema,
+  @flop_options [
     filterable: [
       :status,
       :name,
@@ -96,7 +96,7 @@ defmodule CaseManager.Cases.Case do
       order_by: [:occurred_at],
       order_directions: [:desc, :asc]
     }
-  }
+  ]
 
   @primary_key {:id, CaseManager.StringId, autogenerate: true}
   schema "cases" do

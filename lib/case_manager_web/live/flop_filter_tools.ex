@@ -30,7 +30,8 @@ defmodule CaseManagerWeb.FlopFilterTools do
   def flop_opts(nil), do: []
 
   def flop_opts(resource_module) do
-    if Flop.Schema.impl_for(struct(resource_module)) != Flop.Schema.Any do
+    if Code.ensure_loaded?(resource_module) and
+         function_exported?(resource_module, :__flop_schema__, 0) do
       [for: resource_module]
     else
       []
