@@ -62,7 +62,13 @@ config :esbuild,
       ~w(js/app.js js/init.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --public-path=/assets/ --alias:@=.) ++
         ["--alias:ccm-plugin-hooks=#{plugin_hooks}"],
     cd: Path.expand("../assets", __DIR__),
-    env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
+    env: %{
+      "NODE_PATH" => [
+        Path.expand("../assets/node_modules", __DIR__),
+        Path.expand("../deps", __DIR__),
+        Mix.Project.build_path()
+      ]
+    }
   ]
 
 # Configure tailwind (the version is required). Plugin installation generates a
