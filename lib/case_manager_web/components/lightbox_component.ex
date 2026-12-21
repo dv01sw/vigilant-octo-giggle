@@ -44,8 +44,7 @@ defmodule CaseManagerWeb.LightboxComponent do
             target="_blank"
             rel="noopener noreferrer"
             class="text-sm text-white/90 underline underline-offset-2 hover:text-white"
-          >
-          </a>
+          ></a>
         </div>
         <button
           :if={multiple_items?(@items)}
