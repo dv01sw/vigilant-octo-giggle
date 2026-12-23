@@ -94,7 +94,9 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
 
   defp save_user(socket, :edit, user_params) do
     case Accounts.update_user_admin_attrs(socket.assigns.user, user_params) do
-      {:ok, {user, _expired_tokens}} ->
+      {:ok, {user, expired_tokens}} ->
+        CaseManagerWeb.UserAuth.disconnect_sessions(expired_tokens)
+
         notify_parent({:saved, user})
 
         {:noreply,

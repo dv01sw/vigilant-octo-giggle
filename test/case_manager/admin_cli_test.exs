@@ -6,6 +6,7 @@ defmodule CaseManager.AdminCLITest do
   alias CaseManager.Repo
 
   import CaseManager.AccountsFixtures
+  import ExUnit.CaptureIO
 
   describe "user create" do
     test "creates a user from command line options" do
@@ -129,10 +130,13 @@ defmodule CaseManager.AdminCLITest do
     test "deletes a user by email" do
       user = user_fixture()
 
-      assert {:ok, message} =
-               AdminCLI.run(["user", "delete", "--email", user.email])
+      capture_io("y\n", fn ->
+        assert {:ok, message} =
+                 AdminCLI.run(["user", "delete", "--email", user.email])
 
-      assert message =~ "User deleted successfully"
+        assert message =~ "User deleted successfully"
+      end)
+
       refute Accounts.get_user(user.id)
     end
 
@@ -140,8 +144,10 @@ defmodule CaseManager.AdminCLITest do
       assert {:error, :not_found} =
                AdminCLI.delete_user_by_email("missing@example.com")
 
-      assert {:error, "User not found."} =
-               AdminCLI.run(["user", "delete", "--email", "missing@example.com"])
+      capture_io("y\n", fn ->
+        assert {:error, "User not found."} =
+                 AdminCLI.run(["user", "delete", "--email", "missing@example.com"])
+      end)
     end
   end
 

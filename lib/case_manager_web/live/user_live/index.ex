@@ -46,7 +46,9 @@ defmodule CaseManagerWeb.UserLive.Index do
   @impl true
   def handle_event("delete", %{"id" => id}, socket) do
     user = Accounts.get_user!(id)
-    {:ok, _} = Accounts.delete_user(user)
+    {:ok, {_user, expired_tokens}} = Accounts.delete_user(user)
+
+    CaseManagerWeb.UserAuth.disconnect_sessions(expired_tokens)
 
     {:noreply, stream_delete(socket, :loaded_resources, user)}
   end

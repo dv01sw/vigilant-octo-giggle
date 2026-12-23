@@ -72,6 +72,10 @@ Delete a user:
 docker compose exec core /app/bin/admin user delete --email user@example.org
 ```
 
+Deletion requires confirmation with `y` (the default is no). The standalone
+release CLI deletes the user's tokens but does not close existing LiveView
+connections. Delete the user in the web admin interface to disconnect those immediately.
+
 Reactivate a user:
 
 ```sh

@@ -326,6 +326,8 @@ defmodule CaseManager.Accounts do
 
   defp update_user_and_delete_all_tokens(changeset) do
     Repo.transact(fn ->
+      lock_user_for_token_revocation(changeset.data.id)
+
       with {:ok, user} <- Repo.update(changeset) do
         tokens_to_expire = Repo.all_by(UserToken, user_id: user.id)
 
@@ -334,6 +336,11 @@ defmodule CaseManager.Accounts do
         {:ok, {user, tokens_to_expire}}
       end
     end)
+  end
+
+  defp lock_user_for_token_revocation(user_id) do
+    # Token inserts take a foreign key lock on the user row.
+    Repo.one(from(u in User, where: [id: ^user_id], select: u.id, lock: "FOR UPDATE"))
   end
 
   ## API
@@ -376,8 +383,19 @@ defmodule CaseManager.Accounts do
 
   @doc """
   Deletes a user.
+
+  Returns the deleted user together with its former tokens, so callers can
+  disconnect any LiveViews still holding a session for them.
   """
   def delete_user(user) do
-    Repo.delete(user)
+    Repo.transact(fn ->
+      lock_user_for_token_revocation(user.id)
+
+      expired_tokens = Repo.all_by(UserToken, user_id: user.id)
+
+      with {:ok, user} <- Repo.delete(user) do
+        {:ok, {user, expired_tokens}}
+      end
+    end)
   end
 end

@@ -392,8 +392,9 @@ defmodule CaseManager.AccountsTest do
 
       assert Repo.exists?(from(t in UserToken, where: t.user_id == ^user.id))
 
-      assert {:ok, deleted_user} = Accounts.delete_user(user)
+      assert {:ok, {deleted_user, expired_tokens}} = Accounts.delete_user(user)
       assert deleted_user.id == user.id
+      assert session_token in Enum.map(expired_tokens, & &1.token)
 
       refute Accounts.get_user(user.id)
       refute Repo.exists?(from(t in UserToken, where: t.user_id == ^user.id))

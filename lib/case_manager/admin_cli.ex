@@ -49,6 +49,7 @@ defmodule CaseManager.AdminCLI do
 
   def run(["user", "delete" | args]) do
     with {:ok, email} <- email_arg(args),
+         :ok <- confirm_user_deletion(),
          {:ok, %User{} = user} <- delete_user_by_email(email) do
       {:ok, "User deleted successfully.\nID: #{user.id}\nEmail: #{user.email}"}
     else
@@ -85,8 +86,14 @@ defmodule CaseManager.AdminCLI do
   end
 
   def delete_user_by_email(email) do
-    with {:ok, user} <- fetch_user_by_email(email) do
-      with_repo(fn _repo -> Accounts.delete_user(user) end)
+    with {:ok, user} <- fetch_user_by_email(email),
+         {:ok, {user, expired_tokens}} <-
+           with_repo(fn _repo -> Accounts.delete_user(user) end) do
+      if Process.whereis(CaseManager.PubSub) do
+        CaseManagerWeb.UserAuth.disconnect_sessions(expired_tokens)
+      end
+
+      {:ok, user}
     end
   end
 
@@ -156,6 +163,19 @@ defmodule CaseManager.AdminCLI do
   defp email_arg(args) do
     with {:ok, opts} <- parse_options(args, strict: [email: :string]),
          do: required_option(opts, :email)
+  end
+
+  defp confirm_user_deletion do
+    prompt =
+      "Deleting a user through CLI will not close current connection, only prevent new requests. " <>
+        "If you want to ensure that any Live view connection is immidiately closed use the web admin interface to delete the user. Confirm y/N. "
+
+    with answer when is_binary(answer) <- IO.gets(prompt),
+         "y" <- answer |> String.trim() |> String.downcase() do
+      :ok
+    else
+      _ -> {:error, "User deletion cancelled."}
+    end
   end
 
   defp parse_options(args, opts) do
