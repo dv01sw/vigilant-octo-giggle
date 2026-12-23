@@ -122,11 +122,6 @@ compile:
     paths:
       - _build
       - deps
-  artifacts:
-    expire_in: 1 day
-    paths:
-      - _build/test
-      - deps
   script:
     - mix deps.get --no-archives-check
     # mix compile also rebuilds deps whose build in the cached _build is stale
@@ -142,15 +137,25 @@ unittest:
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
-  needs:
-    - job: compile
-      artifacts: true
+  # Compiles from the cache itself instead of waiting for compile's
+  # artifacts: with a warm cache that takes seconds, waiting took a minute.
+  needs: []
+  cache:
+    key: ${CACHE_KEY}
+    fallback_keys:
+      - ${CI_DEFAULT_BRANCH}-v1
+    policy: pull
+    paths:
+      - _build
+      - deps
   services:
     - name: postgis/postgis:19-3.7-alpine
       alias: postgres
   variables:
     MIX_ENV: "test"
   script:
+    - mix deps.get --no-archives-check
+    - mix compile
     - mix ecto.create --quiet --no-compile
     - mix ecto.migrate --quiet --no-compile
     - mix run --no-compile priv/repo/seeds.exs
@@ -162,9 +167,8 @@ livemap-feature:
   image: $CI_WALLABY_IMAGE
   tags:
     - saas-linux-large-amd64
-  needs:
-    - job: compile
-      artifacts: true
+  # Compiles from the cache itself, like unittest.
+  needs: []
   services:
     - name: postgis/postgis:19-3.7-alpine
       alias: postgres
@@ -174,10 +178,16 @@ livemap-feature:
     WALLABY_CHROMEDRIVER_PATH: "/usr/bin/chromedriver"
   cache:
     key: ${CACHE_KEY}
+    fallback_keys:
+      - ${CI_DEFAULT_BRANCH}-v1
     policy: pull
     paths:
+      - _build
+      - deps
       - assets/node_modules/
   script:
+    - mix deps.get --no-archives-check
+    - mix compile
     - mix assets.setup
     - mix assets.build.wallaby
     - mix ecto.create --quiet --no-compile
@@ -274,8 +284,12 @@ s3-integration:
     S3_ACCESS_KEY_ID: "minioadmin"
     S3_SECRET_ACCESS_KEY: "minioadmin"
     S3_ADDRESSING_STYLE: "virtual_host"
+  needs: []
   cache:
     key: ${CACHE_KEY}
+    fallback_keys:
+      - ${CI_DEFAULT_BRANCH}-v1
+    policy: pull
     paths:
       - _build
       - deps
@@ -371,6 +385,8 @@ build_images:
   rules:
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH == "main"
+  # Builds from the Dockerfile alone
+  dependencies: []
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
