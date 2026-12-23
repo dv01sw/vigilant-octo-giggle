@@ -17,6 +17,21 @@ require Logger
 #
 # Alternatively, you can use `mix phx.gen.release` to generate a `bin/server`
 # script that automatically sets the env var above.
+# Live reload patterns are only read at runtime. They are kept out of the
+# compile-time config because compiled regexes are references since OTP 28:
+# there they never compare equal, so Mix recompiles the whole app whenever a
+# config file is newer than the build (every CI checkout).
+if config_env() == :dev do
+  config :case_manager, CaseManagerWeb.Endpoint,
+    live_reload: [
+      patterns: [
+        ~r"priv/static/(?!uploads/).*(js|css|png|jpeg|jpg|gif|svg)$",
+        ~r"priv/gettext/.*(po)$",
+        ~r"lib/.*(ex|heex)$"
+      ]
+    ]
+end
+
 if System.get_env("PHX_SERVER") do
   config :case_manager, CaseManagerWeb.Endpoint, server: true
 end

@@ -27,6 +27,13 @@ variables:
   CI_WALLABY_CACHE_IMAGE: $CI_REGISTRY_IMAGE/cache/ci-wallaby
   CACHE_KEY: $CI_COMMIT_REF_SLUG-v1
   AST_ENABLE_MR_PIPELINES: "true"
+  # config/test.exs reads these at compile time. They must be the same in
+  # compile and in the jobs that reuse its _build/test, or Mix sees changed
+  # config and recompiles the whole app.
+  POSTGRES_DB: phx_gitlab_ci_cd_test
+  POSTGRES_HOST: postgres
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: "postgres"
 
 .mr-or-default-rules: &mr-or-default-rules
   rules:
@@ -47,8 +54,12 @@ include:
   - template: Jobs/SAST.gitlab-ci.yml
 
 sobelow-sast:
+  needs: []
   tags:
     - saas-linux-large-amd64
+
+semgrep-sast:
+  needs: []
 
 build_ci_image_elixir:
   stage: ci-images
@@ -114,11 +125,10 @@ compile:
       - deps
   script:
     - mix deps.get --no-archives-check
-    # The cached _build can hold deps compiled for other versions (e.g. when
-    # several dependency MRs land at once). deps.get only checks deps/, so
-    # recompile stale deps; this is a no-op when nothing changed.
-    - mix deps.compile
-    - MIX_ENV=test mix deps.compile
+    # mix compile also rebuilds deps whose build in the cached _build is stale
+    # (it checks each dep against mix.lock), so no explicit deps.compile is
+    # needed. A bare deps.compile would rebuild every dep and force a full
+    # recompile of the app.
     - mix compile --warnings-as-errors
     - MIX_ENV=test mix compile
 
@@ -135,10 +145,6 @@ unittest:
     - name: postgis/postgis:17-3.4-alpine
       alias: postgres
   variables:
-    POSTGRES_DB: phx_gitlab_ci_cd_test
-    POSTGRES_HOST: postgres
-    POSTGRES_USER: postgres
-    POSTGRES_PASSWORD: "postgres"
     MIX_ENV: "test"
   script:
     - mix ecto.create --quiet --no-compile
@@ -159,10 +165,6 @@ livemap-feature:
     - name: postgis/postgis:17-3.4-alpine
       alias: postgres
   variables:
-    POSTGRES_DB: phx_gitlab_ci_cd_test
-    POSTGRES_HOST: postgres
-    POSTGRES_USER: postgres
-    POSTGRES_PASSWORD: "postgres"
     MIX_ENV: "test"
     WALLABY_CHROME_BINARY: "/usr/bin/chromium"
     WALLABY_CHROMEDRIVER_PATH: "/usr/bin/chromedriver"
@@ -204,6 +206,8 @@ livemap-feature:
 
 lint:
   stage: test
+  # Uses its own cache, not compile's artifacts
+  needs: []
   image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
@@ -217,11 +221,12 @@ lint:
       - deps
   script:
     - mix deps.get --no-archives-check
-    - mix deps.compile
     - mix format --check-formatted
 
 static-analysis:
   stage: test
+  # Uses its own cache, not compile's artifacts
+  needs: []
   image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
@@ -235,7 +240,6 @@ static-analysis:
       - deps
   script:
     - mix deps.get --no-archives-check
-    - mix deps.compile
     - mix credo --all
 
 s3-integration:
@@ -251,10 +255,6 @@ s3-integration:
       command: ["server", "/data", "--console-address", ":9001"]
   variables:
     FF_NETWORK_PER_BUILD: "true"
-    POSTGRES_DB: phx_gitlab_ci_cd_test
-    POSTGRES_HOST: postgres
-    POSTGRES_USER: postgres
-    POSTGRES_PASSWORD: "postgres"
     MIX_ENV: "test"
     MINIO_ROOT_USER: "minioadmin"
     MINIO_ROOT_PASSWORD: "minioadmin"
@@ -285,6 +285,8 @@ s3-integration:
 
 dialyzer:
   stage: test
+  # Uses its own cache, not compile's artifacts
+  needs: []
   image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
@@ -309,13 +311,14 @@ dialyzer:
         - priv/plts
   script:
     - mix deps.get --no-archives-check
-    - mix deps.compile
     - mkdir -p priv/plts
     - mix dialyzer --plt
     - mix dialyzer --format short
 
 js-test:
   stage: test
+  # Uses its own cache, not compile's artifacts
+  needs: []
   image: node:26
   <<: *mr-or-default-rules
   tags:
@@ -333,6 +336,8 @@ js-test:
 
 js-lint:
   stage: test
+  # Uses its own cache, not compile's artifacts
+  needs: []
   image: node:26
   <<: *mr-or-default-rules
   tags:
