@@ -87,6 +87,8 @@ defmodule CaseManagerWeb.Router do
         {CaseManagerWeb.UserAuth, :ensure_docs},
         Permit.Phoenix.LiveView.AuthorizeHook
       ] do
+      live "/actors/similarity-merge", CaseManagerWeb.ActorLive.SimilarityMerge, :similarity_merge
+
       CaseManager.Plugins.install_live_routes(:docs)
     end
   end
@@ -139,7 +141,6 @@ defmodule CaseManagerWeb.Router do
 
       live "/actors", ActorLive.Index, :index
       live "/actors/new", ActorLive.Index, :new
-      live "/actors/similarity-merge", ActorLive.SimilarityMerge, :similarity_merge
       live "/actors/:id/edit", ActorLive.Index, :edit
 
       live "/actors/:id", ActorLive.Show, :show

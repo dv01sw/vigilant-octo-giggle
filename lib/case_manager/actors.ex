@@ -236,6 +236,9 @@ defmodule CaseManager.Actors do
 
   """
 
+  def merge_actors(%Actor{} = from, %Actor{} = into) when from.id == into.id,
+    do: {:error, "Cannot merge an actor with itself"}
+
   # sobelow_skip ["DOS.BinToAtom"]
   def merge_actors(%Actor{} = from, %Actor{} = into) do
     multi = Ecto.Multi.new()

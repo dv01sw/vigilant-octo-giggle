@@ -10,7 +10,7 @@ defmodule CaseManagerWeb.ActorLive.MergeComponent do
         Merge Actor into {@actor.name}
       </.header>
 
-      <.simple_form for={@form} phx-submit="merge" phx-target={@myself}>
+      <.simple_form for={@form} id="actor-merge-form" phx-submit="merge" phx-target={@myself}>
         <div class="max-w-lg">
           <.input
             field={@form[:actor_ids]}
@@ -66,16 +66,7 @@ defmodule CaseManagerWeb.ActorLive.MergeComponent do
       actor_ids
       |> Enum.map(&String.to_integer/1)
       |> Enum.reduce_while(:ok, fn from_id, _acc ->
-        try do
-          from_actor = Actors.get_actor!(from_id)
-
-          case Actors.merge_actors(from_actor, socket.assigns.actor) do
-            {:ok, _} -> {:cont, :ok}
-            {:error, _, _, _} -> {:halt, :error}
-          end
-        rescue
-          Ecto.NoResultsError -> {:halt, :not_found}
-        end
+        merge_actor(from_id, socket.assigns.actor)
       end)
 
     case results do
@@ -90,10 +81,26 @@ defmodule CaseManagerWeb.ActorLive.MergeComponent do
          socket
          |> put_flash(:error, "Actor not found")}
 
+      {:error, message} ->
+        form = to_form(%{"actor_ids" => ""}, errors: [actor_ids: {message, []}])
+        {:noreply, assign(socket, :form, form)}
+
       :error ->
         {:noreply,
          socket
          |> put_flash(:error, "Error merging actors")}
     end
+  end
+
+  defp merge_actor(from_id, into_actor) do
+    from_actor = Actors.get_actor!(from_id)
+
+    case Actors.merge_actors(from_actor, into_actor) do
+      {:ok, _} -> {:cont, :ok}
+      {:error, _} = error -> {:halt, error}
+      {:error, _, _, _} -> {:halt, :error}
+    end
+  rescue
+    Ecto.NoResultsError -> {:halt, :not_found}
   end
 end
