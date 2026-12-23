@@ -168,13 +168,20 @@ defmodule CaseManagerWeb.LiveMap.Show do
 
   @impl true
   # The client asks for every track once its map is ready and after each reconnect,
-  # and merges them into the tracks it keeps in the browser for offline use.
+  # and replaces the browser's offline cache with the current snapshot.
   def handle_event("request_full_tracks", _params, socket) do
-    tracks = CaseManager.LivePositionsService.get_all_tracks_snapshot()
+    tracks =
+      case CaseManager.LivePositionsService.get_all_tracks_snapshot() do
+        {:ok, tracks} ->
+          Logger.info(
+            "[#{DateTime.utc_now()}] Tracks loaded from LivePositionsService: #{length(tracks)} tracks"
+          )
 
-    Logger.info(
-      "[#{DateTime.utc_now()}] Tracks loaded from LivePositionsService: #{length(tracks)} tracks"
-    )
+          tracks
+
+        {:error, _reason} ->
+          nil
+      end
 
     {:noreply, push_event(socket, "full_tracks_snapshot", %{tracks: tracks})}
   end

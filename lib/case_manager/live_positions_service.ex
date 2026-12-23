@@ -176,7 +176,7 @@ defmodule CaseManager.LivePositionsService do
     state = %{
       # Cache for ship data
       ships_cache: %{},
-      last_refresh: nil
+      snapshot_complete?: false
     }
 
     # Load initial data
@@ -188,14 +188,18 @@ defmodule CaseManager.LivePositionsService do
     {:ok, state}
   end
 
-  def handle_call(:clear_tracks, _from, _state) do
+  def handle_call(:clear_tracks, _from, state) do
     :ets.delete_all_objects(live_tracks_table())
     :ets.delete_all_objects(grid_index_table())
-    {:reply, :ok, %{last_refresh: nil}}
+    {:reply, :ok, %{state | snapshot_complete?: false}}
+  end
+
+  def handle_call(:all_tracks_snapshot, _from, %{snapshot_complete?: true} = state) do
+    {:reply, {:ok, get_all_tracks()}, state}
   end
 
   def handle_call(:all_tracks_snapshot, _from, state) do
-    {:reply, get_all_tracks(), state}
+    {:reply, {:error, :incomplete}, state}
   end
 
   def handle_info(:load_initial_data, state) do
@@ -567,26 +571,21 @@ defmodule CaseManager.LivePositionsService do
   defp load_tracks(state) do
     Logger.debug("Regular refresh starting")
 
-    new_state =
-      state
-      |> load_and_insert_adsb()
-      |> load_and_insert_ais()
-      |> Map.put(:last_refresh, DateTime.utc_now())
+    adsb_result = load_and_insert_adsb()
+    ais_result = load_and_insert_ais()
 
     rebuild_grid_index()
 
     log_track_stats()
-    new_state
+    %{state | snapshot_complete?: adsb_result == :ok and ais_result == :ok}
   end
 
   # The initial load is queued in init/1. A call to the process waits until that
   # load has finished before returning a snapshot to a (re)connecting map.
   def get_all_tracks_snapshot do
-    if Process.whereis(__MODULE__) do
-      GenServer.call(__MODULE__, :all_tracks_snapshot, :infinity)
-    else
-      get_all_tracks()
-    end
+    GenServer.call(__MODULE__, :all_tracks_snapshot, :infinity)
+  catch
+    :exit, _reason -> {:error, :unavailable}
   end
 
   def get_all_tracks do
@@ -636,7 +635,7 @@ defmodule CaseManager.LivePositionsService do
   end
 
   # TODO: Should we broadcast here?
-  defp load_and_insert_adsb(state) do
+  defp load_and_insert_adsb do
     cutoffs = %{
       adsb: LivePositions.active_cutoff_adsb() |> DateTime.to_unix(),
       other: LivePositions.active_cutoff_adsb_other() |> DateTime.to_unix(),
@@ -656,15 +655,15 @@ defmodule CaseManager.LivePositionsService do
         run_track_hook(%{mode: :history})
 
         Logger.info("Loaded #{length(Map.keys(db_tracks))} ADSB tracks")
+        :ok
 
-      {:error, _} ->
+      {:error, _} = error ->
         Logger.info("Failed to load ADSB tracks, keeping existing state")
+        error
     end
-
-    state
   end
 
-  defp load_and_insert_ais(state) do
+  defp load_and_insert_ais do
     history_cutoffs = %{
       ngo: LivePositions.history_cutoff_ais_ngo() |> DateTime.to_unix(),
       other: LivePositions.history_cutoff_ais() |> DateTime.to_unix()
@@ -683,12 +682,12 @@ defmodule CaseManager.LivePositionsService do
         )
 
         Logger.info("Loaded #{length(ais_tracks_list)} AIS tracks")
+        :ok
 
-      {:error, _} ->
+      {:error, _} = error ->
         Logger.info("Failed to load AIS tracks, keeping existing state")
+        error
     end
-
-    state
   end
 
   defp schedule_refresh do
