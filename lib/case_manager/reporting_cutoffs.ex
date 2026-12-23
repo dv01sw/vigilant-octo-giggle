@@ -16,10 +16,11 @@ defmodule CaseManager.ReportingCutoffs do
 
   @doc "Returns the completion month for a report, or `nil` when it is unconfirmed."
   def get(report) do
-    case Repo.get(ReportingCutoff, report_name!(report)) do
-      nil -> nil
-      %ReportingCutoff{complete_through: complete_through} -> complete_through
-    end
+    from(cutoff in ReportingCutoff,
+      where: cutoff.report == ^report_name!(report),
+      select: cutoff.complete_through
+    )
+    |> Repo.one()
   end
 
   @doc """
