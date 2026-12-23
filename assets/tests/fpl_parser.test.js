@@ -1,7 +1,6 @@
-import { parseFPL } from "../js/fpl_parser.js";
-import { JSDOM } from "jsdom";
+/** @jest-environment jsdom */
 
-globalThis.DOMParser = new JSDOM().window.DOMParser;
+import { parseFPL } from "../js/fpl_parser.js";
 
 const fplXML = `<?xml version="1.0" encoding="utf-8"?>
 <flight-plan xmlns="http://www8.garmin.com/xmlschemas/FlightPlan/v1">
