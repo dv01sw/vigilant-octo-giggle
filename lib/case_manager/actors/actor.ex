@@ -75,7 +75,8 @@ defmodule CaseManager.Actors.Actor do
       :emails
     ])
     |> validate_required([:name])
-    |> validate_length(:mmsi, max: 16)
+    |> validate_length(:mmsi, max: 9)
+    |> validate_format(:mmsi, ~r/^\d+\z/, message: "MMSI should only contain numbers")
     |> validate_length(:icao, max: 6)
     |> validate_format(:icao, ~r/^[A-F0-9]+$/,
       message: "ICAO should be uppercase and contain only numbers and A-F"
