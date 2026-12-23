@@ -75,9 +75,6 @@ RUN mix release
 # the compiled release and other runtime necessities
 FROM ${RUNNER_IMAGE}
 
-ARG COMMIT
-ENV APP_REVISION=$COMMIT
-
 RUN apt-get update -y && \
   apt-get install -y libstdc++6 openssl libncurses6 locales ca-certificates \
   && apt-get clean && rm -f /var/lib/apt/lists/*_*
@@ -100,6 +97,11 @@ ENV MIX_ENV="prod"
 COPY --from=builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/case_manager ./
 
 USER nobody
+
+# Set late: the commit changes every build and would otherwise invalidate the
+# cache for every layer after it
+ARG COMMIT
+ENV APP_REVISION=$COMMIT
 
 # If using an environment that doesn't automatically reap zombie processes, it is
 # advised to add an init process such as tini via `apt-get install`
