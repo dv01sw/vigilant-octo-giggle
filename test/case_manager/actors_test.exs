@@ -69,6 +69,13 @@ defmodule CaseManager.ActorsTest do
   end
 
   describe "merge_actors/2" do
+    test "rejects merging an actor with itself" do
+      actor = actor_fixture()
+
+      assert {:error, "Cannot merge an actor with itself"} = Actors.merge_actors(actor, actor)
+      assert Actors.get_actor!(actor.id).id == actor.id
+    end
+
     test "successfully merges two actors and their associations" do
       # Create two actors
       {:ok, actor1} = Actors.create_actor(%{name: "Original Actor"})

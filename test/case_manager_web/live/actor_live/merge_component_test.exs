@@ -55,6 +55,24 @@ defmodule CaseManagerWeb.ActorLive.MergeComponentTest do
       assert_redirected(view, ~p"/actors/#{actor1.id}")
     end
 
+    test "shows a validation error when merging an actor into itself", %{
+      conn: conn,
+      user: user,
+      actor1: actor1
+    } do
+      {:ok, view, _html} =
+        conn
+        |> log_in_user(user)
+        |> live(~p"/actors/#{actor1.id}/show/merge")
+
+      view
+      |> element("#actor-merge-form")
+      |> render_submit(%{"actor_ids" => to_string(actor1.id)})
+
+      assert has_element?(view, "#actor-merge-form p", "Cannot merge an actor with itself")
+      assert Actors.get_actor!(actor1.id).name == actor1.name
+    end
+
     test "requires authentication", %{conn: conn, actor1: actor1} do
       assert {:error, {:redirect, %{to: path}}} = live(conn, ~p"/actors/#{actor1.id}/show/merge")
       assert path =~ ~p"/users/log-in"
