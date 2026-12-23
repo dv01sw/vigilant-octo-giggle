@@ -15,6 +15,8 @@ defmodule Datasources.Parsers.DateParser do
   """
   def parse_date!(date_string, time_string \\ nil, opts \\ [])
 
+  def parse_date!(nil, _, _), do: raise("Invalid date/time: :invalid_date_string")
+
   def parse_date!(date_string, time_string, opts) do
     case parse_date(date_string, time_string, opts) do
       {:ok, datetime} -> datetime
