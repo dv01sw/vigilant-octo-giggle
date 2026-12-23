@@ -363,6 +363,7 @@ build_images:
       --context "${CI_PROJECT_DIR}"
       --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
       --destination "${IMAGE_TAG}"
+      --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}"
       --build-arg COMMIT="${CI_COMMIT_SHORT_SHA}"
       --cache=true
       --cache-repo="${IMAGE_NAME_CACHE}"

@@ -15,6 +15,9 @@ defmodule CaseManagerWeb.Endpoint do
     websocket: [connect_info: [session: @session_options], compress: true],
     longpoll: [connect_info: [session: @session_options]]
 
+  # Unauthenticated liveness endpoint for container health checks.
+  plug CaseManagerWeb.HealthPlug
+
   # Serve at "/" the static files from "priv/static" directory.
   #
   # You should set gzip to true if you are running phx.digest
