@@ -115,6 +115,10 @@ compile:
   # use cache to speed up subsequent builds
   cache:
     key: ${CACHE_KEY}
+    # A new branch has no cache yet: start from main's instead of from
+    # scratch. Only this job's own key is written back.
+    fallback_keys:
+      - ${CI_DEFAULT_BRANCH}-v1
     paths:
       - _build
       - deps
@@ -215,6 +219,8 @@ lint:
   # use cache
   cache:
     key: ${CACHE_KEY}
+    fallback_keys:
+      - ${CI_DEFAULT_BRANCH}-v1
     policy: pull
     paths:
       - _build
@@ -234,6 +240,8 @@ static-analysis:
   # use cache
   cache:
     key: ${CACHE_KEY}
+    fallback_keys:
+      - ${CI_DEFAULT_BRANCH}-v1
     policy: pull
     paths:
       - _build
@@ -244,7 +252,7 @@ static-analysis:
 
 s3-integration:
   stage: test
-  image: elixir:1.20-otp-29
+  image: $CI_ELIXIR_IMAGE
   tags:
     - saas-linux-large-amd64
   services:
@@ -272,8 +280,6 @@ s3-integration:
       - _build
       - deps
   script:
-    - mix local.hex --force
-    - mix local.rebar --force
     - mix deps.get
     - mix ecto.setup
     - mix test --include s3_integration --only s3_integration
@@ -293,6 +299,8 @@ dialyzer:
     - saas-linux-large-amd64
   cache:
     - key: ${CACHE_KEY}
+      fallback_keys:
+        - ${CI_DEFAULT_BRANCH}-v1
       policy: pull
       paths:
         - _build
@@ -319,7 +327,7 @@ js-test:
   stage: test
   # Uses its own cache, not compile's artifacts
   needs: []
-  image: node:26
+  image: node:26-slim
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
@@ -338,7 +346,7 @@ js-lint:
   stage: test
   # Uses its own cache, not compile's artifacts
   needs: []
-  image: node:26
+  image: node:26-slim
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
