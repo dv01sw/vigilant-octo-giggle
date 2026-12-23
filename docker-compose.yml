@@ -1,14 +1,17 @@
 services:
   postgres-db:
-    image: postgis/postgis:17-3.5
+    image: postgis/postgis:19-3.7
     restart: always
     expose:
       - 5432
     environment:
       - POSTGRES_USER=$CASE_DB_USER
       - POSTGRES_PASSWORD=$CASE_DB_PASSWORD
+      - POSTGRES_DB=$CASE_DB
     volumes:
-      - ./.postgres:/var/lib/postgresql/data
+      # PostgreSQL 18+ images keep data in /var/lib/postgresql/<major>/docker.
+      # Installs from before PostgreSQL 19 used ./.postgres: see POSTGRES_UPGRADE.md.
+      - ./.postgres-data:/var/lib/postgresql
     command: >
       -c ssl=on
       -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem

@@ -142,7 +142,7 @@ unittest:
     - job: compile
       artifacts: true
   services:
-    - name: postgis/postgis:17-3.4-alpine
+    - name: postgis/postgis:19-3.7-alpine
       alias: postgres
   variables:
     MIX_ENV: "test"
@@ -162,7 +162,7 @@ livemap-feature:
     - job: compile
       artifacts: true
   services:
-    - name: postgis/postgis:17-3.4-alpine
+    - name: postgis/postgis:19-3.7-alpine
       alias: postgres
   variables:
     MIX_ENV: "test"
@@ -248,7 +248,7 @@ s3-integration:
   tags:
     - saas-linux-large-amd64
   services:
-    - name: postgis/postgis:17-3.4-alpine
+    - name: postgis/postgis:19-3.7-alpine
       alias: postgres
     - name: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
       alias: test-bucket.minio
