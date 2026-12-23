@@ -1,4 +1,17 @@
-FROM elixir:1.20-otp-29
+FROM elixir:1.20-otp-29-slim
+
+# Every CI job pulls this image, so it starts from the slim variant (about
+# half the size of the full image, even with these tools) and adds only what
+# building the deps needs: git for git deps, a C toolchain and cmake for NIFs
+# (bcrypt_elixir, ezstd), and CA certificates for downloads of precompiled
+# NIFs.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      build-essential \
+      ca-certificates \
+      cmake \
+      git && \
+    rm -rf /var/lib/apt/lists/*
 
 RUN mix local.hex --force && \
     mix local.rebar --force
