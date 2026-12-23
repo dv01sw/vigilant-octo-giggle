@@ -158,8 +158,7 @@ defmodule CaseManagerWeb.Components.NavigationComponent do
       ]
   end
 
-  defp core_nav_items(%User{role: role})
-       when role in [:documentation, :documentation_light] do
+  defp core_nav_items(%User{role: :documentation}) do
     all_cases() ++
       places_actors() ++
       [
