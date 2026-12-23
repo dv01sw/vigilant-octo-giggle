@@ -7,8 +7,6 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
   import CaseManager.ActorsFixtures
   alias CaseManager.Cases
 
-  require Logger
-
   @endpoint CaseManagerWeb.Endpoint
   describe "ActorSelectComponent" do
     setup [:login_admin]
