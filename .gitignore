@@ -79,3 +79,6 @@ config/dynamic/runtime.exs
 .expert/*
 .dexter.db*
 .direnv/*
+
+# Dialyzer PLTs
+/priv/plts/

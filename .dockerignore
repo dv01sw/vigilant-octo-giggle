@@ -47,3 +47,4 @@ erl_crash.dump
 
 # Postgres data dir from compose
 .postgres
+/priv/plts/

@@ -289,17 +289,30 @@ dialyzer:
   <<: *mr-or-default-rules
   tags:
     - saas-linux-large-amd64
-  # use cache
   cache:
-    key: ${CACHE_KEY}
-    policy: pull
-    paths:
-      - _build
-      - deps
+    - key: ${CACHE_KEY}
+      policy: pull
+      paths:
+        - _build
+        - deps
+    # PLTs only change when deps or the Elixir/OTP version change. Rebuilding
+    # them is the slow part of dialyzer, so keep them in their own cache that
+    # this job writes back to.
+    - key:
+        prefix: dialyzer-plt-elixir-1.20-otp-29
+        files:
+          - mix.lock
+      fallback_keys:
+        - dialyzer-plt-elixir-1.20-otp-29
+      policy: pull-push
+      paths:
+        - priv/plts
   script:
     - mix deps.get --no-archives-check
     - mix deps.compile
-    - mix dialyzer
+    - mkdir -p priv/plts
+    - mix dialyzer --plt
+    - mix dialyzer --format short
 
 js-test:
   stage: test
