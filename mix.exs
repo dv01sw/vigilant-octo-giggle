@@ -44,7 +44,12 @@ defmodule CaseManager.MixProject do
         ],
         summary: [threshold: 70]
       ],
-      dialyzer: [plt_add_apps: [:mix]]
+      dialyzer: [
+        plt_add_apps: [:mix],
+        # Keep PLTs in one folder so CI can cache them between runs
+        plt_core_path: "priv/plts",
+        plt_local_path: "priv/plts"
+      ]
     ]
   end
 
