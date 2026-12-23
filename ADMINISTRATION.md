@@ -148,6 +148,54 @@ Available dynamic config keys:
 - `config :case_manager, :security, deactivate_accounts_inactivity: days`
   controls automatic account inactivity. The default is `90`.
 
+## User Roles and Permissions
+
+Access to cases, events, and related resources is controlled by the user's
+role (see `CaseManager.Auth.Permissions`). The following roles exist:
+
+- `admin`: full access to all resources, including user management and all
+  attachments.
+- `ops_admin`: full access to cases, places, actors, zones, mail templates,
+  events, positions, and tags, but no user management.
+- `documentation`: full access to cases, places, actors, events, positions,
+  and passengers; read access to zones and mail templates; no user
+  management. Can set every case status.
+- `ops`: read, create, and update cases; read and create positions; read
+  access to places, actors, and events; create events. No access to zones,
+  mail templates, tags, or passengers.
+- `commenter`: read access to cases, positions, places, actors, zones, mail
+  templates, tags, and events; can create events.
+- `readonly`: read access to cases, places, actors, events, positions,
+  passengers, and tags. No write access.
+- `user`: legacy role scheduled for removal. Broad access similar to
+  `documentation`.
+- `api`: used for REST API token access. Holds no regular UI permissions.
+- `map_only`: holds no resource permissions. Users with this
+  role cannot open any case, event, or resource page. However, the live map
+  is available to them, so they can see all cases on the map that have status `open` and either occurred or
+  recorded a position within the last 24 hours (see
+  `CaseManager.Cases.list_current_cases/0`), including each shown case's
+  complete stored position history. Cases disappear from the map once they
+  are closed or no longer have recent activity. All other case pages remain
+  subject to the normal role-based permission checks.
+
+Only `admin` and `documentation` roles are considered documentation users
+and can reach the documentation-only routes. All roles except `map_only` are
+regular users for the application routes.
+
+Case status changes are restricted by role: only `admin` and `documentation`
+users can set every case status. All other roles can only set `open` and
+`ready_for_documentation` (plus a case's existing status).
+
+## Enabling Database TLS Certificate Verification
+
+By default, both database connections (`CaseManager.Repo` for the main
+database and `CaseManager.LivePositionsRepo` for live positions) enable TLS
+encryption but don't pin a specific server certificate.
+
+To pin TLS to a specific certificate, you need to override the `ssl` option for the desired repository in the deployment's runtime config (`/app/runtime.exs`, mounted
+from `config/overlay/runtime.exs` in the provided Compose setup).
+
 ## Environment Parameters
 
 These environment variables are read by release runtime config or the provided
