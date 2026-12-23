@@ -17,6 +17,13 @@ workflow:
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - when: never
+  # A new commit on the same branch cancels the running pipeline of the
+  # previous one, except for jobs marked interruptible: false.
+  auto_cancel:
+    on_new_commit: interruptible
+
+default:
+  interruptible: true
 
 variables:
   IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
@@ -63,6 +70,9 @@ semgrep-sast:
 
 build_ci_image_elixir:
   stage: ci-images
+  # Runs only on the push that changes its Dockerfile, so a cancelled build
+  # would not be retried by the next pipeline.
+  interruptible: false
   tags:
     - saas-linux-large-amd64
   image:
@@ -83,6 +93,9 @@ build_ci_image_elixir:
 
 build_ci_image_wallaby:
   stage: ci-images
+  # Runs only on the push that changes its Dockerfile, so a cancelled build
+  # would not be retried by the next pipeline.
+  interruptible: false
   tags:
     - saas-linux-large-amd64
   image:
