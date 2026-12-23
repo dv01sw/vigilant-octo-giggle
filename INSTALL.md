@@ -94,6 +94,9 @@ config :case_manager, :valid_case_prefixes, ["FOO", "BAR"]
 
 - For production user administration and runtime configuration details, see
   [ADMINISTRATION.md](ADMINISTRATION.md).
+- Installs from before PostgreSQL 19 (data in `./.postgres`) must migrate their
+  database before using the current `docker-compose.yml`: see
+  [POSTGRES_UPGRADE.md](POSTGRES_UPGRADE.md).
 - If you need to regenerate the file, remove or rename the existing `.env` first.
 - The default worker configuration is empty.
 - For local development, use [CONTRIBUTING.md](CONTRIBUTING.md).

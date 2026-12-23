@@ -69,6 +69,7 @@ config/dynamic/runtime.exs
 .env-script
 .envrc
 /.postgres/
+/.postgres-data/
 127.0.0.1:9050
 
 .DS_Store
