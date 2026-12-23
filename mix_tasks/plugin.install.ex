@@ -52,17 +52,19 @@ defmodule Mix.Tasks.Plugin.Install do
     if excluded != [] and opts[:all] != true, do: Mix.raise("--exclude requires -a")
 
     [repo | selection] = positional
-    temp = Path.join(System.tmp_dir!(), "ccm-plugins-#{System.unique_integer([:positive])}")
 
-    source =
+    {source, checkout_parent} =
       if File.dir?(repo) do
-        Path.expand(repo)
+        {Path.expand(repo), nil}
       else
+        parent = create_checkout_parent!()
+        temp = Path.join(parent, "checkout")
+
         {output, status} =
           System.cmd("git", ["clone", "--quiet", repo, temp], stderr_to_stdout: true)
 
         if status != 0, do: Mix.raise("cannot clone plugin repository: #{output}")
-        temp
+        {temp, parent}
       end
 
     try do
@@ -82,7 +84,17 @@ defmodule Mix.Tasks.Plugin.Install do
         run_mix!(["ecto.migrate"])
       end
     after
-      if source == temp, do: File.rm_rf!(temp)
+      if checkout_parent, do: File.rm_rf!(checkout_parent)
+    end
+  end
+
+  defp create_checkout_parent! do
+    template = Path.expand("ccm-plugins-XXXXXXXXXXXX", System.tmp_dir!())
+
+    # mktemp creates the directory with owner-only permissions in one operation.
+    case System.cmd("mktemp", ["-d", template], stderr_to_stdout: true) do
+      {path, 0} -> String.replace_suffix(path, "\n", "")
+      {output, _status} -> Mix.raise("cannot create plugin checkout directory: #{output}")
     end
   end
 
