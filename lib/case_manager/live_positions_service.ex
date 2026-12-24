@@ -278,23 +278,11 @@ defmodule CaseManager.LivePositionsService do
     {:noreply, state}
   end
 
-  # Receive events from PositionFetcher and update ADSB tracks
-  def handle_info({:positions_fetched, aircrafts}, state) do
-    updates =
-      Enum.map(aircrafts, fn ac ->
-        process_incoming_adsb_position(
-          %{
-            icao: ac.icao,
-            lat: ac.lat,
-            lon: ac.lon,
-            timestamp: round(ac.timestamp)
-          },
-          source: :feed,
-          is_iridium: false
-        )
-      end)
-
-    broadcast_batch(updates)
+  # Receive events from the position fetcher plugins and update ADSB and AIS tracks
+  def handle_info({:positions_fetched, positions}, state) do
+    positions
+    |> Enum.map(&process_fetched_position/1)
+    |> broadcast_batch()
 
     {:noreply, state}
   end
@@ -324,6 +312,25 @@ defmodule CaseManager.LivePositionsService do
       nil -> result
       result -> {:new, result}
     end
+  end
+
+  defp process_fetched_position(%{icao: icao, lat: lat, lon: lon, timestamp: timestamp}) do
+    process_incoming_adsb_position(
+      %{icao: icao, lat: lat, lon: lon, timestamp: round(timestamp)},
+      source: :feed,
+      is_iridium: false
+    )
+  end
+
+  defp process_fetched_position(
+         %{source_id: source_id, lat: lat, lon: lon, timestamp: timestamp} = ship
+       ) do
+    name = if ship[:name] in [nil, ""], do: source_id, else: ship.name
+
+    nil
+    |> retrieve_track(source_id, type: :ship, name: name)
+    |> add_position(%{lat: lat, lon: lon, timestamp: timestamp})
+    |> store_track()
   end
 
   def handle_incoming_adsb_position(state, new_position, opts) do
