@@ -152,7 +152,11 @@ unittest:
     - saas-linux-large-amd64
   # Compiles from the cache itself instead of waiting for compile's
   # artifacts: with a warm cache that takes seconds, waiting took a minute.
-  needs: []
+  # Waits for the CI image when this pipeline rebuilds it, so it does not
+  # run on the old image. optional: the build job is often absent.
+  needs:
+    - job: build_ci_image_elixir
+      optional: true
   cache:
     key: ${CACHE_KEY}
     fallback_keys:
@@ -181,7 +185,10 @@ livemap-feature:
   tags:
     - saas-linux-large-amd64
   # Compiles from the cache itself, like unittest.
-  needs: []
+  # Waits for a CI image rebuild, like unittest.
+  needs:
+    - job: build_ci_image_wallaby
+      optional: true
   services:
     - name: postgis/postgis:19-3.7-alpine
       alias: postgres
@@ -234,7 +241,10 @@ livemap-feature:
 lint:
   stage: test
   # Uses its own cache, not compile's artifacts
-  needs: []
+  # Waits for a CI image rebuild, like unittest.
+  needs:
+    - job: build_ci_image_elixir
+      optional: true
   image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
@@ -255,7 +265,10 @@ lint:
 static-analysis:
   stage: test
   # Uses its own cache, not compile's artifacts
-  needs: []
+  # Waits for a CI image rebuild, like unittest.
+  needs:
+    - job: build_ci_image_elixir
+      optional: true
   image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
@@ -319,7 +332,10 @@ s3-integration:
 dialyzer:
   stage: test
   # Uses its own cache, not compile's artifacts
-  needs: []
+  # Waits for a CI image rebuild, like unittest.
+  needs:
+    - job: build_ci_image_elixir
+      optional: true
   image: $CI_ELIXIR_IMAGE
   <<: *mr-or-default-rules
   tags:
