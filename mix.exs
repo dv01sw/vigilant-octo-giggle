@@ -151,7 +151,7 @@ defmodule CaseManager.MixProject do
       {:permit_ecto, "~> 0.3.0"},
       {:permit_phoenix, "~> 0.5.0"},
       {:ex_cldr_dates_times, "~> 2.0"},
-      {:ex_doc, "~> 0.40.0", only: :dev, runtime: false, warn_if_outdated: true},
+      {:ex_doc, "~> 0.40.0", runtime: false, override: true, warn_if_outdated: true},
       {:wallaby, "~> 0.30", runtime: false, only: :test},
       {:jason, "~> 1.4"}
     ]
