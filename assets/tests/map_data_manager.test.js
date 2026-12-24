@@ -135,7 +135,7 @@ describe("MapDataManager initial track loading state", () => {
     expect(hook.setTracksLoading).toHaveBeenCalledWith(false);
   });
 
-  it("clears the loading indicator on an empty full snapshot and retries", async () => {
+  it("clears the loading indicator on an empty full snapshot", async () => {
     const hook = buildHook(["live_tracks"]);
     const map = buildMap();
     const manager = new MapDataManager(hook, map);
@@ -148,7 +148,7 @@ describe("MapDataManager initial track loading state", () => {
 
       expect(manager.awaitingInitialTracks).toBe(false);
       expect(hook.setTracksLoading).toHaveBeenCalledWith(false);
-      expect(manager.fullSyncRetryTimer).not.toBeNull();
+      expect(manager.fullSyncRetryTimer).toBeNull();
     } finally {
       manager.destroy();
     }

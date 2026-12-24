@@ -6,6 +6,7 @@ defmodule CaseManager.LivePositionsServiceTest do
   alias CaseManager.LivePositionsService
   import CaseManager.LivePositionsFixtures
   import CaseManager.ActorsFixtures
+  import Mock
 
   setup do
     # Create test ships using fixtures
@@ -96,9 +97,23 @@ defmodule CaseManager.LivePositionsServiceTest do
     }
     |> notify_insert()
 
-    snapshot = LivePositionsService.get_all_tracks_snapshot()
+    assert {:ok, snapshot} = LivePositionsService.get_all_tracks_snapshot()
     assert Enum.any?(snapshot, &(&1.id == "SNAP123"))
     assert Enum.sort(snapshot) == Enum.sort(LivePositionsService.get_all_tracks())
+  end
+
+  for query <- [:list_recent_adsb_positions, :list_recent_ais_positions] do
+    test "a snapshot stays incomplete when #{query} fails and recovers after a refresh" do
+      mocks = [{unquote(query), fn -> raise "position query failed" end}]
+
+      with_mock CaseManager.LivePositions, [:passthrough], mocks do
+        start_service()
+        assert {:error, :incomplete} = LivePositionsService.get_all_tracks_snapshot()
+      end
+
+      send(LivePositionsService, :refresh_data)
+      assert {:ok, []} = LivePositionsService.get_all_tracks_snapshot()
+    end
   end
 
   test "handles an AIS insert notification" do

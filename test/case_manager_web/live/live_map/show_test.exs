@@ -1,6 +1,7 @@
 defmodule CaseManagerWeb.LiveMap.ShowTest do
-  use ExUnit.Case, async: true
+  use CaseManager.DataCase, async: false
 
+  alias CaseManager.LivePositionsService
   alias CaseManagerWeb.LiveMap.Show
 
   test "shows map tool errors safely" do
@@ -19,14 +20,22 @@ defmodule CaseManagerWeb.LiveMap.ShowTest do
     end
   end
 
-  test "answers a full tracks request with a snapshot for the browser cache" do
+  test "answers a full tracks request with an empty snapshot after a successful load" do
+    start_supervised!({LivePositionsService, subscribe_to_db?: false})
     socket = %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}}}
 
     assert {:noreply, socket} = Show.handle_event("request_full_tracks", %{}, socket)
 
-    assert [["full_tracks_snapshot", %{tracks: tracks}]] =
+    assert [["full_tracks_snapshot", %{tracks: []}]] =
              Phoenix.LiveView.Utils.get_push_events(socket)
+  end
 
-    assert is_list(tracks)
+  test "answers a full tracks request with null when the service is unavailable" do
+    socket = %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}}}
+
+    assert {:noreply, socket} = Show.handle_event("request_full_tracks", %{}, socket)
+
+    assert [["full_tracks_snapshot", %{tracks: nil}]] =
+             Phoenix.LiveView.Utils.get_push_events(socket)
   end
 end

@@ -1,6 +1,8 @@
 /** @jest-environment jsdom */
 
 import { MapDataManager } from "../js/map_data_manager.js";
+import { PositionStore } from "../js/position_store.js";
+import { MemoryBackend } from "../js/idb.js";
 
 function setup(store, hookExtras = {}) {
   const handlers = {};
@@ -12,7 +14,7 @@ function setup(store, hookExtras = {}) {
     pushIfConnected: jest.fn(),
     ...hookExtras,
   };
-  const map = { getSource: () => null };
+  const map = { getSource: () => null, isStyleLoaded: () => true };
   const manager = new MapDataManager(hook, map, store);
   return { handlers, hook, manager };
 }
@@ -27,7 +29,27 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test("an empty reconnect snapshot preserves cached positions until data arrives", async () => {
+test("an empty full snapshot clears cached positions and updates the map", async () => {
+  const cachedTrack = { id: "ship-1", type: "ship", name: "Rescue", positions: [[100, 35, 12]] };
+  const store = {
+    initialTracksPromise: Promise.resolve([cachedTrack]),
+    replaceTracks: jest.fn().mockResolvedValue([]),
+  };
+  const { handlers, manager } = setup(store);
+
+  try {
+    await manager.ready;
+    await handlers.full_tracks_snapshot({ tracks: [] });
+    expect(store.replaceTracks).toHaveBeenCalledWith([]);
+    expect(manager.tracksData).toEqual({});
+    expect(manager.latestPositionsCache).toEqual({});
+    expect(window.requestAnimationFrame).toHaveBeenCalled();
+  } finally {
+    manager.destroy();
+  }
+});
+
+test("an unavailable snapshot preserves cached positions until data arrives", async () => {
   jest.useFakeTimers();
   const cachedTrack = { id: "ship-1", type: "ship", name: "Rescue", positions: [[100, 35, 12]] };
   const store = {
@@ -39,7 +61,7 @@ test("an empty reconnect snapshot preserves cached positions until data arrives"
   try {
     await manager.ready;
     expect(hook.setTracksLoading).toHaveBeenCalledWith(false);
-    await handlers.full_tracks_snapshot({ tracks: [] });
+    await handlers.full_tracks_snapshot({ tracks: null });
     expect(manager.tracksData["ship-1"].positions).toEqual([[100, 35, 12]]);
     expect(store.replaceTracks).not.toHaveBeenCalled();
     expect(manager.fullSyncRetryTimer).not.toBeNull();
@@ -57,19 +79,63 @@ test("an empty reconnect snapshot preserves cached positions until data arrives"
   }
 });
 
-test("a partial reconnect snapshot displays the tracks retained by the store", async () => {
+test("track replies and positions received during replacement use the new snapshot", async () => {
+  const cached = { id: "ship-1", positions: [[100, 35, 12], [90, 34, 11]] };
+  const snapshot = { ...cached, positions: [[100, 35, 12]] };
+  const store = new PositionStore("overlapping-replies", {
+    openDb: (name) => new MemoryBackend(name),
+  });
+  await store.saveTrack(cached);
+  let finishReplacement;
+  const replacement = new Promise((resolve) => { finishReplacement = resolve; });
+  const replaceTracks = store.replaceTracks.bind(store);
+  jest.spyOn(store, "replaceTracks").mockImplementation(async (tracks) => {
+    await replacement;
+    return replaceTracks(tracks);
+  });
+  jest.spyOn(store, "saveTrack");
+  jest.spyOn(store, "applyPosition");
+  const { handlers, manager } = setup(store);
+
+  try {
+    await manager.ready;
+    const fullReply = handlers.full_tracks_snapshot({ tracks: [snapshot] });
+    await Promise.resolve();
+    expect(store.replaceTracks).toHaveBeenCalledWith([snapshot]);
+
+    const viewportReply = handlers.load_tracks({
+      tracks: [{ id: cached.id, positions: [[101, 36, 13]] }],
+    });
+    const positionUpdate = handlers.position_update({
+      id: cached.id, timestamp: 102, lat: 37, lon: 14,
+    });
+    await Promise.resolve();
+    expect(store.saveTrack).not.toHaveBeenCalled();
+    expect(store.applyPosition).not.toHaveBeenCalled();
+
+    finishReplacement();
+    await Promise.all([fullReply, viewportReply, positionUpdate]);
+    const positions = [[102, 37, 14], [101, 36, 13], [100, 35, 12]];
+    expect(await store.loadTracks()).toEqual([{ ...snapshot, positions }]);
+    expect(manager.tracksData[cached.id].positions).toEqual(positions);
+  } finally {
+    manager.destroy();
+  }
+});
+
+test("a full snapshot displays only tracks returned by the store", async () => {
   const oldTrack = { id: "ship-1", positions: [[100, 35, 12]] };
   const newTrack = { id: "ship-2", positions: [[101, 36, 13]] };
   const store = {
     initialTracksPromise: Promise.resolve([oldTrack]),
-    replaceTracks: jest.fn().mockResolvedValue([oldTrack, newTrack]),
+    replaceTracks: jest.fn().mockResolvedValue([newTrack]),
   };
   const { handlers, manager } = setup(store);
 
   try {
     await manager.ready;
     await handlers.full_tracks_snapshot({ tracks: [newTrack] });
-    expect(Object.keys(manager.tracksData).sort()).toEqual(["ship-1", "ship-2"]);
+    expect(Object.keys(manager.tracksData)).toEqual(["ship-2"]);
     expect(store.replaceTracks).toHaveBeenCalledWith([newTrack]);
   } finally {
     manager.destroy();

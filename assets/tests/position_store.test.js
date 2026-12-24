@@ -11,7 +11,7 @@ beforeEach(() => {
   MemoryBackend.databases.clear();
 });
 
-test("keeps cached positions and tracks when a reconnect snapshot is partial", async () => {
+test("full snapshots replace cached tracks and positions", async () => {
   const store = newStore();
   await store.loadTracks();
   store.setConnected(true);
@@ -36,20 +36,42 @@ test("keeps cached positions and tracks when a reconnect snapshot is partial", a
 
   await reopened.replaceTracks([{ ...ship, positions: [[12, 5, 6]] }]);
   const afterSync = await reopened.loadTracks();
-  expect(afterSync.map((track) => track.id).sort()).toEqual(["plane-1", "ship-1"]);
-  expect(afterSync.find((track) => track.id === "ship-1").positions).toEqual([
-    [12, 5, 6], [11, 1, 2], [10, 1, 2],
-  ]);
-  expect(reopened.status()).toMatchObject({ tracks: 2, positions: 4 });
+  expect(afterSync.map((track) => track.id)).toEqual(["ship-1"]);
+  expect(afterSync[0].positions).toEqual([[12, 5, 6]]);
+  expect(reopened.status()).toMatchObject({ tracks: 1, positions: 1 });
 
   await reopened.saveTrack({ ...ship, positions: [[13, 7, 8]] });
   expect((await newStore().loadTracks()).find((track) => track.id === "ship-1").positions)
-    .toHaveLength(4);
+    .toHaveLength(2);
 
   await reopened.applyPosition({
     id: "new-ship", type: "ship", timestamp: 12, lat: 5, lon: 6,
   });
-  expect(reopened.status()).toMatchObject({ tracks: 3, positions: 6 });
+  expect(reopened.status()).toMatchObject({ tracks: 2, positions: 3 });
+});
+
+test("an empty full snapshot clears cached tracks", async () => {
+  const store = newStore();
+  await store.saveTrack({ id: "ship-1", positions: [[1, 0, 0]] });
+
+  expect(await store.replaceTracks([])).toEqual([]);
+  expect(await store.loadTracks()).toEqual([]);
+  expect(store.status()).toMatchObject({ tracks: 0, positions: 0 });
+  expect(store.status().lastSync).toBeTruthy();
+});
+
+test("full replacement clears tracks from another tab without scanning for keys", async () => {
+  const store = newStore();
+  const otherTab = newStore();
+  await store.loadTracks();
+  await otherTab.saveTrack({ id: "another-tab", positions: [[1, 0, 0]] });
+  const getAll = jest.spyOn(store.db, "getAll");
+  const snapshot = [{ id: "snapshot", positions: [[2, 0, 0]] }];
+
+  await store.replaceTracks(snapshot);
+
+  expect(getAll).not.toHaveBeenCalled();
+  expect(await otherTab.loadTracks()).toEqual(snapshot);
 });
 
 test("inserts out-of-order positions by timestamp", async () => {

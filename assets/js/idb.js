@@ -59,15 +59,23 @@ class IndexedDbBackend {
   }
 
   async put(store, value) {
-    return this.putMany(store, [value]);
+    const db = await this.open();
+    const transaction = db.transaction(store, "readwrite");
+    transaction.objectStore(store).put(value);
+    return done(transaction);
   }
 
-  async putMany(store, values, deleteKeys = []) {
+  async replaceAll(store, values) {
     const db = await this.open();
     const transaction = db.transaction(store, "readwrite");
     const objectStore = transaction.objectStore(store);
-    deleteKeys.forEach((key) => objectStore.delete(key));
-    values.forEach((value) => objectStore.put(value));
+    try {
+      objectStore.clear();
+      values.forEach((value) => objectStore.put(value));
+    } catch (error) {
+      transaction.abort();
+      throw error;
+    }
     return done(transaction);
   }
 
@@ -135,13 +143,13 @@ export class MemoryBackend {
   }
 
   async put(store, value) {
-    return this.putMany(store, [value]);
+    this.stores()[store].set(this.keyOf(store, value), clone(value));
   }
 
-  async putMany(store, values, deleteKeys = []) {
-    const target = this.stores()[store];
-    deleteKeys.forEach((key) => target.delete(key));
-    values.forEach((value) => target.set(this.keyOf(store, value), clone(value)));
+  async replaceAll(store, values) {
+    this.stores()[store] = new Map(
+      values.map((value) => [this.keyOf(store, value), clone(value)]),
+    );
   }
 
   async delete(store, key) {

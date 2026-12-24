@@ -99,7 +99,7 @@ export class PositionStore {
     this.emit();
   }
 
-  // IndexedDB operations run one at a time so read-modify-write updates never interleave.
+  // Serialize read-modify-write updates from this PositionStore instance.
   enqueue(operation) {
     const result = this.queue.then(operation);
     this.queue = result.catch((error) => {
@@ -169,37 +169,24 @@ export class PositionStore {
     });
   }
 
-  // Merges a full server snapshot into the cache. Tracks missing from the
-  // snapshot are kept, so a partial snapshot after a reconnect loses nothing.
+  // A full server snapshot replaces the cached tracks and their histories.
   replaceTracks(tracks) {
     this.syncing = true;
     this.emit();
     return this.enqueue(async () => {
       try {
-        const previous = new Map(
-          (await this.db.getAll("tracks")).map((record) => [record.id, record.track]),
-        );
-        const records = tracks.map((track) => {
-          const id = String(track.id);
-          return { id, track: mergeTrack(previous.get(id), track) };
-        });
-        await this.db.putMany("tracks", records);
+        const records = tracks.map((track) => ({ id: String(track.id), track: cleanTrack(track) }));
+        await this.db.replaceAll("tracks", records);
 
         const at = new Date().toISOString();
         await this.db.put("meta", { key: SYNC_KEY, at });
         this.lastSync = at;
 
-        const incoming = new Set(records.map((record) => record.id));
-        const mergedTracks = [
-          ...records.map((record) => record.track),
-          ...[...previous.entries()]
-            .filter(([id]) => !incoming.has(id))
-            .map(([, track]) => track),
-        ];
+        const snapshotTracks = records.map((record) => record.track);
         this.counts = new Map();
-        mergedTracks.forEach((track) => this.setCount(track));
+        snapshotTracks.forEach((track) => this.setCount(track));
         this.error = null;
-        return mergedTracks;
+        return snapshotTracks;
       } finally {
         this.syncing = false;
         this.emit();
