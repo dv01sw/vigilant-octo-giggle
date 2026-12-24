@@ -21,8 +21,23 @@ ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
 FROM ${BUILDER_IMAGE} AS builder
 
 # install build dependencies
-RUN apt-get update -y && apt-get install -y build-essential git nodejs npm \
+RUN apt-get update -y && apt-get install -y build-essential git nodejs npm curl xz-utils \
     && apt-get clean && rm -rf /var/lib/apt/lists/
+
+# Zig for dependencies with Zigler NIFs. Zigler does not download it while
+# compiling; it finds it on PATH.
+ARG ZIG_VERSION=0.16.0
+RUN case "$(uname -m)" in \
+      x86_64) zig_arch=x86_64 zig_sha=70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00 ;; \
+      aarch64) zig_arch=aarch64 zig_sha=ea4b09bfb22ec6f6c6ceac57ab63efb6b46e17ab08d21f69f3a48b38e1534f17 ;; \
+      *) echo "no Zig build for $(uname -m)" >&2; exit 1 ;; \
+    esac && \
+    curl -fsSL -o /tmp/zig.tar.xz \
+      "https://ziglang.org/download/${ZIG_VERSION}/zig-${zig_arch}-linux-${ZIG_VERSION}.tar.xz" && \
+    echo "${zig_sha}  /tmp/zig.tar.xz" | sha256sum -c - && \
+    mkdir -p /opt/zig && tar -xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1 && \
+    rm /tmp/zig.tar.xz
+ENV PATH="/opt/zig:${PATH}"
 
 # prepare build dir
 WORKDIR /app
@@ -48,6 +63,15 @@ COPY config/config.exs config/${MIX_ENV}.exs config/
 COPY config/overlay/runtime.exs.EMPTY config/overlay/runtime.exs
 
 RUN mix deps.compile
+
+# Zigler builds NIFs for the build machine's CPU, which can crash with SIGILL on
+# a server without the same extensions. Dependencies listed here are rebuilt for
+# the baseline CPU of the architecture.
+ARG BASELINE_NIF_DEPS=""
+RUN for dep in ${BASELINE_NIF_DEPS}; do \
+      TARGET_ARCH="$(uname -m)" TARGET_OS=linux TARGET_ABI=gnu \
+        mix deps.compile "${dep}" --force || exit 1; \
+    done
 
 COPY priv priv
 
