@@ -191,10 +191,22 @@ Case status changes are restricted by role: only `admin` and `documentation`
 users can set every case status. All other roles can only set `open` and
 `ready_for_documentation` (plus a case's existing status).
 
-## Database TLS
+## TLS and HTTPS
 
-Both database connections (`CaseManager.Repo` for the main database and
-`CaseManager.LivePositionsRepo` for live positions) use TLS.
+**Web endpoint.** You need to terminate TLS at a reverse proxy (Traefik in the
+provided Compose setup; to serve HTTPS from the app itself, see
+[Using SSL](https://hexdocs.pm/phoenix/using_ssl.html) in the Phoenix docs),
+which forwards requests to the app over HTTP with an `X-Forwarded-Proto` header.
+In production the app trusts that header, redirects plain HTTP requests to HTTPS
+and sends an HSTS header.
+
+Traefik and Caddy set `X-Forwarded-Proto` by default and replace any value sent
+by clients. nginx does neither: set it with
+[`proxy_set_header`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header),
+or every request is seen as HTTP and redirected in a loop.
+
+**Databases.** Both database connections (`CaseManager.Repo` for the main
+database and `CaseManager.LivePositionsRepo` for live positions) use TLS.
 
 - **Bundled `postgres-db` host:** encrypted, but the certificate is not
   verified. This relies on the Compose network being reachable only by trusted
