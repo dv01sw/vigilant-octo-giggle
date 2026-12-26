@@ -191,14 +191,26 @@ Case status changes are restricted by role: only `admin` and `documentation`
 users can set every case status. All other roles can only set `open` and
 `ready_for_documentation` (plus a case's existing status).
 
-## Enabling Database TLS Certificate Verification
+## Database TLS
 
-By default, both database connections (`CaseManager.Repo` for the main
-database and `CaseManager.LivePositionsRepo` for live positions) enable TLS
-encryption but don't pin a specific server certificate.
+Both database connections (`CaseManager.Repo` for the main database and
+`CaseManager.LivePositionsRepo` for live positions) use TLS.
 
-To pin TLS to a specific certificate, you need to override the `ssl` option for the desired repository in the deployment's runtime config (`/app/runtime.exs`, mounted
-from `config/overlay/runtime.exs` in the provided Compose setup).
+- **Bundled `postgres-db` host:** encrypted, but the certificate is not
+  verified. This relies on the Compose network being reachable only by trusted
+  containers on the same host.
+- **Any other host** (for example an external `POS_DATABASE_URL`): the
+  certificate chain is verified against the system trust store and must match
+  the host name in the URL.
+
+To use a private CA or change these settings, override the `ssl` option for the
+repository in the deployment's runtime config (`/app/runtime.exs`, mounted from
+`config/overlay/runtime.exs` in the provided Compose setup), for example:
+
+```elixir
+config :case_manager, CaseManager.LivePositionsRepo,
+  ssl: [cacertfile: "/path/to/ca.crt"]
+```
 
 ## Environment Parameters
 
