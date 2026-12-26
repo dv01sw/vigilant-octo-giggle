@@ -92,8 +92,8 @@ defmodule CaseManager.Accounts.User do
   """
   def generic_changeset(user, attrs, _opts \\ []) do
     user
-    |> cast(attrs, [:name, :email, :color])
-    |> validate_required([:name, :email])
+    |> cast(attrs, [:name, :color])
+    |> validate_required([:name])
   end
 
   @doc """
