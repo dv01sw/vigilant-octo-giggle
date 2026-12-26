@@ -47,6 +47,9 @@ defmodule CaseManagerWeb.AttachmentLiveTest do
              |> form("#attachment-form", attachment: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
 
+      form_live |> form("#attachment-form", attachment: @invalid_attrs) |> render_submit()
+      assert has_element?(form_live, "#attachment-form", "can't be blank")
+
       assert {:ok, index_live, _html} =
                form_live
                |> form("#attachment-form", attachment: @create_attrs)
@@ -72,6 +75,9 @@ defmodule CaseManagerWeb.AttachmentLiveTest do
       assert form_live
              |> form("#attachment-form", attachment: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      form_live |> form("#attachment-form", attachment: @invalid_attrs) |> render_submit()
+      assert has_element?(form_live, "#attachment-form", "can't be blank")
 
       assert {:ok, index_live, _html} =
                form_live

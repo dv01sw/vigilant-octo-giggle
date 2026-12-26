@@ -414,7 +414,8 @@ defmodule CaseManager.GeoTools do
   defp parse_seconds(sec), do: String.to_integer(sec)
 
   defp dms_to_float(deg, min, sec, dir \\ nil) do
-    decimal = deg + min / 60 + sec / 3600
+    magnitude = abs(deg) + min / 60 + sec / 3600
+    decimal = if deg < 0, do: -magnitude, else: magnitude
 
     case dir do
       dir when dir in ["S", "W"] -> -decimal

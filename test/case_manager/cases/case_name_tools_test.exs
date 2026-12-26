@@ -3,6 +3,24 @@ defmodule CaseManager.Cases.CaseNameToolsTest do
   import CaseManager.Cases.CaseNameTools
   alias CaseManager.Cases.CaseNameTools.CaseName
 
+  test "uses the requested strictness when looking for incomplete identifiers" do
+    assert "AP0056-2025" =~ case_name_regex()
+    refute "AP56" =~ case_name_regex()
+    assert "AP56" =~ case_name_regex(true)
+    assert "AP56-2025" =~ medium_strict_case_name_regex()
+    refute "noise" =~ medium_strict_case_name_regex()
+  end
+
+  test "keeps a suffix when parsing, and uses different calendar types for a missing year" do
+    assert [%CaseName{suffix: "2"} = name] = parse_case_names("AP0056.2-2025")
+    assert format_case_name(name) == "AP0056-2025"
+
+    without_year = %{name | year: nil}
+    assert format_case_names([without_year], ~D[2024-01-01]) == ["AP0056-2024"]
+    assert format_case_names([without_year], ~N[2023-01-01 10:00:00]) == ["AP0056-2023"]
+    assert parse_case_names(nil) == nil
+  end
+
   describe "strict_case_name_only_regex/0" do
     test "matches valid case names" do
       assert "EB1234-2023" =~ strict_case_name_only_regex()

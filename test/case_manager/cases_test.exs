@@ -62,6 +62,36 @@ defmodule CaseManager.CasesTest do
       assert Cases.list_cases() == [case]
     end
 
+    test "an empty cases query stays empty when a case exists" do
+      case_fixture()
+      assert Repo.all(Cases.get_cases_empty_query()) == []
+    end
+
+    test "the cases query applies filters from Flop params" do
+      matching = case_fixture(%{status: :open})
+      case_fixture(%{status: :closed})
+
+      query =
+        Cases.get_cases_list_query(%{"filters" => [%{"field" => "status", "value" => "open"}]})
+
+      assert [%{id: id}] = Repo.all(query)
+      assert id == matching.id
+    end
+
+    test "trusted API calls create and update a case without a web account" do
+      attrs = %{name: "AP0337-2025", status: :open, occurred_at: ~U[2025-01-02 12:00:00Z]}
+      assert {:ok, created} = Cases.api_create_case(attrs)
+
+      assert {:ok, updated} =
+               Cases.api_update_case(created, %{
+                 base_updated_at: created.updated_at,
+                 notes: "Documented"
+               })
+
+      assert updated.id == created.id
+      assert updated.notes == "Documented"
+    end
+
     test "get_case!/1 returns the case with given id" do
       case = case_fixture()
       assert Cases.get_case!(case.id, false) == case

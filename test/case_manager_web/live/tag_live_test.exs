@@ -226,5 +226,17 @@ defmodule CaseManagerWeb.TagLiveTest do
       {:ok, _show_live, html} = live(conn, ~p"/tags/#{tag}/show/merge")
       assert html =~ "Merge Tag into #{tag.name}"
     end
+
+    test "merges the selected tag into the current tag", %{conn: conn, tag: tag} do
+      source = tag_fixture(%{name: "Source tag"})
+      {:ok, view, _html} = live(conn, ~p"/tags/#{tag}/show/merge")
+
+      view
+      |> form("form[phx-submit=merge]", %{"tag_ids" => to_string(source.id)})
+      |> render_submit()
+
+      assert_raise Ecto.NoResultsError, fn -> CaseManager.Tags.get_tag!(source.id) end
+      assert CaseManager.Tags.get_tag!(tag.id).name == tag.name
+    end
   end
 end

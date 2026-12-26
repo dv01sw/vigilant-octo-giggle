@@ -4,6 +4,26 @@ defmodule CaseManagerWeb.ExtendedComponentsTest do
   alias CaseManagerWeb.ExtendedComponents
   alias CaseManager.CaseNationalities.CaseNationality
 
+  test "renders one boat color badge per color" do
+    html =
+      render_component(&ExtendedComponents.boat_color_badges/1, %{
+        colors: ["brown", "yellow"]
+      })
+
+    document = LazyHTML.from_fragment(html)
+    assert Enum.count(LazyHTML.query(document, ".tag-badge")) == 2
+    assert LazyHTML.text(document) =~ "Brown"
+    assert LazyHTML.text(document) =~ "Yellow"
+  end
+
+  test "uses the storage filename when the original attachment name is blank" do
+    assert ExtendedComponents.attachment_name(%{
+             original_filename: "",
+             path: "uploads/report.pdf"
+           }) ==
+             "report.pdf"
+  end
+
   describe "filter_form/1" do
     test "renders form with correct attributes" do
       fields = [:name]

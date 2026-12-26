@@ -2,7 +2,9 @@ defmodule CaseManager.ActorsTest do
   use CaseManager.DataCase, async: true
 
   alias CaseManager.Actors
+  alias CaseManager.LegacyActorCase
   import CaseManager.ActorsFixtures
+  import CaseManager.CasesFixtures
   alias CaseManager.Actors.Actor
 
   describe "actors" do
@@ -29,6 +31,11 @@ defmodule CaseManager.ActorsTest do
 
     test "create_actor/1 with invalid data returns error changeset" do
       assert {:error, %Ecto.Changeset{}} = Actors.create_actor(@invalid_attrs)
+    end
+
+    test "rejects actor creation without attributes" do
+      assert {:error, changeset} = Actors.create_actor()
+      assert %{name: [_ | _]} = errors_on(changeset)
     end
 
     test "update_actor/2 with valid data updates the actor" do
@@ -65,6 +72,99 @@ defmodule CaseManager.ActorsTest do
     test "change_actor/1 returns a actor changeset" do
       actor = actor_fixture()
       assert %Ecto.Changeset{} = Actors.change_actor(actor)
+    end
+  end
+
+  describe "actor lookup" do
+    test "pages actors through the supplied Flop parameters" do
+      first = actor_fixture(%{name: "Alpha"})
+      actor_fixture(%{name: "Bravo"})
+
+      assert {:ok, {[%{id: id}], meta}} =
+               Actors.list_actors(%{"page_size" => 1, "order_by" => ["name"]})
+
+      assert id == first.id
+      assert meta.total_count == 2
+    end
+
+    test "finds a subset by name and returns an empty result for no names" do
+      first = actor_fixture(%{name: "Harbour Watch"})
+      second = actor_fixture(%{name: "Coastal Rescue"})
+      actor_fixture(%{name: "Air Rescue"})
+
+      assert MapSet.new(Actors.list_actors_by_names([first.name, second.name])) ==
+               MapSet.new([first, second])
+
+      assert Actors.list_actors_by_names([]) == []
+    end
+
+    test "looks up individual actors without raising for missing IDs" do
+      actor = actor_fixture()
+      assert Actors.get_actor(actor.id) == actor
+      assert Actors.get_actor(-1) == nil
+    end
+
+    test "finds addresses in a list of actor email addresses" do
+      first = actor_fixture(%{name: "Harbour Watch", emails: "ops@example.org, team@example.org"})
+      second = actor_fixture(%{name: "Coastal Rescue", emails: "team@example.org"})
+      actor_fixture(%{name: "Air Rescue", emails: "other@example.org"})
+
+      assert MapSet.new(Actors.get_actors_by_email("team@example.org")) ==
+               MapSet.new([first, second])
+
+      assert Actors.get_actors_by_email("missing@example.org") == []
+    end
+
+    test "searches names without requiring matching case" do
+      actor = actor_fixture(%{name: "Harbour Watch"})
+      actor_fixture(%{name: "Coastal Rescue"})
+
+      assert [%{id: id}] = Actors.search_actors("hArBoUr")
+      assert id == actor.id
+      assert Actors.search_actors("missing") == []
+    end
+
+    test "lists and searches actors that appear in a case outcome" do
+      first = actor_fixture(%{name: "alpha rescue"})
+      second = actor_fixture(%{name: "Bravo Rescue"})
+      unrelated = actor_fixture(%{name: "Rescue observer"})
+      case_record = case_fixture()
+
+      Repo.insert_all("cases_actors_outcome", [
+        %{case_id: case_record.id, actor_id: first.id},
+        %{case_id: case_record.id, actor_id: second.id}
+      ])
+
+      assert Actors.list_outcome_actors() == [first, second]
+      assert MapSet.new(Actors.search_outcome_actors("rescue")) == MapSet.new([first, second])
+      assert unrelated in Actors.search_actors("rescue")
+    end
+  end
+
+  describe "migrating legacy actor names" do
+    test "keeps existing links, reuses names case-insensitively and creates missing actors once" do
+      existing = actor_fixture(%{name: "Coast Watch"})
+      retained = actor_fixture(%{name: "Port Office"})
+
+      legacy = %LegacyActorCase{
+        alerted_by: " COAST WATCH; *New Rescue*, , Coast Watch ",
+        actors_alerted: [retained],
+        outcome_actors: "New Rescue",
+        actors_outcome: [],
+        actors_involved: " ; , "
+      }
+
+      migrated = legacy |> Ecto.Changeset.change() |> Actors.actor_migration_changeset()
+      assert [created] = Actors.list_actors_by_names(["New Rescue"])
+
+      assert Enum.map(Ecto.Changeset.get_field(migrated, :actors_alerted), & &1.id) ==
+               [retained.id, existing.id, created.id]
+
+      assert Enum.map(Ecto.Changeset.get_field(migrated, :actors_outcome), & &1.id) == [
+               created.id
+             ]
+
+      assert Ecto.Changeset.get_change(migrated, :actors_other) == nil
     end
   end
 
@@ -175,6 +275,10 @@ defmodule CaseManager.ActorsTest do
   end
 
   describe "match_actor_name/1" do
+    test "returns nil when there are no actors" do
+      assert Actors.match_actor_name("Sea Watch") == nil
+    end
+
     test "matches exact actor name" do
       actor = actor_fixture(%{name: "Sea Watch"})
       assert Actors.match_actor_name("Sea Watch") == actor

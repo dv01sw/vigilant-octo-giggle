@@ -10,6 +10,14 @@ defmodule CaseManager.ReportingCutoffsTest do
       assert ReportingCutoffs.get(:monthly_statistics) == nil
     end
 
+    test "accepts a known report name as a string and rejects unknown names" do
+      assert {:ok, _} =
+               ReportingCutoffs.set(user_scope_fixture(), "monthly_statistics", ~D[2026-04-01])
+
+      assert ReportingCutoffs.get("monthly_statistics") == ~D[2026-04-01]
+      assert_raise ArgumentError, fn -> ReportingCutoffs.get("unknown-report") end
+    end
+
     test "advances a cutoff and records the latest month" do
       scope = user_scope_fixture()
 

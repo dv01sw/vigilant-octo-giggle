@@ -62,6 +62,9 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
              |> form("#user-form", user: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
 
+      index_live |> form("#user-form", user: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#user-form", "can't be blank")
+
       assert index_live
              |> form("#user-form", user: @create_attrs)
              |> render_submit()
@@ -84,6 +87,9 @@ defmodule CaseManagerWeb.UserLive.IndexTest do
       assert index_live
              |> form("#user-form", user: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      index_live |> form("#user-form", user: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#user-form", "can't be blank")
 
       assert index_live
              |> form("#user-form", user: @update_attrs)

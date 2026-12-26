@@ -77,4 +77,45 @@ defmodule CaseManagerWeb.ActorLive.SimilarityMergeTest do
 
     assert Actors.get_actor!(actor.id).id == actor.id
   end
+
+  test "keep both leaves the actors intact, and keep right retains the right-hand actor", %{
+    conn: conn
+  } do
+    user = user_fixture(%{role: :admin})
+    {:ok, left} = Actors.create_actor(%{name: "Harbour Watch"})
+    {:ok, right} = Actors.create_actor(%{name: "Harbour Watches"})
+    conn = log_in_user(conn, user)
+    {:ok, view, _html} = live(conn, ~p"/actors/similarity-merge")
+
+    render_click(view, "keep_both")
+    assert Actors.get_actor!(left.id).id == left.id
+    assert Actors.get_actor!(right.id).id == right.id
+
+    {:ok, view, _html} = live(conn, ~p"/actors/similarity-merge")
+
+    render_click(view, "keep_right", %{
+      "left" => to_string(left.id),
+      "right" => to_string(right.id)
+    })
+
+    assert Actors.get_actor(left.id) == nil
+    assert Actors.get_actor!(right.id).id == right.id
+  end
+
+  test "leaves the remaining actor intact when the selected merge candidate vanished", %{
+    conn: conn
+  } do
+    user = user_fixture(%{role: :admin})
+    {:ok, left} = Actors.create_actor(%{name: "Harbour Watch"})
+    {:ok, right} = Actors.create_actor(%{name: "Harbour Watches"})
+    {:ok, view, _html} = conn |> log_in_user(user) |> live(~p"/actors/similarity-merge")
+    assert {:ok, _} = Actors.delete_actor(right)
+
+    render_click(view, "keep_left", %{
+      "left" => to_string(left.id),
+      "right" => to_string(right.id)
+    })
+
+    assert Actors.get_actor!(left.id).id == left.id
+  end
 end

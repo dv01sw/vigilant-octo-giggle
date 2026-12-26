@@ -85,6 +85,15 @@ defmodule CaseManagerWeb.PositionControllerTest do
       conn = post(conn, ~p"/api/cases/#{case_struct.id}/positions", position: @invalid_attrs)
       assert json_response(conn, 422)["errors"] != %{}
     end
+
+    test "lists only positions for the requested case", %{conn: conn, case_struct: case_struct} do
+      included = position_fixture(%{case_id: case_struct.id})
+      position_fixture()
+
+      conn = get(conn, ~p"/api/cases/#{case_struct}/positions")
+      assert [%{"id" => id}] = json_response(conn, 200)["data"]
+      assert id == included.id
+    end
   end
 
   describe "delete position" do
@@ -112,6 +121,41 @@ defmodule CaseManagerWeb.PositionControllerTest do
       assert response(conn, 401)
     end
   end
+
+  describe "controller actions" do
+    test "creates, lists, updates and removes a position with an explicit case ID", %{conn: conn} do
+      case_record = case_fixture()
+      attrs = Map.put(@create_attrs, :case_id, case_record.id)
+      created = dispatch_action(conn, :create, %{"position" => stringify(attrs)})
+      assert %{"id" => id} = json_response(created, 201)["data"]
+
+      index = dispatch_action(conn, :index, %{})
+      assert [%{"id" => ^id}] = json_response(index, 200)["data"]
+
+      updated =
+        dispatch_action(conn, :update, %{
+          "id" => to_string(id),
+          "position" => stringify(@update_attrs)
+        })
+
+      assert %{"id" => ^id, "speed" => 4.0} = json_response(updated, 200)["data"]
+
+      deleted = dispatch_action(conn, :delete, %{"id" => to_string(id)})
+      assert response(deleted, 204) == ""
+      assert json_response(dispatch_action(conn, :index, %{}), 200)["data"] == []
+    end
+  end
+
+  defp dispatch_action(conn, action, params) do
+    controller = CaseManagerWeb.PositionController
+
+    conn
+    |> Phoenix.Controller.put_format("json")
+    |> Map.put(:params, params)
+    |> controller.call(controller.init(action))
+  end
+
+  defp stringify(attrs), do: Map.new(attrs, fn {key, value} -> {Atom.to_string(key), value} end)
 
   defp create_case(_) do
     case = case_fixture()

@@ -308,6 +308,22 @@ defmodule CaseManagerWeb.UserAuthTest do
     end
   end
 
+  test "admin and documentation mount checks enforce their respective roles", %{conn: conn} do
+    for {role, hook, expected} <- [
+          {:admin, :ensure_admin, :cont},
+          {:documentation, :ensure_docs, :cont},
+          {:documentation, :ensure_admin, :halt},
+          {:user, :ensure_docs, :halt}
+        ] do
+      user = user_fixture(%{role: role})
+      token = Accounts.generate_user_session_token(user)
+      session = conn |> put_session(:user_token, token) |> get_session()
+
+      socket = %LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}}}
+      assert {^expected, _socket} = UserAuth.on_mount(hook, %{}, session, socket)
+    end
+  end
+
   describe "on_mount :require_sudo_mode" do
     test "allows users that have authenticated in the last 10 minutes", %{conn: conn, user: user} do
       user_token = Accounts.generate_user_session_token(user)
@@ -445,6 +461,11 @@ defmodule CaseManagerWeb.UserAuthTest do
     test "returns false for unauthorized user" do
       user = %CaseManager.Accounts.User{role: :readonly}
       assert UserAuth.can_save?(user, :new, CaseManager.Cases.Case, nil) == false
+    end
+
+    test "an unsupported action cannot save even as an administrator" do
+      user = %CaseManager.Accounts.User{role: :admin}
+      refute UserAuth.can_save?(user, :unsupported, CaseManager.Cases.Case, nil)
     end
   end
 

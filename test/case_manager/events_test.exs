@@ -2,6 +2,35 @@ defmodule CaseManager.EventsTest do
   use CaseManager.DataCase, async: true
 
   alias CaseManager.Events
+
+  test "paginates event listings with Flop" do
+    import CaseManager.EventsFixtures
+    first = event_fixture(%{received_at: ~U[2025-01-02 01:00:00Z]})
+    event_fixture(%{received_at: ~U[2025-01-02 02:00:00Z]})
+
+    assert {:ok, {[%{id: id}], meta}} =
+             Events.list_events(%{
+               "page_size" => 1,
+               "order_by" => ["received_at"],
+               "order_directions" => ["asc"]
+             })
+
+    assert id == first.id
+    assert meta.total_count == 2
+  end
+
+  test "rejects invalid source events without creating an event" do
+    assert_raise Ecto.InvalidChangesetError, fn ->
+      Events.create_or_update_event_from_source_id(%{
+        type: "log_entry",
+        source_id: nil,
+        body: nil
+      })
+    end
+
+    assert Events.list_events() == []
+  end
+
   alias CaseManager.Events.Event
 
   import CaseManager.EventsFixtures
