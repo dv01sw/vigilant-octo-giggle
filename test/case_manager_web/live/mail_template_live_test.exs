@@ -113,6 +113,9 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
              |> form("#mail_template-form", mail_template: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
 
+      index_live |> form("#mail_template-form", mail_template: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#mail_template-form", "can't be blank")
+
       assert index_live
              |> form("#mail_template-form", mail_template: @create_attrs)
              |> render_submit()
@@ -137,6 +140,9 @@ defmodule CaseManagerWeb.MailTemplateLiveTest do
       assert index_live
              |> form("#mail_template-form", mail_template: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      index_live |> form("#mail_template-form", mail_template: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#mail_template-form", "can't be blank")
 
       assert index_live
              |> form("#mail_template-form", mail_template: @update_attrs)

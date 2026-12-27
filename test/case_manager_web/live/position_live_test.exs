@@ -97,6 +97,9 @@ defmodule CaseManagerWeb.PositionLiveTest do
              |> form("#position-form", position: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
 
+      index_live |> form("#position-form", position: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#position-form", "can't be blank")
+
       attrs = @create_attrs |> Map.put(:case_id, case_fixture().id)
 
       assert index_live
@@ -121,6 +124,9 @@ defmodule CaseManagerWeb.PositionLiveTest do
       assert index_live
              |> form("#position-form", position: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      index_live |> form("#position-form", position: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#position-form", "can't be blank")
 
       assert index_live
              |> form("#position-form", position: @update_attrs)

@@ -8,6 +8,32 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
   alias CaseManager.Cases
 
   @endpoint CaseManagerWeb.Endpoint
+
+  test "preselects actors from integer or string values in single-selection forms" do
+    actor = actor_fixture(%{name: "Coast Watch", type: :frontex})
+
+    for value <- [actor.id, to_string(actor.id), "", "unrecognized"] do
+      html =
+        render_component(CaseManagerWeb.Components.ActorSelectComponent, %{
+          id: "single-actor",
+          mode: :single,
+          form: Phoenix.Component.to_form(%{"actor" => value}, as: :case),
+          field_name: :actor,
+          label: "Actor",
+          placeholder: "Find an actor"
+        })
+
+      document = LazyHTML.from_fragment(html)
+      selected = LazyHTML.query(document, "#single-actor .tag-badge")
+
+      if value in [actor.id, to_string(actor.id)] do
+        assert LazyHTML.text(selected) =~ actor.name
+      else
+        assert Enum.empty?(selected)
+      end
+    end
+  end
+
   describe "ActorSelectComponent" do
     setup [:login_admin]
 
@@ -45,6 +71,25 @@ defmodule CaseManagerWeb.Components.ActorSelectComponentTest do
       |> render_keyup(%{key: "o", value: "Fro"})
 
       assert has_element?(view, ".suggestion", "Frontex")
+    end
+
+    test "escape and click-away hide suggestions without selecting anyone", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/cases/new")
+      input = "#case_new_actors_other"
+      render_keyup(element(view, input), %{"key" => "a", "value" => "Ada"})
+      assert has_element?(view, ".suggestion", "Adana")
+
+      render_keyup(element(view, input), %{"key" => "Escape", "value" => "Ada"})
+      refute has_element?(view, ".suggestion", "Adana")
+
+      render_keyup(element(view, input), %{"key" => "a", "value" => "Ada"})
+
+      view
+      |> with_target("[phx-click-away=hide_suggestions]:has(#{input})")
+      |> render_click("hide_suggestions")
+
+      refute has_element?(view, ".suggestion", "Adana")
+      refute has_element?(view, ".tag-badge", "Adana")
     end
 
     test "navigates through suggestions with arrow keys", %{conn: conn} do

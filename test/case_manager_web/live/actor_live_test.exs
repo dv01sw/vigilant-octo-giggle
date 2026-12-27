@@ -33,6 +33,22 @@ defmodule CaseManagerWeb.ActorLiveTest do
       assert html =~ actor.name
     end
 
+    test "filters the actor index by name", %{conn: conn, actor: actor} do
+      {:ok, matching} = CaseManager.Actors.create_actor(%{name: "Filter Coast Watch"})
+      {:ok, view, _html} = live(conn, ~p"/actors")
+      assert has_element?(view, "#actors-#{actor.id}")
+      assert has_element?(view, "#actors-#{matching.id}")
+
+      render_change(view, "update-filter", %{
+        "filters" => %{
+          "0" => %{"field" => "name", "op" => "ilike", "value" => "Filter Coast"}
+        }
+      })
+
+      assert has_element?(view, "#actors-#{matching.id}")
+      refute has_element?(view, "#actors-#{actor.id}")
+    end
+
     test "saves new actor", %{conn: conn} do
       {:ok, index_live, _html} = live(conn, ~p"/actors")
 
@@ -44,6 +60,9 @@ defmodule CaseManagerWeb.ActorLiveTest do
       assert index_live
              |> form("#actor-form", actor: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      index_live |> form("#actor-form", actor: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#actor-form", "can't be blank")
 
       assert index_live
              |> form("#actor-form", actor: @create_attrs)
@@ -68,6 +87,9 @@ defmodule CaseManagerWeb.ActorLiveTest do
       assert index_live
              |> form("#actor-form", actor: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      index_live |> form("#actor-form", actor: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#actor-form", "can't be blank")
 
       assert index_live
              |> form("#actor-form", actor: @update_attrs)

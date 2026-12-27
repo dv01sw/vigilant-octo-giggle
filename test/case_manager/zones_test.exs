@@ -20,6 +20,12 @@ defmodule CaseManager.ZonesTest do
       assert Zones.get_zone!(zone.id) == zone
     end
 
+    test "a missing zone or polygon leaves the optional geometry fields empty" do
+      assert Zones.get_addresses_for_zones(nil, :primary) == []
+      assert Zones.populate_wkt_text(%Zone{polygon: nil}).wkt_string == nil
+      assert {:error, %Ecto.Changeset{}} = Zones.create_zone()
+    end
+
     test "create_zone/1 with valid data creates a zone" do
       valid_attrs = %{
         name: "some name",

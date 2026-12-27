@@ -36,6 +36,22 @@ defmodule CaseManagerWeb.PlaceLiveTest do
       assert html =~ place.name
     end
 
+    test "filters the place index by name", %{conn: conn, place: place} do
+      matching = place_fixture(%{name: "Filter Port", country: "Tunisia"})
+      {:ok, view, _html} = live(conn, ~p"/places")
+      assert has_element?(view, "#places-#{place.id}")
+      assert has_element?(view, "#places-#{matching.id}")
+
+      render_change(view, "update-filter", %{
+        "filters" => %{
+          "0" => %{"field" => "name", "op" => "ilike", "value" => "Filter Port"}
+        }
+      })
+
+      assert has_element?(view, "#places-#{matching.id}")
+      refute has_element?(view, "#places-#{place.id}")
+    end
+
     test "saves new place", %{conn: conn} do
       {:ok, index_live, _html} = live(conn, ~p"/places")
 
@@ -47,6 +63,9 @@ defmodule CaseManagerWeb.PlaceLiveTest do
       assert index_live
              |> form("#place-form", place: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      index_live |> form("#place-form", place: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#place-form", "can't be blank")
 
       assert index_live
              |> form("#place-form", place: @create_attrs)
@@ -70,6 +89,9 @@ defmodule CaseManagerWeb.PlaceLiveTest do
       assert index_live
              |> form("#place-form", place: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      index_live |> form("#place-form", place: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#place-form", "can't be blank")
 
       assert index_live
              |> form("#place-form", place: @update_attrs)

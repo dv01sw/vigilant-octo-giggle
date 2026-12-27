@@ -2,6 +2,47 @@ defmodule CaseManager.GeoToolsTest do
   use ExUnit.Case, async: true
   alias CaseManager.GeoTools
 
+  test "bearing follows cardinal directions" do
+    assert_in_delta GeoTools.calculate_bearing(0.0, 0.0, 10.0, 0.0), 0.0, 0.001
+    assert_in_delta GeoTools.calculate_bearing(0.0, 0.0, 0.0, 10.0), 90.0, 0.001
+    assert_in_delta GeoTools.calculate_bearing(0.0, 0.0, -10.0, 0.0), 180.0, 0.001
+    assert_in_delta GeoTools.calculate_bearing(0.0, 0.0, 0.0, -10.0), 270.0, 0.001
+  end
+
+  test "converts DMS maps including values without seconds" do
+    assert_in_delta GeoTools.dms_map_to_decimal(%{deg: 12, min: 30, sec: 18}), 12.505, 0.001
+    assert_in_delta GeoTools.dms_map_to_decimal(%{deg: 12, min: 30}), 12.5, 0.001
+
+    assert_in_delta GeoTools.dms_map_to_decimal(%{"deg" => 12, "min" => 30, "sec" => 18}),
+                    12.505,
+                    0.001
+
+    assert_in_delta GeoTools.dms_map_to_decimal(%{"deg" => 12, "min" => 30}), 12.5, 0.001
+  end
+
+  test "a negative degree in a DMS map applies to the whole angle" do
+    assert_in_delta GeoTools.dms_map_to_decimal(%{deg: -12, min: 30}), -12.5, 0.001
+    assert_in_delta GeoTools.dms_map_to_decimal(%{"deg" => -12, "min" => 30}), -12.5, 0.001
+  end
+
+  test "uses longitude first when building a geographic point" do
+    assert %Geo.Point{coordinates: {20.5, -12.5}} =
+             GeoTools.geo_point_from_lat_lon(Decimal.new("-12.5"), Decimal.new("20.5"))
+  end
+
+  test "accepts degree-only, compact and decimal degree coordinates" do
+    assert_in_delta GeoTools.short_string_to_float("34"), 34.0, 0.0001
+    assert_in_delta GeoTools.short_string_to_float("34.5"), 34.5, 0.0001
+    assert_in_delta GeoTools.short_string_to_float("345"), 3.75, 0.0001
+    assert_in_delta GeoTools.short_string_to_float("034030"), 34.5, 0.0001
+    assert_raise ArgumentError, fn -> GeoTools.short_string_to_float("0341230") end
+  end
+
+  test "absent case positions serialize as empty map inputs" do
+    assert GeoTools.positions_for_livemap(nil) == []
+    assert GeoTools.position_types_for_livemap(nil) == %{}
+  end
+
   describe "dms_to_point/1" do
     test "converts valid DMS string to Geo.Point" do
       assert GeoTools.dms_to_point("34° 14' 00 N, 12° 58' 00 E") == %Geo.Point{

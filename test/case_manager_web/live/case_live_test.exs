@@ -298,6 +298,17 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert_patch(show_live, ~p"/cases/#{case}/show/edit")
     end
 
+    test "keyboard shortcut opens the case editor and ignores unrelated keys", %{
+      conn: conn,
+      caseStruct: case_record
+    } do
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case_record}")
+      render_keyup(view, "key", %{"key" => "x"})
+      refute_redirected(view)
+      render_keyup(view, "key", %{"key" => "e"})
+      assert_redirected(view, ~p"/cases/#{case_record}/show/edit")
+    end
+
     test "updates case content after external edit", %{conn: conn, caseStruct: case} do
       {:ok, show_live, _html} = live(conn, ~p"/cases/#{case}")
 
@@ -417,6 +428,38 @@ defmodule CaseManagerWeb.CaseLiveTest do
       assert has_element?(edit_live, "#case-form #case-map[data-zoom-to-cases='true']")
       refute has_element?(edit_live, "#right-column #case-map")
       refute has_element?(edit_live, "h1", "Position Preview")
+    end
+
+    test "new and edited events appear while the case edit form stays open", %{
+      conn: conn,
+      caseStruct: case_record
+    } do
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case_record}/show/edit")
+
+      event =
+        CaseManager.EventsFixtures.event_fixture(%{
+          cases: [case_record],
+          type: "log_entry",
+          body: "Incoming update on the edit screen"
+        })
+
+      send(view.pid, {:event_created, event})
+      assert has_element?(view, "#assoc_events", "Incoming update on the edit screen")
+
+      assert {:ok, updated} = CaseManager.Events.update_event(event, %{body: "Updated event"})
+      send(view.pid, {:event_updated, updated})
+      assert has_element?(view, "#assoc_events", "Updated event")
+      assert has_element?(view, "#case-form")
+    end
+
+    test "handles case form save and keyboard messages on the edit screen", %{
+      conn: conn,
+      caseStruct: case_record
+    } do
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case_record}/show/edit")
+      send(view.pid, {CaseManagerWeb.CaseForm, {:saved, Cases.preload_assoc(case_record)}})
+      render_keyup(view, "keyup", %{"key" => "e"})
+      assert has_element?(view, "#case-form")
     end
 
     test "previews unsaved position changes on the edit map", %{

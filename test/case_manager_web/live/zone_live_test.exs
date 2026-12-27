@@ -118,6 +118,9 @@ defmodule CaseManagerWeb.ZoneLiveTest do
              |> form("#zone-form", zone: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
 
+      index_live |> form("#zone-form", zone: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#zone-form", "can't be blank")
+
       assert index_live
              |> form("#zone-form", zone: @create_attrs)
              |> render_submit()
@@ -140,6 +143,9 @@ defmodule CaseManagerWeb.ZoneLiveTest do
       assert index_live
              |> form("#zone-form", zone: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      index_live |> form("#zone-form", zone: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#zone-form", "can't be blank")
 
       assert index_live
              |> form("#zone-form", zone: @update_attrs)

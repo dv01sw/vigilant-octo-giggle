@@ -149,6 +149,21 @@ defmodule CaseManager.AdminCLITest do
                  AdminCLI.run(["user", "delete", "--email", "missing@example.com"])
       end)
     end
+
+    test "keeps the user when deletion is declined" do
+      user = user_fixture()
+
+      capture_io("n\n", fn ->
+        assert {:error, _message} = AdminCLI.run(["user", "delete", "--email", user.email])
+      end)
+
+      assert Accounts.get_user(user.id)
+    end
+
+    test "rejects a deletion request without an email address" do
+      assert {:error, message} = AdminCLI.run(["user", "delete"])
+      assert message =~ "email"
+    end
   end
 
   describe "user reactivate" do
@@ -165,6 +180,15 @@ defmodule CaseManager.AdminCLITest do
       assert Accounts.active?(reloaded_user)
       assert DateTime.compare(reloaded_user.last_login_date, inactive_date) == :gt
     end
+
+    test "returns an error for an unknown email" do
+      assert {:error, :not_found} = AdminCLI.reactivate_user_by_email("missing@example.org")
+
+      assert {:error, message} =
+               AdminCLI.run(["user", "reactivate", "--email", "missing@example.org"])
+
+      assert message =~ "not found"
+    end
   end
 
   test "prints usage for help" do
@@ -172,5 +196,45 @@ defmodule CaseManager.AdminCLITest do
     assert usage =~ "admin user create"
     assert usage =~ "admin user reactivate"
     refute usage =~ "bootstrap"
+  end
+
+  test "reports an unknown command" do
+    assert {:error, usage} = AdminCLI.run(["unknown"])
+    assert usage =~ "admin user"
+  end
+
+  test "prints help from the shell entry point" do
+    assert capture_io(fn -> assert :ok = AdminCLI.main(["--help"]) end) =~ "admin user"
+  end
+
+  test "reports unsupported options and extra arguments" do
+    assert {:error, invalid} = AdminCLI.run(["user", "create", "--unknown"])
+    assert invalid =~ "--unknown"
+
+    assert {:error, extra} = AdminCLI.run(["user", "create", "extra-argument"])
+    assert extra =~ "extra-argument"
+  end
+
+  test "supports the abbreviated help flags" do
+    assert {:ok, usage} = AdminCLI.run(["--help"])
+    assert AdminCLI.run(["-h"]) == {:ok, usage}
+    assert AdminCLI.run(["user", "-h"]) == {:ok, usage}
+  end
+
+  test "reactivation without an email reports the missing option" do
+    assert {:error, message} = AdminCLI.run(["user", "reactivate"])
+    assert message =~ "--email"
+  end
+
+  test "the shell entry point prints an invalid command error and exits unsuccessfully" do
+    paths = :code.get_path() |> Enum.map(&List.to_string/1)
+    args = Enum.flat_map(paths, &["-pa", &1])
+
+    assert {output, 1} =
+             System.cmd("elixir", args ++ ["-e", "CaseManager.AdminCLI.main([\"unknown\"])"],
+               stderr_to_stdout: true
+             )
+
+    assert output =~ "admin user"
   end
 end

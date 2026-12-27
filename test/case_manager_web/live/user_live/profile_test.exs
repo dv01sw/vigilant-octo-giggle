@@ -32,5 +32,15 @@ defmodule CaseManagerWeb.UserLive.ProfileTest do
       assert updated_user.name == new_name
       assert updated_user.color == new_color
     end
+
+    test "rejects a blank profile name without persisting it", %{conn: conn, user: user} do
+      {:ok, view, _html} = live(conn, ~p"/users/profile")
+
+      form(view, "#generic_form", user: %{name: ""}) |> render_change()
+      assert has_element?(view, "#generic_form", "can't be blank")
+      form(view, "#generic_form", user: %{name: ""}) |> render_submit()
+
+      assert Accounts.get_user!(user.id).name == user.name
+    end
   end
 end

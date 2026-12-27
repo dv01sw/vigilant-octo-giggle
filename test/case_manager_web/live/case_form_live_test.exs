@@ -28,6 +28,17 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       assert has_element?(view, "form#case-form")
     end
 
+    test "deletes the current case from the edit form", %{conn: conn} do
+      case_record = case_fixture()
+      {:ok, view, _html} = live(conn, ~p"/cases/#{case_record}/edit")
+
+      view
+      |> element("button[phx-click=delete]")
+      |> render_click()
+
+      assert_raise Ecto.NoResultsError, fn -> Cases.get_case!(case_record.id) end
+    end
+
     test "validates form inputs", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/cases/new")
 
@@ -119,6 +130,29 @@ defmodule CaseManagerWeb.CaseFormLiveTest do
       assert html =~ "Case created successfully"
 
       assert length(Cases.get_cases_by_name(attrs.name)) == 1
+    end
+
+    test "adds and saves a nationality row on a new case", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/cases/new")
+
+      render_change(element(view, "#case-form"), %{"case" => %{"nationalities_sort" => ["new"]}})
+
+      assert has_element?(
+               view,
+               "#nationalities-container select[name='case[nationalities][0][country]']"
+             )
+
+      attrs = %{
+        name: "AP0338-2025",
+        occurred_at: ~U[2025-01-02 12:00:00Z],
+        nationalities: %{"0" => %{country: "TN", count: 3}}
+      }
+
+      assert {:ok, _view, _html} =
+               view |> form("#case-form", case: attrs) |> render_submit() |> follow_redirect(conn)
+
+      assert [%{nationalities: [%{country: "TN", count: 3}]}] =
+               attrs.name |> Cases.get_cases_by_name() |> Cases.preload_assoc()
     end
 
     test "updates existing case", %{conn: conn} do

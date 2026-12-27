@@ -36,6 +36,9 @@ defmodule CaseManagerWeb.PassengerLiveTest do
              |> form("#passenger-form", passenger: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
 
+      index_live |> form("#passenger-form", passenger: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#passenger-form", "can't be blank")
+
       case = CaseManager.CasesFixtures.case_fixture()
       attrs = Map.put(@create_attrs, :case_id, case.id)
 
@@ -61,6 +64,9 @@ defmodule CaseManagerWeb.PassengerLiveTest do
       assert index_live
              |> form("#passenger-form", passenger: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
+
+      index_live |> form("#passenger-form", passenger: @invalid_attrs) |> render_submit()
+      assert has_element?(index_live, "#passenger-form", "can't be blank")
 
       assert index_live
              |> form("#passenger-form", passenger: @update_attrs)

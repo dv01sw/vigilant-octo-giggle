@@ -46,6 +46,28 @@ defmodule CaseManager.AttachmentsTest do
       assert attachment.storage == :local
     end
 
+    test "normalizes stored local variant paths while preserving dimensions" do
+      assert {:ok, attachment} =
+               Attachments.create_attachment(%{
+                 path: "uploads/original.png",
+                 storage: :local,
+                 content_type: "image/png",
+                 variants: %{
+                   "thumb" => %{"path" => "original_thumb.png", "width" => 80, "height" => 40},
+                   "medium" => %{
+                     "path" => "uploads/original_medium.png",
+                     "width" => 160,
+                     "height" => 80
+                   }
+                 }
+               })
+
+      assert attachment.variants["thumb"] ==
+               %{"path" => "uploads/original_thumb.png", "width" => 80, "height" => 40}
+
+      assert attachment.variants["medium"]["path"] == "uploads/original_medium.png"
+    end
+
     test "create_attachment/1 with invalid data returns error changeset" do
       assert {:error, %Ecto.Changeset{}} = Attachments.create_attachment(@invalid_attrs)
     end

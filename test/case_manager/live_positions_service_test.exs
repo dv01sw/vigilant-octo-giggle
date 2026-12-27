@@ -86,6 +86,200 @@ defmodule CaseManager.LivePositionsServiceTest do
     assert unix == DateTime.to_unix(now)
   end
 
+  test "broadcasts a subsequent position once and ignores a duplicate notification" do
+    start_service()
+    Phoenix.PubSub.subscribe(CaseManager.PubSub, "live_positions")
+    now = DateTime.utc_now(:second)
+
+    original = %ADSBPosition{
+      icao: "UPDATE01",
+      timestamp: DateTime.add(now, -30, :second),
+      source_id: 2,
+      pos_geo: %Geo.Point{coordinates: {12.0, 56.0}, srid: 4326}
+    }
+
+    notify_insert(original)
+    assert_receive {:track_update, %{id: "UPDATE01"}}
+
+    update = %{original | timestamp: now, pos_geo: %Geo.Point{coordinates: {13.0, 57.0}}}
+    notify_insert(update)
+    assert_receive {:position_update, %{id: "UPDATE01", lat: 57.0, lon: 13.0}}
+
+    notify_insert(update)
+    refute_received {:position_update, %{id: "UPDATE01"}}
+
+    assert %{positions: [[_, 57.0, 13.0], [_, 56.0, 12.0]]} =
+             LivePositionsService.get_track_by_id("UPDATE01")
+  end
+
+  test "an unrecognized message leaves the loaded snapshot available" do
+    service = start_service()
+    send(service, :unrecognized_message)
+    assert {:ok, []} = LivePositionsService.get_all_tracks_snapshot()
+  end
+
+  test "can start with default subscriptions when the database watcher is absent" do
+    refute Process.whereis(EctoWatch)
+    start_supervised!(LivePositionsService)
+    assert {:ok, []} = LivePositionsService.get_all_tracks_snapshot()
+  end
+
+  test "does not add daily batch notifications to the live cache" do
+    start_service()
+
+    %ADSBPosition{
+      icao: "BATCH01",
+      timestamp: DateTime.utc_now(:second),
+      source_id: 4,
+      pos_geo: %Geo.Point{coordinates: {12.34, 56.78}, srid: 4326}
+    }
+    |> notify_insert()
+
+    assert LivePositionsService.get_track_by_id("BATCH01") == nil
+  end
+
+  test "clearing tracks also clears their grid membership and invalidates the snapshot" do
+    start_service()
+
+    %ADSBPosition{
+      icao: "CLEAR01",
+      timestamp: DateTime.utc_now(:second),
+      source_id: 2,
+      pos_geo: %Geo.Point{coordinates: {12.34, 56.78}, srid: 4326}
+    }
+    |> notify_insert()
+
+    grid = LivePositionsService.get_grid_key(56.78, 12.34)
+    assert [%{id: "CLEAR01"}] = LivePositionsService.get_tracks_in_grid(grid)
+
+    assert :ok = LivePositionsService.clear_tracks()
+    assert LivePositionsService.get_all_tracks() == []
+    assert LivePositionsService.get_tracks_in_grid(grid) == []
+    assert LivePositionsService.get_all_tracks_snapshot() == {:error, :incomplete}
+  end
+
+  test "uses the source ID for an unnamed ship and keeps its supplied name otherwise" do
+    pid = start_service()
+    now = DateTime.to_unix(DateTime.utc_now())
+
+    unnamed = %{source_id: "ship-without-name", lat: 1.0, lon: 2.0, timestamp: now}
+    named = %{source_id: "named-ship", name: "Research Ship", lat: 3.0, lon: 4.0, timestamp: now}
+    send(pid, {:positions_fetched, [unnamed, named]})
+
+    assert {:ok, tracks} = LivePositionsService.get_all_tracks_snapshot()
+    names = Map.new(tracks, &{&1.id, &1.name})
+    assert names["ship-without-name"] == "ship-without-name"
+    assert names["named-ship"] == "Research Ship"
+  end
+
+  test "refresh retains live-only data and merges database history into an existing track" do
+    pid = start_service()
+    now = DateTime.utc_now(:second)
+    older = DateTime.add(now, -60, :second)
+
+    adsb_position_fixture(%{
+      icao: "MERGE1",
+      timestamp: older,
+      source_id: 2,
+      pos_geo: %Geo.Point{coordinates: {12.0, 56.0}, srid: 4326}
+    })
+
+    send(
+      pid,
+      {:positions_fetched,
+       [
+         %{icao: "MERGE1", lat: 57.0, lon: 13.0, timestamp: DateTime.to_unix(now)},
+         %{icao: "LIVE1", lat: 58.0, lon: 14.0, timestamp: DateTime.to_unix(now)}
+       ]}
+    )
+
+    send(pid, :refresh_data)
+    assert {:ok, tracks} = LivePositionsService.get_all_tracks_snapshot()
+    by_id = Map.new(tracks, &{&1.id, &1})
+
+    assert by_id["MERGE1"].positions ==
+             [[DateTime.to_unix(now), 57.0, 13.0], [DateTime.to_unix(older), 56.0, 12.0]]
+
+    assert [%{id: "LIVE1"}] = LivePositionsService.get_track_by_id(["LIVE1", "unknown"])
+  end
+
+  test "groups Iridium positions under the source track ID" do
+    now = DateTime.utc_now(:second)
+
+    adsb_position_fixture(%{
+      icao: "TESTIR",
+      timestamp: now,
+      source_id: 5,
+      pos_geo: %Geo.Point{coordinates: {12.0, 56.0}, srid: 4326}
+    })
+
+    start_service()
+
+    assert %{positions: [[_, 56.0, 12.0]]} =
+             LivePositionsService.get_track_by_id("IRIDIUM_SOURCE")
+
+    assert LivePositionsService.get_track_by_id("TESTIR") == nil
+  end
+
+  test "refresh drops expired ship and actor-linked aircraft tracks" do
+    pid = start_service()
+    actor_fixture(%{name: "Watch flight", icao: "ABC001", type: :ngo})
+
+    expired_aircraft = DateTime.to_unix(CaseManager.LivePositions.active_cutoff_adsb()) - 1
+    expired_ship = DateTime.to_unix(CaseManager.LivePositions.active_cutoff_ais()) - 1
+
+    send(
+      pid,
+      {:positions_fetched,
+       [
+         %{icao: "ABC001", lat: 1.0, lon: 2.0, timestamp: expired_aircraft},
+         %{source_id: "expired-ship", lat: 2.0, lon: 3.0, timestamp: expired_ship}
+       ]}
+    )
+
+    assert {:ok, [_, _]} = LivePositionsService.get_all_tracks_snapshot()
+    send(pid, :refresh_data)
+    assert {:ok, []} = LivePositionsService.get_all_tracks_snapshot()
+  end
+
+  test "keeps the name of a ship across consecutive position notifications", %{ngo_ship: ship} do
+    pid = start_service()
+    now = DateTime.utc_now(:second)
+
+    original = %AISPosition{
+      timestamp: DateTime.add(now, -30, :second),
+      source: ship.source,
+      source_id: ship.source_id,
+      inside_target_area: 1,
+      pos_geo: %Geo.Point{coordinates: {12.0, 35.0}, srid: 4326}
+    }
+
+    notify_insert(original)
+
+    notify_insert(%{
+      original
+      | timestamp: now,
+        pos_geo: %Geo.Point{coordinates: {13.0, 36.0}, srid: 4326}
+    })
+
+    assert {:ok, [%{name: name, positions: [_, _]}]} = GenServer.call(pid, :all_tracks_snapshot)
+    assert name == ship.name
+  end
+
+  test "uses the source ID for an AIS vessel without a ship record" do
+    start_service()
+
+    notify_insert(%AISPosition{
+      timestamp: DateTime.utc_now(:second),
+      source: 1,
+      source_id: 808_080,
+      inside_target_area: 1,
+      pos_geo: %Geo.Point{coordinates: {12.0, 35.0}, srid: 4326}
+    })
+
+    assert %{type: :ship, name: 808_080} = LivePositionsService.get_track_by_id(808_080)
+  end
+
   test "a full snapshot waits for the service and returns every track" do
     start_service()
 

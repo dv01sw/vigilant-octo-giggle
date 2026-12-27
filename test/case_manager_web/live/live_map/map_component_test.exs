@@ -6,6 +6,52 @@ defmodule CaseManagerWeb.LiveMap.MapComponentTest do
   alias CaseManagerWeb.LiveMap.MapComponent
 
   describe "map/1" do
+    test "can omit the map when it has no data and empty rendering is disabled" do
+      html =
+        render_component(&MapComponent.map/1, %{
+          id: "optional-map",
+          map_token: "test-token",
+          case_positions: [],
+          render_empty: false
+        })
+
+      document = LazyHTML.from_fragment(html)
+      assert Enum.empty?(LazyHTML.query(document, "[phx-hook='Mapbox']"))
+    end
+
+    test "includes a plugin map tool's button and per-theme map data" do
+      tool = CaseManager.Plugins.TestMapTool.descriptor()
+
+      html =
+        render_component(&MapComponent.map/1, %{
+          id: "extended-map",
+          map_token: "test-token",
+          case_positions: [],
+          tools: MapComponent.full_tools(),
+          controls: MapComponent.full_controls(),
+          map_tools: [tool]
+        })
+
+      document = LazyHTML.from_fragment(html)
+
+      assert [encoded] =
+               document
+               |> LazyHTML.query("#extended-map")
+               |> LazyHTML.attribute("data-map-extensions")
+
+      assert [
+               %{
+                 "id" => "survey",
+                 "source" => "survey-data",
+                 "layers_light" => light,
+                 "layers_dark" => dark
+               }
+             ] = JSON.decode!(encoded)
+
+      assert light != dark
+      assert Enum.any?(LazyHTML.query(document, "#extended-map-map-tool-survey-btn"))
+    end
+
     test "renders the tracks loading indicator as client-owned DOM" do
       html =
         render_component(&MapComponent.map/1, %{

@@ -6,6 +6,49 @@ defmodule CaseManager.LatLonTimestampParserTest do
   @time_zone_rome "Europe/Rome"
   @default_date %{day: 1, month: 9, year: 2024, time_zone: @time_zone_rome}
 
+  test "missing timestamp components inherit the supplied date and zone" do
+    assert %{hour: 23, minute: 5, year: 2024, month: 9, day: 1, time_zone: @time_zone_rome} =
+             LatLonTimestampParser.fill_components_with_defaults(
+               %{hour: 23, minute: 5},
+               @default_date
+             )
+  end
+
+  test "invalid calendar dates return an error" do
+    components = %{year: 2024, month: 2, day: 30, hour: 12, minute: 0, time_zone: "Etc/UTC"}
+    assert {:error, _reason} = LatLonTimestampParser.timestamp_components_to_datetime(components)
+  end
+
+  test "time zone conversion preserves parse errors and missing timestamps" do
+    assert LatLonTimestampParser.maybe_shift_to_utc({:error, :invalid_date}, true) ==
+             {:error, :invalid_date}
+
+    assert LatLonTimestampParser.maybe_shift_to_utc(nil, true) == {:error, :no_datetime}
+  end
+
+  test "a timestamp with no parsed fields can fall back to the full supplied defaults" do
+    defaults = Map.merge(@default_date, %{hour: 12, minute: 5})
+    assert LatLonTimestampParser.fill_components_with_defaults(nil, defaults) == defaults
+  end
+
+  test "timestamp construction rejects incomplete components and unknown zones" do
+    assert {:error, _} = LatLonTimestampParser.timestamp_components_to_datetime(%{year: 2024})
+
+    invalid_zone = Map.merge(@default_date, %{hour: 12, minute: 5, time_zone: "Unknown/Zone"})
+    assert {:error, _} = LatLonTimestampParser.timestamp_components_to_datetime(invalid_zone)
+  end
+
+  test "retains fractional seconds from the four-part coordinate format" do
+    result = LatLonTimestampParser.parse("N 31.30.45.22 E 12.30.45", @default_date)
+    assert %{deg: 31, min: 30, sec: 45.22} = result.lat
+    assert %{deg: 12, min: 30, sec: 45.0} = result.lon
+  end
+
+  test "a message without a reported time uses midnight on the default date" do
+    assert %{lat: nil, lon: nil, timestamp: ~U[2024-09-01 00:00:00Z]} =
+             LatLonTimestampParser.parse("Location pending", @default_date)
+  end
+
   describe "parse/2" do
     test "parses simple format" do
       input = "N 34 26 857 E 11 55 126@ 18:44 08"
