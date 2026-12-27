@@ -58,13 +58,19 @@ end
 maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 pos_database_url = System.get_env("POS_DATABASE_URL")
 
+# The bundled Compose database is only reachable on the internal Docker network
+# and uses the image's snakeoil certificate. Verify every other database host.
+database_ssl = fn url ->
+  if URI.parse(url).host == "postgres-db", do: [verify: :verify_none], else: true
+end
+
 if config_env() != :test do
   if pos_database_url do
     config :case_manager, CaseManager.LivePositionsRepo,
       url: pos_database_url,
       pool_size: 3,
       socket_options: maybe_ipv6,
-      ssl: [verify: :verify_none],
+      ssl: database_ssl.(pos_database_url),
       types: CaseManager.PostgresTypes
   else
     Logger.warning("POS_DATABASE_URL not set. You will not see asset positions on the map")
@@ -85,7 +91,7 @@ if config_env() == :prod do
     # For machines with several cores, consider starting multiple pools of `pool_size`
     # pool_count: 4,
     socket_options: maybe_ipv6,
-    ssl: [verify: :verify_none],
+    ssl: database_ssl.(database_url),
     types: CaseManager.PostgresTypes
 
   # The secret key base is used to sign/encrypt cookies and other secrets.

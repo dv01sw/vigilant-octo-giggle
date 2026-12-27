@@ -191,14 +191,38 @@ Case status changes are restricted by role: only `admin` and `documentation`
 users can set every case status. All other roles can only set `open` and
 `ready_for_documentation` (plus a case's existing status).
 
-## Enabling Database TLS Certificate Verification
+## TLS and HTTPS
 
-By default, both database connections (`CaseManager.Repo` for the main
-database and `CaseManager.LivePositionsRepo` for live positions) enable TLS
-encryption but don't pin a specific server certificate.
+**Web endpoint.** You need to terminate TLS at a reverse proxy (Traefik in the
+provided Compose setup; to serve HTTPS from the app itself, see
+[Using SSL](https://hexdocs.pm/phoenix/using_ssl.html) in the Phoenix docs),
+which forwards requests to the app over HTTP with an `X-Forwarded-Proto` header.
+In production the app trusts that header, redirects plain HTTP requests to HTTPS
+and sends an HSTS header.
 
-To pin TLS to a specific certificate, you need to override the `ssl` option for the desired repository in the deployment's runtime config (`/app/runtime.exs`, mounted
-from `config/overlay/runtime.exs` in the provided Compose setup).
+Traefik and Caddy set `X-Forwarded-Proto` by default and replace any value sent
+by clients. nginx does neither: set it with
+[`proxy_set_header`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header),
+or every request is seen as HTTP and redirected in a loop.
+
+**Databases.** Both database connections (`CaseManager.Repo` for the main
+database and `CaseManager.LivePositionsRepo` for live positions) use TLS.
+
+- **Bundled `postgres-db` host:** encrypted, but the certificate is not
+  verified. This relies on the Compose network being reachable only by trusted
+  containers on the same host.
+- **Any other host** (for example an external `POS_DATABASE_URL`): the
+  certificate chain is verified against the system trust store and must match
+  the host name in the URL.
+
+To use a private CA or change these settings, override the `ssl` option for the
+repository in the deployment's runtime config (`/app/runtime.exs`, mounted from
+`config/overlay/runtime.exs` in the provided Compose setup), for example:
+
+```elixir
+config :case_manager, CaseManager.LivePositionsRepo,
+  ssl: [cacertfile: "/path/to/ca.crt"]
+```
 
 ## Environment Parameters
 
