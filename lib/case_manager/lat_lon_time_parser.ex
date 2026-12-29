@@ -20,9 +20,15 @@ defmodule CaseManager.LatLonTimestampParser do
       |> timestamp_components_to_datetime()
       |> maybe_shift_to_utc(shift_to_utc)
 
+    {lat, lon} =
+      resolve_dotted_coordinates(
+        input |> replace_deg() |> extract_lat(),
+        input |> replace_deg() |> extract_lon()
+      )
+
     %{
-      lat: input |> replace_deg() |> extract_lat(),
-      lon: input |> replace_deg() |> extract_lon(),
+      lat: lat,
+      lon: lon,
       timestamp:
         case timestamp_result do
           {:ok, dt} -> dt
@@ -47,7 +53,7 @@ defmodule CaseManager.LatLonTimestampParser do
       # 34°44.928
       {~r/^(\d{2,3})°(\d{2})[.](\d{1,3})/i, [:deg, :min, :sec]},
       # 34.80(N), 12.70(E)
-      {~r/^(\d{2,3})[.](\d{1,3})N*(?=,)/i, [:deg, :min_decimal]},
+      {~r/^(\d{2,3})[.](\d{1,3})N*(?=,)/i, [:deg, :dotted_fraction]},
       # N 34 26 857
       {~r/N\s*(\d+)\s+(\d+)\s+(\d+)/i, [:deg, :min, :sec]},
       # N 34 35 484,
@@ -59,7 +65,7 @@ defmodule CaseManager.LatLonTimestampParser do
       # 34.20.300
       {~r/^(\d{2,3})[.](\d{2})[.](\d{2,3})/i, [:deg, :min, :sec]},
       # N 34.45
-      {~r/N\s*(\d+)[.](\d+)/i, [:deg, :min_decimal]},
+      {~r/N\s*(\d+)[.](\d+)/i, [:deg, :dotted_fraction]},
       # 33 03 55 or 33 11 929
       {~r/^(\d{2})\s+(\d{2})\s+(\d{2,3})/i, [:deg, :min, :sec]},
       # N 034°052'012.966"
@@ -93,7 +99,7 @@ defmodule CaseManager.LatLonTimestampParser do
       # 11°50.101
       {~r/,\s*(\d{2,3})°(\d{2})[.](\d{1,3})/i, [:deg, :min, :sec]},
       # 34.80(N), 12.70(E)
-      {~r/,\s*(\d{2,3})[.](\d{1,3})E*(?=,|\s|$)/i, [:deg, :min_decimal]},
+      {~r/,\s*(\d{2,3})[.](\d{1,3})E*(?=,|\s|$)/i, [:deg, :dotted_fraction]},
       # E 11 55 126
       {~r/E\s*(\d+)\s+(\d+)\s+(\d+)/i, [:deg, :min, :sec]},
       # E 01328543
@@ -105,7 +111,7 @@ defmodule CaseManager.LatLonTimestampParser do
       # 10.13.750 (after another decimal format)
       {~r/(?:\d+[.]\d+[.]\d+)\s+(\d+)[.](\d+)[.](\d+)/i, [:deg, :min, :sec]},
       # E 10.25
-      {~r/E\s*(\d+)[.](\d+)/i, [:deg, :min_decimal]},
+      {~r/E\s*(\d+)[.](\d+)/i, [:deg, :dotted_fraction]},
       # 25 34 29
       {~r/[,\s]0?(\d{2})\s+(\d{2})\s+(\d{2}(?:\.\d+)?)\s*@/i, [:deg, :min, :sec]},
       # E 015°008'052.699
@@ -131,36 +137,48 @@ defmodule CaseManager.LatLonTimestampParser do
   end
 
   defp build_coordinates(keys, captures) do
-    minutes_are_decimal = :min_decimal in keys
+    Enum.zip(keys, captures)
+    |> Enum.reduce(%{}, fn
+      {:deg, value}, acc ->
+        Map.put(acc, :deg, parse_int(value))
 
-    coordinates =
-      Enum.zip(keys, captures)
-      |> Enum.reduce(%{}, fn
-        {:deg, value}, acc ->
-          Map.put(acc, :deg, parse_int(value))
+      {:min, value}, acc ->
+        Map.put(acc, :min, parse_int(value))
 
-        {:min, value}, acc ->
-          Map.put(acc, :min, parse_int(value))
+      # Kept as the raw digits until resolve_dotted_coordinates/2 knows
+      # whether they are minutes or a decimal fraction.
+      {:dotted_fraction, value}, acc ->
+        Map.put(acc, :dotted_fraction, value)
 
-        {:min_decimal, value}, acc ->
-          Map.put(acc, :min, parse_int(value))
+      {:sec, value}, acc ->
+        Map.put(acc, :sec, value |> parse_float() |> fix_decimal_sec())
 
-        {:sec, value}, acc ->
-          Map.put(acc, :sec, value |> parse_float() |> fix_decimal_sec())
-
-        {:subsec, value}, acc ->
-          sec = Map.get(acc, :sec, 0)
-          Map.put(acc, :sec, parse_float("#{trunc(sec)}.#{value}"))
-      end)
-
-    case coordinates do
-      %{deg: deg, min: min} when minutes_are_decimal and not is_map_key(keys, :sec) ->
-        decimal_to_dms(String.to_float("#{deg}.#{min}"))
-
-      coords ->
-        coords
-    end
+      {:subsec, value}, acc ->
+        sec = Map.get(acc, :sec, 0)
+        Map.put(acc, :sec, parse_float("#{trunc(sec)}.#{value}"))
+    end)
   end
+
+  # "34.45" is usually degrees and minutes, but a fraction of 60 or more
+  # cannot be minutes. A message never mixes the two, so when either
+  # coordinate cannot be minutes, both are decimal degrees.
+  defp resolve_dotted_coordinates(lat, lon) do
+    decimal? = Enum.any?([lat, lon], &fraction_cannot_be_minutes?/1)
+    {resolve_dotted(lat, decimal?), resolve_dotted(lon, decimal?)}
+  end
+
+  defp fraction_cannot_be_minutes?(%{dotted_fraction: fraction}),
+    do: String.to_integer(fraction) >= 60
+
+  defp fraction_cannot_be_minutes?(_), do: false
+
+  defp resolve_dotted(%{deg: deg, dotted_fraction: fraction}, true),
+    do: decimal_to_dms(String.to_float("#{deg}.#{fraction}"))
+
+  defp resolve_dotted(%{deg: deg, dotted_fraction: fraction}, false),
+    do: %{deg: deg, min: String.to_integer(fraction)}
+
+  defp resolve_dotted(coordinates, _decimal?), do: coordinates
 
   def parse_timestamp(input) do
     patterns = [
@@ -373,11 +391,13 @@ defmodule CaseManager.LatLonTimestampParser do
   defp fix_decimal_sec(sec), do: sec
 
   defp decimal_to_dms(decimal) do
-    deg = trunc(decimal)
-    min_decimal = (decimal - deg) * 60
-    min = trunc(min_decimal)
-    sec = round((min_decimal - min) * 60)
-    %{deg: deg, min: min, sec: sec}
+    total_seconds = round(decimal * 3600)
+
+    %{
+      deg: div(total_seconds, 3600),
+      min: total_seconds |> rem(3600) |> div(60),
+      sec: rem(total_seconds, 60)
+    }
   end
 
   # credo:disable-for-next-line
