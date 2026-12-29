@@ -221,6 +221,31 @@ defmodule CaseManagerWeb.CaseControllerTest do
       assert "log_entry" in event_types
     end
 
+    test "rejects an events list that leaves out an event already on the case", %{
+      conn: conn,
+      case_struct: case_struct
+    } do
+      first = %{body: "First event body", title: "First event", type: "log_entry"}
+      second = %{body: "Second event body", title: "Second event", type: "log_entry"}
+
+      conn =
+        put(conn, ~p"/api/cases/#{case_struct}",
+          case: %{base_updated_at: case_struct.updated_at, events: [first]}
+        )
+
+      assert json_response(conn, 200)
+      case_with_events = Cases.get_case!(case_struct.id)
+
+      conn =
+        put(conn, ~p"/api/cases/#{case_struct}",
+          case: %{base_updated_at: case_with_events.updated_at, events: [second]}
+        )
+
+      assert json_response(conn, 422)["errors"]["events"] == ["is invalid"]
+
+      assert [%{title: "First event"}] = Cases.get_case!(case_struct.id).events
+    end
+
     test "renders errors when data is invalid", %{conn: conn, case_struct: case_struct} do
       conn = put(conn, ~p"/api/cases/#{case_struct}", case: @invalid_attrs)
       assert json_response(conn, 422)["errors"] != %{}
