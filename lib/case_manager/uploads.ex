@@ -444,7 +444,8 @@ defmodule CaseManager.Uploads do
 
         normalized_path = Path.relative(relative_path)
 
-        if normalized_path in [".", ""] or String.starts_with?(normalized_path, "../") do
+        # Path.relative/1 does not collapse "..", so reject the segment anywhere.
+        if normalized_path in [".", ""] or ".." in Path.split(normalized_path) do
           :error
         else
           {:ok, normalized_path}

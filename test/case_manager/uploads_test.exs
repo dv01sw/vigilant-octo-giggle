@@ -157,6 +157,25 @@ defmodule CaseManager.UploadsTest do
     assert Uploads.normalize_local_attachment_path("uploads/../secret.txt") == :error
   end
 
+  test "normalize_local_attachment_path rejects '..' segments anywhere in the path" do
+    for path <- [
+          "a/../../etc/passwd",
+          "uploads/x/../../../etc/passwd",
+          "./../etc",
+          "a/b/..",
+          "..",
+          "a/../b.png"
+        ] do
+      assert Uploads.normalize_local_attachment_path(path) == :error, "accepted #{path}"
+      assert Uploads.local_attachment_absolute_path(path) == :error, "resolved #{path}"
+    end
+  end
+
+  test "normalize_local_attachment_path keeps names that only contain dots" do
+    assert Uploads.normalize_local_attachment_path("uploads/a..b.png") ==
+             {:ok, "uploads/a..b.png"}
+  end
+
   test "keeps the original path and recognizes only supported variant names" do
     alias CaseManager.Attachments.Attachment
 
