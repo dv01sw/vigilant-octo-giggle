@@ -146,14 +146,33 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
     end
   end
 
+  # LiveView accepts an entry when *either* its client-sent MIME type or its
+  # extension matches :accept, and the stored file is named after the
+  # client's extension. Check the extension on the server as well.
+  @attachment_extensions ~w(.jpg .jpeg .png .pdf)
+
   defp allow_attachments_upload(socket) do
-    opts = [accept: ~w(.jpg .jpeg .png .pdf), max_entries: 10]
+    opts = [
+      accept: @attachment_extensions,
+      max_entries: 10,
+      validator: &validate_attachment_extension/1
+    ]
 
     if CaseManager.Uploads.s3_enabled?() do
       allow_upload(socket, :attachments, Keyword.put(opts, :external, &presign_upload/2))
     else
       allow_upload(socket, :attachments, opts)
     end
+  end
+
+  defp validate_attachment_extension(entry) do
+    if attachment_extension(entry) in @attachment_extensions,
+      do: :ok,
+      else: {:error, :not_accepted}
+  end
+
+  defp attachment_extension(entry) do
+    (entry.client_name || "") |> Path.extname() |> String.downcase(:ascii)
   end
 
   defp upload_allowed?(socket, name) do
@@ -188,7 +207,7 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
        path: Path.join("uploads", filename),
        original_filename: entry.client_name,
        storage: :local,
-       content_type: entry.client_type || MIME.from_path(entry.client_name)
+       content_type: MIME.from_path(filename)
      })}
   end
 
