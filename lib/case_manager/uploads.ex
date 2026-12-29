@@ -75,17 +75,49 @@ defmodule CaseManager.Uploads do
     end
   end
 
+  @doc """
+  Presigns a browser upload for a LiveView upload entry.
+
+  The `content-type` header is part of the signature, fixed to the type
+  derived from the object key's extension, so the holder of the URL cannot
+  store the object with another type. The returned `:headers` must be sent
+  with the PUT (the S3 uploader in `assets/js/uploaders.js` does that).
+  """
   def presign_put(entry) do
     key = object_key(entry)
-    {:ok, %{key: key, method: "PUT", url: signed_url("PUT", key)}}
+    content_type = MIME.from_path(key)
+
+    {:ok,
+     %{
+       key: key,
+       method: "PUT",
+       url: signed_url("PUT", key, content_type: content_type),
+       headers: %{"content-type" => content_type}
+     }}
   end
 
-  def presign_get(key) do
-    {:ok, signed_url("GET", key)}
+  @doc """
+  Presigns a download. Pass `:response_content_type` and/or
+  `:response_content_disposition` to make S3 serve the object with those
+  headers, whatever metadata was stored with it.
+  """
+  def presign_get(key, opts \\ []) do
+    query =
+      %{
+        "response-content-type" => Keyword.get(opts, :response_content_type),
+        "response-content-disposition" => Keyword.get(opts, :response_content_disposition)
+      }
+      |> Map.reject(fn {_name, value} -> is_nil(value) end)
+
+    {:ok, signed_url("GET", key, query: query)}
   end
 
-  def presign_put_key(key) do
-    {:ok, signed_url("PUT", key)}
+  @doc """
+  Presigns a server-side upload whose `content-type` header is part of the
+  signature.
+  """
+  def presign_put_key(key, content_type) when is_binary(content_type) do
+    {:ok, signed_url("PUT", key, content_type: content_type)}
   end
 
   def csp_origins do
@@ -294,7 +326,7 @@ defmodule CaseManager.Uploads do
     result =
       with {:ok, _image} <- safe_image_write(image, temp_path, write_options(content_type)),
            {:ok, binary} <- File.read(temp_path),
-           {:ok, url} <- presign_put_key(variant_path),
+           {:ok, url} <- presign_put_key(variant_path, content_type),
            {:ok, %{status: status}} <-
              Req.put(
                url: url,
@@ -474,7 +506,7 @@ defmodule CaseManager.Uploads do
 
   defp normalize_local_attachment_relative_path(_path), do: :error
 
-  defp signed_url(method, key) do
+  defp signed_url(method, key, opts) do
     config = s3_config()
     now = DateTime.utc_now() |> DateTime.truncate(:second)
     amz_date = Calendar.strftime(now, "%Y%m%dT%H%M%SZ")
@@ -482,16 +514,20 @@ defmodule CaseManager.Uploads do
     scope = "#{date_stamp}/#{config.region}/#{@service}/aws4_request"
     host = host(config)
     uri = canonical_uri(config, key)
+    signed_headers = signed_headers(host, Keyword.get(opts, :content_type))
+    signed_header_names = Enum.map_join(signed_headers, ";", &elem(&1, 0))
 
     query_params =
-      %{
+      opts
+      |> Keyword.get(:query, %{})
+      |> Map.merge(%{
         "X-Amz-Algorithm" => "AWS4-HMAC-SHA256",
         "X-Amz-Credential" => "#{config.access_key_id}/#{scope}",
         "X-Amz-Date" => amz_date,
         "X-Amz-Expires" =>
           Integer.to_string(Map.get(config, :signed_url_ttl_seconds, @default_signed_url_ttl)),
-        "X-Amz-SignedHeaders" => "host"
-      }
+        "X-Amz-SignedHeaders" => signed_header_names
+      })
       |> maybe_put_security_token(config)
 
     canonical_query = canonical_query(query_params)
@@ -501,8 +537,8 @@ defmodule CaseManager.Uploads do
         method,
         uri,
         canonical_query,
-        "host:#{host}\n",
-        "host",
+        Enum.map_join(signed_headers, "", fn {name, value} -> "#{name}:#{value}\n" end),
+        signed_header_names,
         "UNSIGNED-PAYLOAD"
       ]
       |> Enum.join("\n")
@@ -524,6 +560,12 @@ defmodule CaseManager.Uploads do
 
     "#{s3_url(config, key)}?#{canonical_query}&X-Amz-Signature=#{signature}"
   end
+
+  # Canonical headers must be lowercase and sorted by name.
+  defp signed_headers(host, nil), do: [{"host", host}]
+
+  defp signed_headers(host, content_type),
+    do: [{"content-type", String.trim(content_type)}, {"host", host}]
 
   defp origin do
     config = s3_config()
