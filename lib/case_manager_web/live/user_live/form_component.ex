@@ -70,7 +70,10 @@ defmodule CaseManagerWeb.UserLive.FormComponent do
          |> push_patch(to: socket.assigns.patch)}
 
       {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, "Could not reactivate user")}
+        {:noreply,
+         socket
+         |> put_flash(:error, "Could not reactivate user")
+         |> push_patch(to: ~p"/users/#{socket.assigns.user}/edit")}
     end
   end
 

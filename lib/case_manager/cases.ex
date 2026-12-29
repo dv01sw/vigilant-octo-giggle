@@ -8,12 +8,9 @@ defmodule CaseManager.Cases do
 
   alias CaseManager.Accounts.Scope
   alias CaseManager.Cases.Case
-  alias CaseManager.Events.Event
   alias CaseManager.DeletedCases.DeletedCase
   alias CaseManager.Positions.Position
   import CaseManager.Positions, only: [add_shortcode: 1]
-
-  require Logger
 
   @doc """
   Returns the list of cases.
@@ -279,32 +276,6 @@ defmodule CaseManager.Cases do
     |> Case.changeset(attrs, user)
     |> Repo.update()
     |> broadcast(:case_updated)
-  end
-
-  @doc """
-  Updates a cases and completely replaces the attached events.
-  """
-  def update_case_with_events(%Case{} = case, events) do
-    case
-    |> Case.changeset(%{})
-    |> Ecto.Changeset.put_assoc(:events, get_or_insert_events(events))
-    |> Repo.update()
-    |> broadcast(:case_updated)
-  end
-
-  defp get_or_insert_events(events_attrs) do
-    Enum.map(events_attrs, fn event_attrs ->
-      %Event{}
-      |> Event.changeset(event_attrs)
-      |> Repo.insert(on_conflict: :replace_all, conflict_target: [:type, :source_id])
-      |> case do
-        {:ok, event} ->
-          event
-
-        {:error, msg} ->
-          Logger.error("Could not store event: #{inspect(msg)}")
-      end
-    end)
   end
 
   @doc """

@@ -79,7 +79,8 @@ defmodule CaseManagerWeb.ActorLive.MergeComponent do
       :not_found ->
         {:noreply,
          socket
-         |> put_flash(:error, "Actor not found")}
+         |> put_flash(:error, "Actor not found")
+         |> push_patch(to: ~p"/actors/#{socket.assigns.actor}/show/merge")}
 
       {:error, message} ->
         form = to_form(%{"actor_ids" => ""}, errors: [actor_ids: {message, []}])
@@ -88,7 +89,8 @@ defmodule CaseManagerWeb.ActorLive.MergeComponent do
       :error ->
         {:noreply,
          socket
-         |> put_flash(:error, "Error merging actors")}
+         |> put_flash(:error, "Error merging actors")
+         |> push_patch(to: ~p"/actors/#{socket.assigns.actor}/show/merge")}
     end
   end
 

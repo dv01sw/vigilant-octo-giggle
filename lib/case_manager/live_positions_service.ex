@@ -38,7 +38,9 @@ defmodule CaseManager.LivePositionsService do
   end
 
   def get_track_by_id(id) do
-    get_track(id)
+    if :ets.whereis(live_tracks_table()) != :undefined do
+      get_track(id)
+    end
   end
 
   def clear_tracks do

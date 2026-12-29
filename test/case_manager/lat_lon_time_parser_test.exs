@@ -38,6 +38,28 @@ defmodule CaseManager.LatLonTimestampParserTest do
     assert {:error, _} = LatLonTimestampParser.timestamp_components_to_datetime(invalid_zone)
   end
 
+  test "dotted coordinates are degrees and minutes when both fractions are below 60" do
+    result = LatLonTimestampParser.parse("34.05N, 12.25E", @default_date)
+    assert result.lat == %{deg: 34, min: 5}
+    assert result.lon == %{deg: 12, min: 25}
+  end
+
+  test "dotted coordinates are both decimal degrees when one fraction is 60 or more" do
+    result = LatLonTimestampParser.parse("34.80N, 12.25E", @default_date)
+    assert result.lat == %{deg: 34, min: 48, sec: 0}
+    assert result.lon == %{deg: 12, min: 15, sec: 0}
+
+    result = LatLonTimestampParser.parse("N 34.05 E 10.70", @default_date)
+    assert result.lat == %{deg: 34, min: 3, sec: 0}
+    assert result.lon == %{deg: 10, min: 42, sec: 0}
+  end
+
+  test "a fraction of exactly 60 cannot be minutes" do
+    result = LatLonTimestampParser.parse("N 34.60 E 10.25", @default_date)
+    assert result.lat == %{deg: 34, min: 36, sec: 0}
+    assert result.lon == %{deg: 10, min: 15, sec: 0}
+  end
+
   test "retains fractional seconds from the four-part coordinate format" do
     result = LatLonTimestampParser.parse("N 31.30.45.22 E 12.30.45", @default_date)
     assert %{deg: 31, min: 30, sec: 45.22} = result.lat

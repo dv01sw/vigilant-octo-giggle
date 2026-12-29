@@ -81,12 +81,14 @@ defmodule CaseManagerWeb.TagLive.MergeComponent do
       :not_found ->
         {:noreply,
          socket
-         |> put_flash(:error, "Tag not found")}
+         |> put_flash(:error, "Tag not found")
+         |> push_patch(to: ~p"/tags/#{socket.assigns.tag}/show/merge")}
 
       :error ->
         {:noreply,
          socket
-         |> put_flash(:error, "Error merging tags")}
+         |> put_flash(:error, "Error merging tags")
+         |> push_patch(to: ~p"/tags/#{socket.assigns.tag}/show/merge")}
     end
   end
 end

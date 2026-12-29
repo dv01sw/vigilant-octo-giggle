@@ -158,6 +158,26 @@ defmodule CaseManagerWeb.ActorLiveTest do
     end
   end
 
+  describe "Merge" do
+    setup [:create_actor, :login_admin]
+
+    test "shows an error when the selected source actor has been deleted", %{
+      conn: conn,
+      actor: actor
+    } do
+      source = actor_fixture(%{name: "Source actor"})
+      {:ok, view, _html} = live(conn, ~p"/actors/#{actor}/show/merge")
+      assert {:ok, _} = CaseManager.Actors.delete_actor(source)
+
+      view
+      |> form("#actor-merge-form", %{"actor_ids" => to_string(source.id)})
+      |> render_submit()
+
+      assert has_element?(view, "#flash-group", "Actor not found")
+      assert CaseManager.Actors.get_actor!(actor.id).name == actor.name
+    end
+  end
+
   describe "ops permissions" do
     setup [:create_actor, :login_ops]
 

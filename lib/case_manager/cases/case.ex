@@ -258,7 +258,9 @@ defmodule CaseManager.Cases.Case do
 
     has_many :passengers, CaseManager.Passengers.Passenger, on_replace: :delete
 
-    many_to_many :events, CaseManager.Events.Event, join_through: "cases_events"
+    many_to_many :events, CaseManager.Events.Event,
+      join_through: "cases_events",
+      on_replace: :mark_as_invalid
 
     many_to_many :actors_alerted, CaseManager.Actors.Actor,
       join_through: "cases_actors_alerted",

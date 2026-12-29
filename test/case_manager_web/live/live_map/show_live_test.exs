@@ -43,6 +43,12 @@ defmodule CaseManagerWeb.LiveMap.ShowLiveTest do
     assert_push_event(view, "load_tracks", %{tracks: []})
   end
 
+  test "handles a request for a missing track when live positions are disabled", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/live-map")
+    render_hook(view, "request_track", %{"id" => "unknown"})
+    assert has_element?(view, "#case-map")
+  end
+
   test "runs a registered map tool and pushes its result to the browser", %{conn: conn} do
     tool = CaseManager.Plugins.TestMapTool.descriptor()
     id = tool.id
