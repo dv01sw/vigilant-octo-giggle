@@ -13,7 +13,13 @@ defmodule CaseManagerWeb.AttachmentController do
 
     case attachment.storage do
       :s3 ->
-        {:ok, url} = Uploads.presign_get(attachment_path)
+        {content_type, disposition} = Uploads.serving_headers(attachment_path)
+
+        {:ok, url} =
+          Uploads.presign_get(attachment_path,
+            response_content_type: content_type,
+            response_content_disposition: disposition
+          )
 
         conn
         |> put_resp_header("cache-control", "private, no-store")

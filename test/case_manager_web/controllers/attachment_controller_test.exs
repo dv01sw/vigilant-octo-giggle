@@ -132,6 +132,29 @@ defmodule CaseManagerWeb.AttachmentControllerTest do
       assert redirected =~ "X-Amz-SignedHeaders="
       assert redirected =~ "X-Amz-Signature="
       assert get_resp_header(conn, "cache-control") == ["private, no-store"]
+
+      query = redirected |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      assert query["response-content-type"] == "application/pdf"
+      assert query["response-content-disposition"] == "inline"
+    end
+
+    test "makes S3 serve non-allowlisted types as downloads", %{conn: conn} = context do
+      S3UploadConfigHelper.put_s3_upload_config(context, %{})
+
+      {:ok, attachment} =
+        Attachments.create_attachment(%{
+          path: "uploads/remote-file.svg",
+          storage: :s3,
+          content_type: "image/svg+xml"
+        })
+
+      conn = get(conn, ~p"/attachments/#{attachment.id}/file")
+
+      query =
+        conn |> redirected_to(302) |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+      assert query["response-content-type"] == "application/octet-stream"
+      assert query["response-content-disposition"] == "attachment"
     end
 
     test "serves local thumb variant when requested", %{conn: conn} do
