@@ -29,7 +29,8 @@ defmodule CaseManagerWeb.ContentSecurityPolicy do
           "https://appsignal-endpoint.net"
         ] ++ Uploads.csp_origins(),
       font_src: ["'self'", "data:"],
-      worker_src: ["'self'", "blob:"]
+      worker_src: ["'self'", "blob:"],
+      form_action: ["'self'"]
     )
   end
 
@@ -46,7 +47,8 @@ defmodule CaseManagerWeb.ContentSecurityPolicy do
       img_src:
         ["'self'", "data:", "blob:", "*.appsignal.com", "https://appsignal-endpoint.net"] ++
           Uploads.csp_origins(),
-      font_src: ["'self'", "data:"]
+      font_src: ["'self'", "data:"],
+      form_action: ["'self'"]
     )
   end
 
