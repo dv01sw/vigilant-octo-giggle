@@ -20,6 +20,24 @@ defmodule CaseManager.AttachmentsTest do
       assert Attachments.get_attachment!(attachment.id) == attachment
     end
 
+    test "create_attachment/1 rejects local paths with '..' segments" do
+      for path <- ["a/../../etc/passwd", "uploads/x/../../../etc/passwd", "./../etc"] do
+        assert {:error, changeset} =
+                 Attachments.create_attachment(%{path: path, storage: :local})
+
+        assert "must stay within uploads storage" in errors_on(changeset).path
+      end
+
+      assert {:error, changeset} =
+               Attachments.create_attachment(%{
+                 path: "uploads/ok.png",
+                 storage: :local,
+                 variants: %{"thumb" => %{"path" => "uploads/a/../../x.png"}}
+               })
+
+      assert "contains an unsafe local path" in errors_on(changeset).variants
+    end
+
     test "create_attachment/1 with valid data creates a attachment" do
       valid_attrs = %{
         path: "some path",
