@@ -77,6 +77,8 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
   @impl true
   def handle_event("save", %{"event" => event_params}, socket) do
     if can(socket.assigns.current_scope.user) |> create?(CaseManager.Events.Event) do
+      socket = cancel_rejected_uploads(socket)
+
       uploaded_files =
         consume_uploaded_entries(socket, :attachments, fn meta, entry ->
           consume_attachment_entry(meta, entry)
@@ -115,6 +117,15 @@ defmodule CaseManagerWeb.EventLive.FormSmall do
   @impl true
   def handle_event("cancel-upload", %{"ref" => ref}, socket) do
     {:noreply, cancel_upload(socket, :attachments, ref)}
+  end
+
+  # Rejected entries never finish uploading, and consume_uploaded_entries/3
+  # raises while any entry is unfinished, so drop them before saving.
+  defp cancel_rejected_uploads(socket) do
+    Enum.reduce(socket.assigns.uploads.attachments.entries, socket, fn
+      %{valid?: false, ref: ref}, acc -> cancel_upload(acc, :attachments, ref)
+      _entry, acc -> acc
+    end)
   end
 
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do
