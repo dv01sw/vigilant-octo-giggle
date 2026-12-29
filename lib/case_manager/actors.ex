@@ -247,20 +247,27 @@ defmodule CaseManager.Actors do
       available_actor_union_tables()
       |> Enum.reduce(multi, fn table, acc ->
         Ecto.Multi.run(acc, :"update_#{table}", fn repo, _ ->
-          {:ok,
-           repo.query!("""
-             INSERT INTO #{table} (case_id, actor_id)
-             SELECT case_id, #{into.id}
-             FROM #{table}
-             WHERE actor_id = #{from.id}
-             ON CONFLICT DO NOTHING
-           """)}
+          {:ok, repo.query!(merge_actor_sql(table), [into.id, from.id])}
         end)
       end)
 
     multi
     |> Ecto.Multi.delete(:delete_actor, from, stale_error_field: :invalid_delete)
     |> Repo.transaction()
+  end
+
+  # Only the constant table names from available_actor_union_tables/0 are
+  # interpolated; the actor ids are passed as bind parameters.
+  defp merge_actor_sql(table) do
+    true = table in available_actor_union_tables()
+
+    """
+    INSERT INTO #{table} (case_id, actor_id)
+    SELECT case_id, $1::bigint
+    FROM #{table}
+    WHERE actor_id = $2::bigint
+    ON CONFLICT DO NOTHING
+    """
   end
 
   def preload_cases(actor) do

@@ -117,20 +117,20 @@ defmodule CaseManager.Tags do
   """
   # Ecto.Multi false positive on OTP 28+: https://github.com/elixir-lang/elixir/issues/15391
   @dialyzer {:no_opaque, merge_tags: 2}
-  # sobelow_skip ["DOS.BinToAtom"]
   def merge_tags(%Tag{} = from, %Tag{} = into) do
-    table = "cases_tags"
-
     Ecto.Multi.new()
-    |> Ecto.Multi.run(:"update_#{table}", fn repo, _ ->
+    |> Ecto.Multi.run(:update_cases_tags, fn repo, _ ->
       {:ok,
-       repo.query!("""
-         INSERT INTO #{table} (case_id, tag_id, inserted_at, updated_at)
-         SELECT case_id, #{into.id}, inserted_at, NOW()
-         FROM #{table}
-         WHERE tag_id = #{from.id}
+       repo.query!(
+         """
+         INSERT INTO cases_tags (case_id, tag_id, inserted_at, updated_at)
+         SELECT case_id, $1::integer, inserted_at, NOW()
+         FROM cases_tags
+         WHERE tag_id = $2::integer
          ON CONFLICT DO NOTHING
-       """)}
+         """,
+         [into.id, from.id]
+       )}
     end)
     |> Ecto.Multi.delete(:delete_tag, from, stale_error_field: :invalid_delete)
     |> Repo.transaction()

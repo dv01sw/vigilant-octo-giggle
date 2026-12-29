@@ -30,7 +30,7 @@ defmodule CaseManager.UploadsS3IntegrationTest do
 
     on_exit(fn -> File.rm(temp_path) end)
 
-    assert {:ok, upload_url} = Uploads.presign_put_key(object_key)
+    assert {:ok, upload_url} = Uploads.presign_put_key(object_key, "image/png")
 
     assert {:ok, %{status: status}} =
              Req.put(

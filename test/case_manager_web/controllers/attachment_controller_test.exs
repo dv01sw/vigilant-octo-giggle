@@ -56,7 +56,54 @@ defmodule CaseManagerWeb.AttachmentControllerTest do
 
       assert response(conn, 200) == "hello attachment"
       assert get_resp_header(conn, "cache-control") == ["private, no-store"]
-      assert get_resp_header(conn, "content-type") == ["text/plain; charset=utf-8"]
+      # text/plain is not on the inline allowlist, so it is sent as a download.
+      assert get_resp_header(conn, "content-type") == ["application/octet-stream"]
+      assert get_resp_header(conn, "content-disposition") == ["attachment"]
+    end
+
+    test "serves allowlisted images inline in a sandbox", %{conn: conn} do
+      attachment = local_attachment("inline-#{System.unique_integer([:positive])}.png", "png")
+
+      conn = get(conn, ~p"/attachments/#{attachment.id}/file")
+
+      assert response(conn, 200) == "png"
+      assert get_resp_header(conn, "content-type") == ["image/png"]
+      assert get_resp_header(conn, "content-disposition") == ["inline"]
+      assert get_resp_header(conn, "x-content-type-options") == ["nosniff"]
+
+      assert get_resp_header(conn, "content-security-policy") == [
+               "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+             ]
+    end
+
+    test "serves PDFs inline without sandboxing them", %{conn: conn} do
+      attachment = local_attachment("doc-#{System.unique_integer([:positive])}.pdf", "%PDF-1.4")
+
+      conn = get(conn, ~p"/attachments/#{attachment.id}/file")
+
+      assert response(conn, 200) == "%PDF-1.4"
+      assert get_resp_header(conn, "content-type") == ["application/pdf"]
+      assert get_resp_header(conn, "content-disposition") == ["inline"]
+      [csp] = get_resp_header(conn, "content-security-policy")
+      refute csp =~ "sandbox"
+      assert csp =~ "script-src-attr 'none'"
+    end
+
+    test "never renders active document types inline", %{conn: conn} do
+      for ext <- ~w(svg html htm xml xhtml js) do
+        name = "active-#{System.unique_integer([:positive])}.#{ext}"
+        attachment = local_attachment(name, "<script>alert(1)</script>", "image/svg+xml")
+
+        conn = get(conn, ~p"/attachments/#{attachment.id}/file")
+
+        assert response(conn, 200)
+        assert get_resp_header(conn, "content-type") == ["application/octet-stream"], ext
+        assert get_resp_header(conn, "content-disposition") == ["attachment"], ext
+
+        assert get_resp_header(conn, "content-security-policy") == [
+                 "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+               ]
+      end
     end
 
     test "redirects s3 attachments to a signed url", %{conn: conn} = context do
@@ -85,6 +132,29 @@ defmodule CaseManagerWeb.AttachmentControllerTest do
       assert redirected =~ "X-Amz-SignedHeaders="
       assert redirected =~ "X-Amz-Signature="
       assert get_resp_header(conn, "cache-control") == ["private, no-store"]
+
+      query = redirected |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      assert query["response-content-type"] == "application/pdf"
+      assert query["response-content-disposition"] == "inline"
+    end
+
+    test "makes S3 serve non-allowlisted types as downloads", %{conn: conn} = context do
+      S3UploadConfigHelper.put_s3_upload_config(context, %{})
+
+      {:ok, attachment} =
+        Attachments.create_attachment(%{
+          path: "uploads/remote-file.svg",
+          storage: :s3,
+          content_type: "image/svg+xml"
+        })
+
+      conn = get(conn, ~p"/attachments/#{attachment.id}/file")
+
+      query =
+        conn |> redirected_to(302) |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+      assert query["response-content-type"] == "application/octet-stream"
+      assert query["response-content-disposition"] == "attachment"
     end
 
     test "serves local thumb variant when requested", %{conn: conn} do
@@ -180,5 +250,21 @@ defmodule CaseManagerWeb.AttachmentControllerTest do
 
       assert response(conn, 404) == "404"
     end
+  end
+
+  defp local_attachment(filename, contents, content_type \\ nil) do
+    path = Path.join(CaseManager.Uploads.local_uploads_dir(), filename)
+    File.mkdir_p!(CaseManager.Uploads.local_uploads_dir())
+    File.write!(path, contents)
+    on_exit(fn -> File.rm(path) end)
+
+    {:ok, attachment} =
+      Attachments.create_attachment(%{
+        path: Path.join("uploads", filename),
+        storage: :local,
+        content_type: content_type
+      })
+
+    attachment
   end
 end

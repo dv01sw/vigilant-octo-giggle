@@ -143,7 +143,7 @@ defmodule CaseManager.UploadsTest do
     )
 
     assert {:ok, get_url} = Uploads.presign_get("uploads/file.pdf")
-    assert {:ok, put_url} = Uploads.presign_put_key("uploads/file.pdf")
+    assert {:ok, put_url} = Uploads.presign_put_key("uploads/file.pdf", "application/pdf")
 
     for url <- [get_url, put_url] do
       expires = url |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
@@ -155,6 +155,25 @@ defmodule CaseManager.UploadsTest do
     assert Uploads.normalize_local_attachment_path("../../etc/passwd") == :error
     assert Uploads.normalize_local_attachment_path("/etc/passwd") == :error
     assert Uploads.normalize_local_attachment_path("uploads/../secret.txt") == :error
+  end
+
+  test "normalize_local_attachment_path rejects '..' segments anywhere in the path" do
+    for path <- [
+          "a/../../etc/passwd",
+          "uploads/x/../../../etc/passwd",
+          "./../etc",
+          "a/b/..",
+          "..",
+          "a/../b.png"
+        ] do
+      assert Uploads.normalize_local_attachment_path(path) == :error, "accepted #{path}"
+      assert Uploads.local_attachment_absolute_path(path) == :error, "resolved #{path}"
+    end
+  end
+
+  test "normalize_local_attachment_path keeps names that only contain dots" do
+    assert Uploads.normalize_local_attachment_path("uploads/a..b.png") ==
+             {:ok, "uploads/a..b.png"}
   end
 
   test "keeps the original path and recognizes only supported variant names" do
@@ -222,6 +241,47 @@ defmodule CaseManager.UploadsTest do
 
     assert key == "incoming/new-upload.pdf"
     assert URI.parse(url).path == "/attachments/incoming/new-upload.pdf"
+  end
+
+  test "presigned uploads sign the content type derived from the extension", context do
+    CaseManager.S3UploadConfigHelper.put_s3_upload_config(context, %{})
+
+    assert {:ok, %{url: url, headers: headers}} =
+             Uploads.presign_put(%{uuid: "typed", client_name: "Photo.JPG"})
+
+    assert headers == %{"content-type" => "image/jpeg"}
+    assert query(url)["X-Amz-SignedHeaders"] == "content-type;host"
+
+    assert {:ok, variant_url} = Uploads.presign_put_key("uploads/v.png", "image/png")
+    assert query(variant_url)["X-Amz-SignedHeaders"] == "content-type;host"
+  end
+
+  test "presigned downloads can override the response headers", context do
+    CaseManager.S3UploadConfigHelper.put_s3_upload_config(context, %{})
+
+    assert {:ok, plain} = Uploads.presign_get("uploads/file.svg")
+    refute Map.has_key?(query(plain), "response-content-type")
+    assert query(plain)["X-Amz-SignedHeaders"] == "host"
+
+    assert {:ok, url} =
+             Uploads.presign_get("uploads/file.svg",
+               response_content_type: "application/octet-stream",
+               response_content_disposition: "attachment"
+             )
+
+    assert query(url)["response-content-type"] == "application/octet-stream"
+    assert query(url)["response-content-disposition"] == "attachment"
+  end
+
+  test "serving_headers only allows inline rendering for safe types" do
+    assert Uploads.serving_headers("uploads/a.png") == {"image/png", "inline"}
+    assert Uploads.serving_headers("uploads/a.JPEG") == {"image/jpeg", "inline"}
+    assert Uploads.serving_headers("uploads/a.webp") == {"image/webp", "inline"}
+    assert Uploads.serving_headers("uploads/a.pdf") == {"application/pdf", "inline"}
+
+    for path <- ~w(uploads/a.svg uploads/a.html uploads/a.js uploads/a.xml uploads/a) do
+      assert Uploads.serving_headers(path) == {"application/octet-stream", "attachment"}
+    end
   end
 
   test "S3 missing objects leave attachment dimensions and variants empty", context do
@@ -438,4 +498,6 @@ defmodule CaseManager.UploadsTest do
     send(test_pid, {:s3_put, conn.request_path, content_type, body})
     Plug.Conn.send_resp(conn, status, "")
   end
+
+  defp query(url), do: url |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
 end
