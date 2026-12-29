@@ -18,11 +18,25 @@ ARG DEBIAN_VERSION=trixie-20261218-slim
 ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
 ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
 
+# Node.js for the asset build (npm ci). Debian's nodejs package is too old
+# for some dev dependencies, so it is copied from the official image, on the
+# same Debian release as the builder. Keep the major in step with the js-test
+# and js-lint jobs and Dockerfile.ci.wallaby.
+ARG NODE_IMAGE="node:26-trixie-slim"
+
+FROM ${NODE_IMAGE} AS node
+
 FROM ${BUILDER_IMAGE} AS builder
 
 # install build dependencies
-RUN apt-get update -y && apt-get install -y build-essential git nodejs npm curl xz-utils \
+RUN apt-get update -y && apt-get install -y build-essential git curl xz-utils \
     && apt-get clean && rm -rf /var/lib/apt/lists/
+
+COPY --from=node /usr/local/bin/node /usr/local/bin/
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
+    ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
+    node --version && npm --version
 
 # Zig for dependencies with Zigler NIFs. Zigler does not download it while
 # compiling; it finds it on PATH.
