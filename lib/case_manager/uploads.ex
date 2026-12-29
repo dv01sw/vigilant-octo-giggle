@@ -14,6 +14,9 @@ defmodule CaseManager.Uploads do
   @large_size 1600
   @resizable_extensions ~w(.jpg .jpeg .png .webp)
   @resizable_content_types ~w(image/jpeg image/png image/webp)
+  # Types that are safe to render inline on the app's origin. Anything else
+  # (e.g. SVG, HTML, XML) could run scripts and is sent as a download.
+  @inline_content_types ~w(image/jpeg image/png image/webp application/pdf)
   @variant_names ~w(original thumb medium large)
   @variants %{
     "thumb" => @thumb_size,
@@ -171,6 +174,22 @@ defmodule CaseManager.Uploads do
   end
 
   def valid_variant?(variant), do: variant in @variant_names
+
+  @doc """
+  Returns the `{content_type, content_disposition}` to serve a stored file
+  with. The type is derived from the stored path's extension (never from
+  client-supplied metadata). Only types in the inline allowlist are served
+  inline; everything else becomes an `application/octet-stream` download.
+  """
+  def serving_headers(path) when is_binary(path) do
+    content_type = MIME.from_path(path)
+
+    if content_type in @inline_content_types do
+      {content_type, "inline"}
+    else
+      {"application/octet-stream", "attachment"}
+    end
+  end
 
   def normalize_local_attachment_path(path) do
     normalize_local_attachment_relative_path(path)

@@ -28,10 +28,13 @@ defmodule CaseManagerWeb.AttachmentController do
     case Uploads.local_attachment_absolute_path(attachment_path) do
       {:ok, path} ->
         if File.exists?(path) do
+          {content_type, disposition} = Uploads.serving_headers(path)
+
           conn
           |> put_resp_header("cache-control", "private, no-store")
-          |> put_resp_content_type(MIME.from_path(path))
-          |> put_resp_header("content-disposition", "inline")
+          |> put_file_csp(content_type)
+          |> put_resp_content_type(content_type, nil)
+          |> put_resp_header("content-disposition", disposition)
           |> send_file(200, path)
         else
           send_resp(conn, 404, "404")
@@ -42,6 +45,21 @@ defmodule CaseManagerWeb.AttachmentController do
         |> send_resp(404, "404")
         |> halt()
     end
+  end
+
+  # Files are served from the app's origin, so lock them down with a CSP that
+  # allows no scripts or subresources and sandboxes the document. PDFs keep
+  # the app's page CSP instead: Chromium's built-in PDF viewer does not
+  # render documents served with `sandbox`, and PDF scripts run inside the
+  # viewer rather than on the app's origin.
+  defp put_file_csp(conn, "application/pdf"), do: conn
+
+  defp put_file_csp(conn, _content_type) do
+    put_resp_header(
+      conn,
+      "content-security-policy",
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    )
   end
 
   defp requested_variant(%{"variant" => variant}) do
