@@ -79,6 +79,26 @@ defmodule CaseManagerWeb.EventLive.FormSmallTest do
     assert has_element?(view, "#event-form .alert", "unacceptable file type")
   end
 
+  test "saves a comment without a rejected attachment that is still listed", %{conn: conn} do
+    case_record = case_fixture()
+    {:ok, view, _html} = live(conn, ~p"/cases/#{case_record}")
+
+    upload =
+      file_input(view, "#event-form", :attachments, [
+        %{name: "program.exe", content: "example", type: "application/octet-stream"}
+      ])
+
+    assert {:error, _} = render_upload(upload, "program.exe")
+
+    view
+    |> form("#event-form", event: %{body: "Comment after a rejected file"})
+    |> render_submit()
+
+    assert [event] = Events.list_events_for_case(case_record.id)
+    assert event.body == "Comment after a rejected file"
+    assert CaseManager.Repo.preload(event, :attachments).attachments == []
+  end
+
   # LiveView's :accept also passes an entry whose client-sent MIME type is
   # allowed, so a crafted client could store "x.html" by claiming image/png.
   test "rejects disallowed extensions even with an allowed client type", %{conn: conn} do
